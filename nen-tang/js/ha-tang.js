@@ -247,6 +247,10 @@
       },
       'xuat-tm': function () {
         if (!cfg.xuatThuyetMinh) return;
+        if (CC1.giayPhep && CC1.giayPhep.khoaTinhToan) {
+          app.datTrangThai('Giấy phép đã hết hạn: chỉ xem dự án, không xuất thuyết minh. Liên hệ CC1 để gia hạn.');
+          return;
+        }
         app.datTrangThai('Đang tạo thuyết minh…');
         cfg.xuatThuyetMinh(app).then(function (r) { taiXuong(r.blob, r.ten); app.datTrangThai('Đã xuất ' + r.ten); },
           function (e) { app.datTrangThai('Lỗi xuất thuyết minh: ' + e.message); window.alert('Không xuất được thuyết minh: ' + e.message); });
@@ -256,6 +260,9 @@
         var moi = cfg.dongMoi && cfg.dongMoi[ds] ? cfg.dongMoi[ds](app) : (mang.length ? sao(mang[mang.length - 1]) : {});
         mang.push(moi); app.capNhat(true);
       },
+      'dang-xuat': function () {
+        if (globalThis.mctDesktop && globalThis.mctDesktop.dangXuat && window.confirm('Đăng xuất khỏi tài khoản trên máy này?')) globalThis.mctDesktop.dangXuat();
+      },
       'xoa-dong': function (el) {
         var ds = el.getAttribute('data-ds'), i = Number(el.getAttribute('data-i')), mang = app.layGiaTri(ds);
         if (mang.length <= 1) return;
@@ -263,7 +270,27 @@
       }
     };
 
+    // Giấy phép (chỉ trong chương trình .exe, qua vỏ Electron): hiện người dùng / đơn vị ở thanh trên; hết hạn thì khoá xuất thuyết minh.
+    // CC1.giayPhep còn dùng cho dấu tên ở chân trang thuyết minh (CC1.word).
+    function nhanGiayPhep(gp) {
+      CC1.giayPhep = gp || null;
+      var el = $('#giay-phep'), nut = $('#nut-dang-xuat');
+      if (nut) nut.hidden = !gp;
+      if (!el) return;
+      el.hidden = !gp;
+      if (gp) {
+        el.textContent = (gp.ten || gp.email || '') + (gp.donVi ? ' · ' + gp.donVi : '') + (gp.dungThu ? ' · DÙNG THỬ' : '') + (gp.khoaTinhToan ? ' · HẾT HẠN' : '');
+        el.title = el.textContent;
+        el.className = 'giay-phep' + (gp.khoaTinhToan ? ' het-han' : '');
+      }
+    }
+
     app.khoiDong = function () {
+      var dt = globalThis.mctDesktop;
+      if (dt && dt.giayPhep) {
+        if (dt.onGiayPhep) dt.onGiayPhep(nhanGiayPhep);
+        dt.giayPhep().then(nhanGiayPhep, function () { /* bỏ qua */ });
+      }
       app.state = tai();
       app.tinh();
       document.addEventListener('input', khiNhap);

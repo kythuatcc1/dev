@@ -7,7 +7,7 @@
     { nhom: 'Chung' },
     { id: 'du-an', ma: '', ten: 'Thông tin dự án' },
     { nhom: 'Số liệu' },
-    { id: 'etabs', ma: '1', ten: 'Số liệu ETABS' },
+    { id: 'etabs', ma: '1', ten: 'Kết nối ETABS' },
     { id: 'tiet-dien', ma: '2', ten: 'Tiết diện & vật liệu' },
     { id: 'giai-doan', ma: '3', ten: 'Cốt sàn & giai đoạn' },
     { id: 'dia-chat', ma: '4', ten: 'Địa chất' },
@@ -20,7 +20,6 @@
   var KICH_THUOC = ['', 'Bụi', 'Nhỏ', 'Vừa', 'Thô', 'Sạn'];
   var TEN_KT = { ktBen: 'Bền', ktOd: 'Ổn định', ktCat: 'Cắt', ktDoManh: 'Độ mảnh λ/[λ]' };
 
-  function coDesktop() { return !!(globalThis.mctDesktop && globalThis.mctDesktop.etabs); }
   function kqTinh(app) { return app.kq || {}; }
   function r(app) { return kqTinh(app).r; }
   function loiHtml(app) {
@@ -57,33 +56,73 @@
     ketQua: function () { return ''; }
   };
 
+  // Trạng thái chạy cầu nối (chỉ trong phiên, không lưu)
+  var E = { dangChay: '', kiemTra: null, dangKy: null, lay: null, nhan: null };
+  var TEN_CT = 'chương trình CC1 Tính toán';
+
+  function nutChay(action, nhan, dangLam, lop) {
+    var ban = !!E.dangChay;
+    return '<button type="button" class="btn' + (lop ? ' ' + lop : '') + '" data-action="' + action + '"' + (ban ? ' disabled' : '') + '>' +
+      (E.dangChay === action ? dangLam : nhan) + '</button>';
+  }
+  function dsChon(ds, gt, nhanKhongCo) {
+    var o = (ds || []).map(function (x) { return { v: x, t: x }; });
+    if (gt && (ds || []).indexOf(gt) < 0) o.unshift({ v: gt, t: gt + ' ' + nhanKhongCo });
+    return o;
+  }
+
   TRANG.etabs = {
-    tieuDe: 'Số liệu ETABS',
-    moTa: 'Lấy cột kingpost (theo group hoặc các cột đang chọn), tiết diện, cao độ Story và nội lực theo tổ hợp từ mô hình ETABS đã phân tích.',
+    tieuDe: 'Kết nối ETABS',
+    moTa: 'Gắn vào ETABS v23 đang mở, lấy cột kingpost (theo group hoặc các cột đang chọn), tiết diện, cao độ Story và nội lực các tổ hợp – tự chạy phân tích nếu mô hình chưa có kết quả. Mô hình không bị sửa.',
     nhap: function (app) {
       var s = app.state.etabs, ds = s.danhSach || s.ketQua;
+      var nhapFile = U.the('Nhập file kết quả cầu nối (khi không chạy được .exe)', '<p>File <code>ket-qua-*.json</code> do cầu nối ETABS ghi ra khi chạy tay ' +
+        '(<code>chay-thu.bat</code>, lệnh <code>kingpost-doc</code> có <code>--to-hop</code>).</p>' +
+        '<p><button type="button" class="btn btn-ghost" data-action="nhap-file-etabs">Nhập file kết quả (.json)…</button></p>');
+      if (!CC1.etabs.coChuongTrinh()) {
+        return U.the('Kết nối ETABS chỉ có trong chương trình Windows', '<p>Bấm nút lấy thẳng từ ETABS cần mở phần mềm bằng chương trình <strong>.exe</strong> ' +
+          'trên máy Windows có cài ETABS v23. Khi mở <code>index.html</code> bằng trình duyệt, dùng cách nhập file kết quả bên dưới.</p>') + nhapFile;
+      }
+      var ketNoi = U.the('1. Kết nối ETABS', '<ol><li>Mở ETABS v23 và mở mô hình kingpost (file .EDB).</li>' +
+        '<li>Bấm <strong>Kiểm tra kết nối</strong>. Lần đầu có thể mất 5–15 giây.</li></ol>' +
+        '<p class="hint">Mở ETABS và chương trình này cùng một kiểu (cùng chạy bình thường, hoặc cùng Run as administrator).</p>' +
+        '<div class="field field-wide"><label for="in-etabs.duongDan">Thư mục cài ETABS (để trống để tự tìm)</label>' +
+        '<input class="in wide" type="text" id="in-etabs.duongDan" data-bind="etabs.duongDan" placeholder="C:\\Program Files\\Computers and Structures\\ETABS 23" value="' +
+        esc(s.duongDan || '') + '"></div><p>' + nutChay('etabs-kiem-tra', 'Kiểm tra kết nối', 'Đang kết nối…', 'btn-ghost') + '</p>');
       var dsTH = ds ? (ds.toHopCo || []).concat(ds.loadCase || []) : [];
-      var chonTH = dsTH.length ? '<div class="ds-tick">' + dsTH.map(function (t) {
+      var chonTH = s.toHopCach !== 'chon' ? '' : (dsTH.length ? '<div class="ds-tick">' + dsTH.map(function (t) {
         var co = s.toHopChon.indexOf(t) >= 0;
         return '<label class="tick"><input type="checkbox" data-action="chon-to-hop" data-ten="' + esc(t) + '"' + (co ? ' checked' : '') + '> ' + esc(t) +
           ((ds.loadCase || []).indexOf(t) >= 0 ? ' <span class="muted">(load case)</span>' : '') + '</label>';
-      }).join('') + '</div>' : '<p class="muted">Chưa có danh sách tổ hợp – bấm "Đọc danh sách" (hoặc nhập file kết quả).</p>';
-      var nguon = '<div class="params">' + app.oChon('etabs.nguon', [{ v: 'group', t: 'Theo group trong ETABS' }, { v: 'chon', t: 'Các cột đang chọn trên ETABS' }], 'Cách lấy cột kingpost') +
-        (s.nguon === 'group' ? (ds && ds.group && ds.group.length ? app.oChon('etabs.group', ds.group, 'Tên group', '', '', false, false)
-          : '<div class="lbl"><label for="in-etabs.group">Tên group</label></div><div class="val"><span class="sym"></span><input class="in" type="text" id="in-etabs.group" data-bind="etabs.group" value="' + esc(s.group) + '"><span class="unit"></span></div>') : '') +
-        '</div>';
-      var nut = coDesktop()
-        ? '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="etabs-doc">1. Đọc danh sách từ ETABS</button>' +
-          '<button type="button" class="btn" data-action="etabs-lay"' + (s.toHopChon.length ? '' : ' disabled') + '>2. Lấy nội lực các tổ hợp đã chọn</button></p>'
-        : U.canhBao('info', 'Kết nối ETABS trực tiếp có trong chương trình <strong>.exe</strong>. Trên trình duyệt: chạy <code>chay-thu.bat</code> của gói cầu nối rồi ' +
-          'nhập file <code>ket-qua-*.json</code> (có nội lực) bằng nút dưới.');
-      return U.the('Lấy từ ETABS', nguon + '<h3>Tổ hợp kiểm tra</h3>' + chonTH + nut) +
-        U.the('Nhập file kết quả cầu nối', '<p>File <code>ket-qua-*.json</code> do cầu nối ETABS ghi ra (lệnh <code>kingpost-doc</code> có <code>--to-hop</code>).</p>' +
-          '<p><button type="button" class="btn btn-ghost" data-action="nhap-file-etabs">Nhập file kết quả (.json)…</button></p>');
+      }).join('') + '</div>' : '<p class="muted">Chưa có danh sách tổ hợp của mô hình.</p>') +
+        '<p>' + nutChay('etabs-doc', 'Đọc danh sách group / tổ hợp từ ETABS', 'Đang đọc…', 'btn-ghost') + '</p>';
+      var nhomGroup = s.nguon !== 'group' ? '' : (ds && ds.group && ds.group.length ? app.oChon('etabs.group', dsChon(ds.group, s.group, '(không có trong mô hình)'), 'Tên group', '', '', false, false)
+        : '<div class="lbl"><label for="in-etabs.group">Tên group</label></div><div class="val"><span class="sym"></span><input class="in" type="text" id="in-etabs.group" data-bind="etabs.group" value="' + esc(s.group) + '"><span class="unit"></span></div>');
+      var lay = U.the('2. Lấy số liệu và nội lực', '<div class="params">' +
+        app.oChon('etabs.nguon', [{ v: 'group', t: 'Theo group trong ETABS' }, { v: 'chon', t: 'Các cột đang chọn trên ETABS' }], 'Cách lấy cột kingpost') + nhomGroup +
+        app.oChon('etabs.toHopCach', [{ v: 'tat-ca', t: 'Mọi tổ hợp tải trọng của mô hình' }, { v: 'chon', t: 'Chọn tổ hợp / load case' }], 'Tổ hợp kiểm tra') + '</div>' + chonTH +
+        '<p>' + app.oTick('etabs.chayPhanTich', 'Mô hình chưa có kết quả thì tự chạy phân tích (Run Analysis) rồi lấy nội lực') + '</p>' +
+        '<p class="hang-nut">' + nutChay('etabs-lay-tu-dong', 'Lấy số liệu & nội lực từ ETABS', 'Đang lấy số liệu từ ETABS…') + '</p>' +
+        '<p class="hint">Một lần bấm: cột, tiết diện, vật liệu, Story, nội lực (P, V2, V3, T, M2, M3 mọi mặt cắt) → tự tính và cập nhật thuyết minh. ' +
+        'Đơn vị ETABS của anh/chị được trả lại như cũ sau khi đọc.</p>');
+      return ketNoi + lay + '<details class="more"><summary>Không chạy được trên máy này? Nhập file kết quả cầu nối</summary>' + nhapFile + '</details>';
     },
     ketQua: function (app) {
-      var s = app.state.etabs, kq = s.ketQua;
-      if (!kq) return U.canhBao('warn', 'Chưa có nội lực ETABS.');
+      var s = app.state.etabs, kq = s.ketQua, html = '';
+      if (E.dangKy) html += CC1.etabs.ketQuaDangKy(E.dangKy);
+      if (E.kiemTra) html += CC1.etabs.ketQuaKiemTra(E.kiemTra, TEN_CT);
+      if (E.lay) {
+        var r0 = E.lay;
+        html += '<section class="card"><h2>Lấy số liệu từ ETABS</h2><div class="ket-luan-lon ' + (r0.ok ? 'ok' : 'fail') + '">' +
+          (r0.ok ? 'Đã lấy ' + (r0.soDong || 0) + ' dòng nội lực của ' + (r0.soCot || 0) + ' cột (' + esc((r0.toHop || []).join(', ')) + ')'
+            : 'Chưa lấy được: ' + esc(r0.loi || '')) + '</div>' +
+          (r0.ok ? '' : CC1.etabs.goiY(r0, TEN_CT)) + CC1.etabs.bangBuoc(r0) +
+          (r0.ok ? '<p class="hang-nut"><button type="button" class="btn" data-trang="ket-qua">Xem kết quả kiểm tra →</button>' +
+            '<button type="button" class="btn btn-ghost" data-trang="giai-doan">Kiểm tra cốt sàn & giai đoạn</button></p>' : '') +
+          CC1.etabs.chiTietKyThuat(r0) + '</section>';
+      }
+      if (E.nhan && E.nhan.ghiChu.length) html += U.canhBao('info', '<strong>Đã tự điền (' + esc(E.nhan.nguon) + '):</strong><br>' + E.nhan.ghiChu.map(esc).join('<br>'));
+      if (!kq) return html + U.canhBao('warn', 'Chưa có nội lực ETABS.');
       var n = kqTinh(app).nhap || KP.calc.nhapTuEtabs(kq);
       var dem = {};
       n.cot.forEach(function (c) { dem[c.story] = (dem[c.story] || 0) + 1; });
@@ -94,7 +133,7 @@
         '<div class="lbl">Số cột kingpost</div><div class="val"><span class="num">' + n.cot.length + ' (' + Object.keys(dem).map(function (k) { return k + ': ' + dem[k]; }).join(', ') + ')</span></div>' +
         '<div class="lbl">Tổ hợp đã lấy</div><div class="val"><span class="num">' + esc((n.toHop || []).join(', ')) + '</span></div>' +
         '<div class="lbl">Số dòng nội lực</div><div class="val"><span class="num">' + n.noiLuc.length + '</span></div></div>';
-      return (n.canhBao.length ? U.canhBao('warn', n.canhBao.map(esc).join('<br>')) : '') + U.the('Số liệu đang dùng', tt);
+      return html + (n.canhBao.length ? U.canhBao('warn', n.canhBao.map(esc).join('<br>')) : '') + U.the('Số liệu đang dùng', tt);
     }
   };
 
@@ -274,28 +313,56 @@
   function nhanKetQua(app, kq, nguon) {
     var ghiChu = KP.calc.nhanKetQuaEtabs(app.state, kq);
     if (!kq.noiLuc && app.state.etabs.toHopChon.length === 0 && kq.toHopCo && kq.toHopCo.length) app.state.etabs.toHopChon = [kq.toHopCo[0]];
-    if (kq.noiLuc) app.state.etabs.toHopChon = (kq.toHop || []).slice();
+    if (kq.noiLuc && app.state.etabs.toHopCach === 'chon') app.state.etabs.toHopChon = (kq.toHop || []).slice();
+    E.nhan = { nguon: nguon, ghiChu: ghiChu };
     app.capNhat(true);
     app.datTrangThai((kq.noiLuc ? 'Đã lấy ' + kq.noiLuc.length + ' dòng nội lực' : 'Đã đọc danh sách') + ' (' + nguon + ')');
-    if (ghiChu.length) window.alert(ghiChu.join('\n'));
   }
-  function goiCauNoi(app, coNoiLuc) {
+  function veLaiEtabs(app) { if (app.trang === 'etabs') app.ve(); }
+  // Gọi cầu nối: lenh kiem-tra / dang-ky / kingpost-doc
+  function chayLenh(app, action, lenh, duLieu, thoiGian, xong) {
+    if (E.dangChay) return;
+    E.dangChay = action;
+    veLaiEtabs(app);
+    CC1.etabs.chay(lenh, duLieu, { duongDanEtabs: app.state.etabs.duongDan, thoiGianToiDa: thoiGian }).then(function (kq) {
+      E.dangChay = '';
+      xong(kq);
+      veLaiEtabs(app);
+    });
+  }
+  function layTuEtabs(app, coNoiLuc) {
     var s = app.state.etabs;
-    var duLieu = { nguon: s.nguon, group: s.group, toHop: coNoiLuc ? s.toHopChon : [] };
-    app.datTrangThai('Đang đọc ETABS…');
-    globalThis.mctDesktop.etabs({ lenh: 'kingpost-doc', duLieu: duLieu }).then(function (kq) {
-      if (!kq || !kq.ok) {
-        app.datTrangThai('Lỗi ETABS: ' + ((kq && kq.loi) || 'không có kết quả'));
-        window.alert('Không đọc được ETABS (' + ((kq && kq.buocLoi) || '') + '): ' + ((kq && kq.loi) || ''));
-        return;
-      }
-      nhanKetQua(app, kq.ketQua, 'ETABS');
-    }, function (e) { app.datTrangThai('Lỗi cầu nối: ' + e.message); });
+    var toHop = !coNoiLuc ? [] : s.toHopCach === 'chon' ? s.toHopChon.slice() : ['*'];
+    if (coNoiLuc && !toHop.length) { window.alert('Chọn ít nhất một tổ hợp (hoặc chọn "Mọi tổ hợp tải trọng của mô hình").'); return; }
+    if (s.nguon === 'group' && !String(s.group || '').trim()) { window.alert('Nhập tên group kingpost trong ETABS.'); return; }
+    app.datTrangThai(coNoiLuc ? 'Đang lấy số liệu và nội lực từ ETABS…' : 'Đang đọc danh sách từ ETABS…');
+    chayLenh(app, coNoiLuc ? 'etabs-lay-tu-dong' : 'etabs-doc', 'kingpost-doc',
+      { nguon: s.nguon, group: String(s.group || '').trim(), toHop: toHop, chayPhanTich: !!s.chayPhanTich }, coNoiLuc ? 20 * 60 * 1000 : 3 * 60 * 1000, function (kq) {
+        var k = kq.ketQua;
+        E.lay = { ok: kq.ok, loi: kq.loi, goiY: kq.goiY, goiYThem: kq.goiYThem, thongTin: kq.thongTin, buoc: kq.buoc, thuHam: kq.thuHam, cauNoi: kq.cauNoi,
+          soCot: k && k.cot ? k.cot.length : 0, soDong: k && k.noiLuc ? k.noiLuc.length : 0, toHop: k && k.toHop };
+        if (!kq.ok) {
+          if (kq.danhSach) { s.danhSach = Object.assign({}, s.danhSach || {}, kq.danhSach); app.luu(); }
+          app.datTrangThai('Chưa lấy được số liệu ETABS');
+          return;
+        }
+        if (!coNoiLuc) E.lay = null;
+        nhanKetQua(app, k, 'ETABS');
+      });
   }
 
   var HANH_DONG = {
-    'etabs-doc': function (el, app) { goiCauNoi(app, false); },
-    'etabs-lay': function (el, app) { goiCauNoi(app, true); },
+    'etabs-kiem-tra': function (el, app) {
+      app.datTrangThai('Đang kết nối ETABS…');
+      chayLenh(app, 'etabs-kiem-tra', 'kiem-tra', null, 90000, function (kq) {
+        E.kiemTra = kq; E.dangKy = null;
+        app.datTrangThai(kq.ok ? 'Đã kết nối ETABS' : 'Chưa kết nối được ETABS');
+      });
+    },
+    'etabs-dang-ky': function (el, app) { chayLenh(app, 'etabs-dang-ky', 'dang-ky-giao-dien', null, 90000, function (kq) { E.dangKy = kq; }); },
+    'etabs-go-dang-ky': function (el, app) { chayLenh(app, 'etabs-go-dang-ky', 'go-dang-ky-giao-dien', null, 90000, function (kq) { E.dangKy = kq; }); },
+    'etabs-doc': function (el, app) { layTuEtabs(app, false); },
+    'etabs-lay-tu-dong': function (el, app) { layTuEtabs(app, true); },
     'chon-to-hop': function (el, app) {
       var ten = el.getAttribute('data-ten'), ds = app.state.etabs.toHopChon, i = ds.indexOf(ten);
       if (el.checked && i < 0) ds.push(ten); else if (!el.checked && i >= 0) ds.splice(i, 1);
@@ -309,7 +376,9 @@
         if (!kq || !kq.cot || !kq.tietDien) { window.alert('File ' + f.ten + ' không phải kết quả lệnh kingpost-doc của cầu nối ETABS.'); return; }
         if (d.ok === false) { window.alert('File ghi lỗi: ' + d.loi); return; }
         if (!kq.noiLuc) window.alert('File ' + f.ten + ' chỉ có danh sách (chưa có nội lực). Chạy lại cầu nối với --to-hop để lấy nội lực.');
+        E.lay = null;
         nhanKetQua(app, kq, f.ten);
+        veLaiEtabs(app);
       });
     },
     'tang-ap-dung': function (el, app) {

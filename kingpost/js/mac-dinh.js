@@ -17,7 +17,7 @@
       muBo: 'Bảng 31', lienKet: 'Một đầu ngàm - một đầu khớp', giaiDoanCuoi: 'ngam-coc', gammaC: 1
     },
     diaChat: { cotMatDat: -0.48 },
-    etabs: { nguon: 'group', group: 'KINGPOST', toHop: [] },
+    etabs: { nguon: 'group', group: 'KINGPOST', toHop: [], toHopCach: 'tat-ca', chayPhanTich: true },
     bangTay: {},
     nhomKP: []
   };

@@ -1,6 +1,7 @@
 // Lệnh "kingpost-doc" (module Kingpost): đọc số liệu kingpost từ mô hình ETABS đang mở – KHÔNG sửa mô hình.
-//   duLieu = { nguon: "group" | "chon", group: "KINGPOST", toHop: ["Comb1", …] (rỗng = chỉ đọc danh sách),
-//              chayPhanTich: false }
+//   duLieu = { nguon: "group" | "chon", group: "KINGPOST", toHop: ["Comb1", …] (rỗng = chỉ đọc danh sách; ["*"] = mọi tổ hợp),
+//              chayPhanTich: false (true: mô hình chưa có kết quả thì chạy phân tích rồi lấy nội lực) }
+//   Luôn trả danhSach = { group, toHopCo, loadCase, fileMoHinh } khi đã đọc được (kể cả khi lỗi ở bước sau) để app cho chọn lại.
 //   Trả về ketQua = {
 //     donViGoc, tang: [{ ten, cote }], cotDay, group: [tên group], toHopCo: [tên tổ hợp], loadCase: [tên],
 //     cot: [{ ten, label, story, tietDien, goc, x, y, zI, zJ }],
@@ -88,7 +89,18 @@ namespace MctEtabs
                 ra["group"] = Mang(dsGroup);
                 ra["toHopCo"] = Mang(dsToHop);
                 ra["loadCase"] = Mang(dsCase);
+                kq.Goc["danhSach"] = new JsonObject
+                {
+                    ["group"] = Mang(dsGroup), ["toHopCo"] = Mang(dsToHop), ["loadCase"] = Mang(dsCase),
+                    ["fileMoHinh"] = ra["fileMoHinh"]?.DeepClone()
+                };
                 kq.GhiBuoc(buoc, true, dsGroup.Length + " group, " + dsToHop.Length + " to hop, " + dsCase.Length + " load case");
+                // "*": mọi tổ hợp tải trọng của mô hình (nút lấy tự động trong app)
+                if (toHopChon.Contains("*"))
+                {
+                    if (dsToHop.Length == 0) throw new LoiEtabs("Mo hinh chua co to hop tai trong (Load Combinations) nao.");
+                    toHopChon = dsToHop;
+                }
 
                 // 3. Cột kingpost: theo group hoặc các đối tượng đang chọn (chỉ lấy thanh – ObjectType 2)
                 buoc = "chon-cot";
@@ -97,7 +109,9 @@ namespace MctEtabs
                 else
                 {
                     if (string.IsNullOrEmpty(tenGroup)) throw new LoiEtabs("Chua chon group kingpost.");
-                    if (!dsGroup.Contains(tenGroup, StringComparer.OrdinalIgnoreCase)) throw new LoiEtabs("Mo hinh khong co group \"" + tenGroup + "\".");
+                    string tenDung = dsGroup.FirstOrDefault(x => string.Equals(x, tenGroup, StringComparison.OrdinalIgnoreCase));
+                    if (tenDung == null) throw new LoiEtabs("Mo hinh khong co group \"" + tenGroup + "\". Cac group dang co: " + string.Join(", ", dsGroup) + ".");
+                    tenGroup = tenDung;
                     a3 = new object[] { tenGroup, 0, null, null };
                     e.Goi("GroupDef", "cGroup", "GetAssignments", a3, true);
                     a3 = new[] { a3[1], a3[2], a3[3] };

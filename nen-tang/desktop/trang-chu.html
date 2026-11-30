@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file: data:">
+<title>CC1 Tính toán</title>
+<style>
+  :root { --accent:#106b3c; --accent-2:#0d5a32; --ink:#1f2623; --muted:#5e6a63; --line:#e2e6e3; --surface:#fff; --bg:#f5f6f5; --fail:#c4300b; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 "Segoe UI", system-ui, sans-serif; color:var(--ink); background:var(--bg); min-height:100vh; }
+  header { display:flex; align-items:center; gap:16px; padding:14px 28px; background:var(--surface); border-bottom:3px solid var(--accent); }
+  header img { height:41px; }
+  header .ten { font-size:20px; font-weight:600; color:var(--accent); }
+  header .phu { color:var(--muted); font-size:13px; }
+  header .phai { margin-left:auto; display:flex; gap:12px; align-items:center; font-size:13px; color:var(--muted); }
+  header .phai.het-han #gp { color:var(--fail); font-weight:600; }
+  main { max-width:1100px; margin:0 auto; padding:28px; }
+  h1 { font-size:22px; margin:0 0 4px; } .dan { color:var(--muted); margin:0 0 22px; }
+  .luoi { display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:18px; }
+  .mod { display:flex; flex-direction:column; gap:10px; text-align:left; background:var(--surface); border:1px solid var(--line); border-top:4px solid var(--accent);
+    border-radius:8px; padding:18px 20px; font:inherit; color:inherit; cursor:pointer; transition:box-shadow .15s, transform .15s; }
+  .mod:hover, .mod:focus-visible { box-shadow:0 4px 16px rgba(16,107,60,.18); transform:translateY(-1px); outline:none; }
+  .mod:disabled { opacity:.55; cursor:not-allowed; transform:none; box-shadow:none; }
+  .mod .dau { display:flex; align-items:center; gap:12px; }
+  .mod svg { width:44px; height:44px; flex:none; }
+  .mod .ten { font-size:18px; font-weight:600; color:var(--accent); }
+  .mod .mo { color:var(--muted); font-size:14px; }
+  .mod .nut { margin-top:auto; align-self:flex-start; background:var(--accent); color:#fff; border-radius:4px; padding:6px 14px; font-size:14px; }
+  button.nho { font:inherit; font-size:13px; border:1px solid var(--line); background:var(--surface); border-radius:4px; padding:4px 10px; cursor:pointer; }
+  .goi-y { margin-top:26px; color:var(--muted); font-size:13px; }
+  kbd { border:1px solid var(--line); border-bottom-width:2px; border-radius:3px; padding:0 4px; font-size:12px; background:#fff; }
+</style>
+</head>
+<body>
+<header>
+  <img id="logo" alt="CC1" hidden>
+  <div><div class="ten" id="ten-ct">CC1 Tính toán</div><div class="phu">Phần mềm tính toán biện pháp thi công – Tổng công ty Xây dựng số 1</div></div>
+  <div class="phai" id="phai"><span id="gp"></span><button type="button" class="nho" id="dang-xuat" hidden>Đăng xuất</button></div>
+</header>
+<main>
+  <h1>Chọn module tính toán</h1>
+  <p class="dan">Mỗi module lưu số liệu riêng; dự án lưu ra file riêng (.mct.json, .kp.json). Quay lại màn hình này: menu <strong>Tệp → Màn hình chọn module</strong> (<kbd>Ctrl</kbd>+<kbd>M</kbd>).</p>
+  <div class="luoi" id="luoi"></div>
+  <p class="goi-y" id="phien-ban"></p>
+</main>
+<script>
+  var HINH = {
+    'mong-cau-thap': '<svg viewBox="0 0 48 48" fill="none" stroke="#106b3c" stroke-width="2.4" stroke-linejoin="round"><path d="M18 6v26M14 10h26M18 10l22 0-6 5M22 10l-4-4-4 4"/><path d="M8 32h32v6H8z"/><path d="M13 38v6M24 38v6M35 38v6"/></svg>',
+    'kingpost': '<svg viewBox="0 0 48 48" fill="none" stroke="#106b3c" stroke-width="2.4" stroke-linejoin="round"><path d="M4 12h40M4 24h40M4 36h40"/><path d="M18 6v38M30 6v38"/><path d="M15 6h6M27 6h6M15 44h6M27 44h6"/></svg>'
+  };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var dt = window.mctDesktop;
+  dt.dsModule().then(function (d) {
+    document.getElementById('ten-ct').textContent = d.tenChuongTrinh;
+    if (d.logo) { var l = document.getElementById('logo'); l.src = d.logo; l.hidden = false; }
+    document.getElementById('phien-ban').textContent = d.tenChuongTrinh + ' – phiên bản ' + d.phienBan;
+    document.getElementById('luoi').innerHTML = d.module.map(function (m) {
+      return '<button type="button" class="mod" data-id="' + esc(m.id) + '"' + (m.co ? '' : ' disabled') + '><div class="dau">' + (HINH[m.id] || '') +
+        '<div class="ten">' + esc(m.ten) + '</div></div><div class="mo">' + esc(m.moTa) + '</div><span class="nut">Mở module</span></button>';
+    }).join('');
+  });
+  document.getElementById('luoi').addEventListener('click', function (e) {
+    var b = e.target.closest('.mod');
+    if (b && !b.disabled) dt.moModule(b.getAttribute('data-id'));
+  });
+  function nhanGp(gp) {
+    var el = document.getElementById('gp'), nut = document.getElementById('dang-xuat');
+    nut.hidden = !gp;
+    el.textContent = gp ? (gp.ten || gp.email || '') + (gp.donVi ? ' · ' + gp.donVi : '') + (gp.dungThu ? ' · DÙNG THỬ' : '') + (gp.khoaTinhToan ? ' · HẾT HẠN' : '') : '';
+    document.getElementById('phai').className = 'phai' + (gp && gp.khoaTinhToan ? ' het-han' : '');
+  }
+  dt.onGiayPhep(nhanGp);
+  dt.giayPhep().then(nhanGp);
+  document.getElementById('dang-xuat').addEventListener('click', function () { if (confirm('Đăng xuất khỏi tài khoản trên máy này?')) dt.dangXuat(); });
+</script>
+</body>
+</html>
