@@ -29,7 +29,14 @@ ketQua = { fileMoHinh, donViGoc, tang[{ten, cote}], cotDay, group[], toHopCo[], 
   biến `MCT_GIA_LAP_KINGPOST`) dựng từ chính 288 dòng nội lực của file Excel → cầu nối → nhập → tính: **288/288 dòng khớp
   Excel**; hai tổ hợp; lấy cột đang chọn; lỗi group không có / chưa phân tích / tổ hợp không có.
 - `mong-cau-thap/desktop/etabs/thu-cau-noi.js` (các tình huống móng cẩu tháp) vẫn đạt toàn bộ.
-- Chưa chạy với ETABS thật: file .EDB mẫu là định dạng nhị phân riêng của CSI, chỉ đọc được qua ETABS trên Windows.
+- **Đã chạy trên ETABS 23.2 thật (API 2.014, Windows 10, 30/11/2026)** với mô hình kingpost mẫu của người dùng:
+  gắn bằng `Helper.GetObject`, không lệnh API nào lỗi; 3 Story (T1 0, B1 −4,8, B2 −8,4; đáy −12), group KINGPOST 231 cột
+  (77 cây × 3 Story), tiết diện I `H400x400x16x30`, `H350x350x16x30` và SD `H350X350GC` (Section Designer – phải khai bảng tay),
+  vật liệu Q345 (E = 210 000, Fy = 345 MPa), tổ hợp ULS01: 2 033 dòng nội lực (7–11 trạm mỗi cột), đơn vị kN_mm_C được trả lại.
+  Góc trục cục bộ các cột 0°, 80°, 82–84°, 90°, 170°, 175° – không ảnh hưởng vì M2/M3 lấy theo trục tiết diện.
+- Lỗi đã gặp trên máy thật: `--ghi` tên tương đối bị ghi vào thư mục ETABS (Program Files, không có quyền) – đã sửa
+  (đường dẫn tuyệt đối từ đầu, in màn hình trước, ghi dự phòng). Chạy lõi tính với số liệu thật lộ lỗi chế độ `tcvn`
+  đòi tiết diện chung `tdAlpha` – đã sửa (dùng tiết diện gán nhiều nhất cho khung giai đoạn), có test.
 
 ## Chạy tay trên máy có ETABS (trước khi có giao diện)
 Mở ETABS 23 + mô hình đã phân tích, tạo group `KINGPOST` (hoặc quét chọn các cột kingpost), rồi trong thư mục cầu nối:

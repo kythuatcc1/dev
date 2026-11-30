@@ -56,6 +56,25 @@ test('Nội lực, gán tiết diện theo Story/Label; gợi ý cốt sàn từ
   assert.deepEqual(n.goiYTang.map((t) => [t.ten, t.cote, t.coKingpost]), [['T1', 0, true], ['B1', -5.3, true], ['Base', -19, false]]);
 });
 
+test('Số liệu ETABS → tính chế độ tcvn không cần tiết diện chung tdAlpha (αε theo tiết diện từng cây) – lỗi gặp với mô hình thật', () => {
+  require('../js/data/thep.js');
+  ['vat-lieu', 'kiem-tra', 'chieu-dai', 'tinh-tat-ca'].forEach((f) => require(`../js/calc/${f}.js`));
+  const kq = JSON.parse(JSON.stringify(KQ));
+  kq.cot = kq.cot.filter((c) => c.tietDien === 'H400');
+  kq.noiLuc = kq.noiLuc.filter((r) => r[0] === 0);
+  const n = KP.calc.nhapTuEtabs(kq);
+  const r = KP.calc.tinhTatCa({
+    vatLieu: { E: 206000, gammaC: 0.95, n: 1, mLechTam: 0.01, mac: 'Q345B', gammaM: 1.05 },
+    tietDien: n.tietDien, ganTietDien: n.ganTietDien, noiLuc: n.noiLuc,
+    hinhHoc: { tang: [{ ten: 'T1', story: 'T1', cote: 0, hDam: 0.5 }, { ten: 'Base', story: 'Base', cote: -5.3, hDam: 0.5 }],
+      dayDai: [0.8], betongLot: 0.1, lop: [{ dinh: 0, day: -30, k: 4000 }], E: 206e6 },
+    cheDo: 'tcvn'
+  });
+  assert.equal(r.hopLe, true, r.loi.join('; '));
+  assert.equal(r.dong.length, 2);
+  assert.ok(r.max.ktBen.giaTri > 0);
+});
+
 test('Cảnh báo khi diện tích ETABS lệch > 5 % so với kích thước (tiết diện ghép khai sai loại)', () => {
   const kq = JSON.parse(JSON.stringify(KQ));
   kq.tietDien.H400.A = 0.04208;   // diện tích của 2H

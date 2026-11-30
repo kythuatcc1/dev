@@ -33,4 +33,5 @@ Chi tiết: `kingpost/docs/01-phan-tich-excel.md` (rà soát, nguồn tiêu chu�
 - Ô nhập khối A của file mẫu lệch với khối D/F/G đã dựng (B4 bị xoá, đào 0,6 vs 2,0 m): test dùng bộ cao độ lúc macro chạy.
 - Đừng "sửa" c ≥ 0,3, ψ dầm 2 điểm cố kết, αε không γc: đã tra SP 16 / SP 24 / TCVN 5575:2024, các chỗ này Excel đúng.
 - Bảng 7 TCVN: chữ I/H quanh trục yếu là loại c (đọc theo CHÚ THÍCH 2 – trục ghi trên hình là trục mà mặt phẳng tính vuông góc).
+- Mô hình thật có tiết diện Section Designer (vd `H350X350GC` – H gia cường) → phải khai bảng tay (kích thước H gốc + đặc trưng ETABS); góc trục cục bộ cột bất kỳ (0–175°).
 - File .EDB là nhị phân riêng của CSI (chỉ ảnh thu nhỏ PNG đọc được) – mọi số liệu phải qua ETABS API.

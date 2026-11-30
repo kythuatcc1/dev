@@ -37,7 +37,18 @@
     var alphaRieng = st.alphaTheoTietDien != null ? st.alphaTheoTietDien : cheDo !== 'excel';
     var loi = [];
 
-    var hhChung = KP.calc.chieuDai.tinh(st.hinhHoc);
+    // Khung giai đoạn chung (Story, số giai đoạn): cần một tiết diện cho αε. Số liệu lấy từ ETABS không có tiết diện chung
+    // (ô B17 của Excel) → dùng tiết diện được gán nhiều nhất; Ltt từng cây vẫn tính theo tiết diện của cây (alphaRieng).
+    var hhGoc = st.hinhHoc;
+    if (!hhGoc.tdAlpha) {
+      var dem = {}, nhieu = null;
+      (st.ganTietDien || []).forEach(function (g) { if (st.tietDien[g.tietDien]) dem[g.tietDien] = (dem[g.tietDien] || 0) + 1; });
+      Object.keys(dem).forEach(function (k) { if (!nhieu || dem[k] > dem[nhieu]) nhieu = k; });
+      if (!nhieu) return { hopLe: false, loi: ['Chưa có tiết diện kingpost để tính đoạn ngàm trong đất'] };
+      hhGoc = Object.assign({}, hhGoc, { tdAlpha: tdAlphaCua(st.tietDien[nhieu]) });
+      if (!alphaRieng) loi.push('Chưa khai tiết diện chung tính αε – tạm dùng ' + nhieu);
+    }
+    var hhChung = KP.calc.chieuDai.tinh(hhGoc);
     if (!hhChung.hopLe) return { hopLe: false, loi: hhChung.loi };
     var hhTheoTD = {};
     function hinhHocCua(tenTD) {

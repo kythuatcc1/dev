@@ -7,7 +7,7 @@ chuyển từ file Excel kingpost CC1, lấy số liệu trực tiếp từ ETAB
 | Bước | Nội dung | Trạng thái |
 |---|---|---|
 | 1 | Lõi tính (`js/calc`) + test ghim khớp Excel | ✔ 288/288 dòng khớp Excel (chế độ `excel`); chế độ `tcvn` theo bản gốc TCVN 5575:2024 (Bảng D.1, 7, 22, D.3, F, B, M, 3) |
-| 2 | Cầu nối ETABS `kingpost-doc`: Group / cột đang chọn, tiết diện, Story, nội lực theo tổ hợp | ✔ Thử với ETABS giả lập (288/288 dòng khớp Excel qua cầu nối) – chờ chạy trên ETABS 23 thật |
+| 2 | Cầu nối ETABS `kingpost-doc`: Group / cột đang chọn, tiết diện, Story, nội lực theo tổ hợp | ✔ ETABS giả lập (288/288 dòng khớp Excel qua cầu nối) và **ETABS 23 thật** (231 cột, 2 033 dòng nội lực) |
 | 3 | Tách `nen-tang/` dùng chung, giao diện, thuyết minh Word | Chưa làm |
 | 4 | Đóng gói .exe | Chưa làm |
 

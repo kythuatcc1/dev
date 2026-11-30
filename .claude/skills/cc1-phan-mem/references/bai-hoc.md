@@ -2,6 +2,7 @@
 
 Cách ghi: `- <ngày> | <tình huống> | <bài học / cách đúng>`.
 
+- 2026-11-30 | Kingpost: cầu nối chạy được trên ETABS thật nhưng lõi tính lỗi khi đưa số liệu thật vào (chế độ tcvn đòi tdAlpha mà test luôn truyền sẵn) | sau mỗi lần người dùng gửi số liệu thật: chạy TOÀN BỘ chuỗi tính với số liệu đó (giữ ngoài Git nếu có thông tin cá nhân), thêm test cho đúng đường đi đó.
 - 2026-11-30 | Kingpost: chạy tay cầu nối trên máy thật báo UnauthorizedAccess ghi vào C:\Program Files\…\ETABS 23 | KetNoi.Mo đổi thư mục làm việc sang thư mục ETABS → mọi đường dẫn tương đối phải đổi sang tuyệt đối ngay đầu Main; in màn hình trước, ghi file sau (có chỗ dự phòng); thử giả lập trên Linux không lộ lỗi quyền → test phải kiểm VỊ TRÍ file.
 - 2026-11-30 | Kingpost: người dùng gửi PDF TCVN 5575:2024 | đọc từng bảng bằng Read (pages) và render ảnh khi ký hiệu Hy Lạp mất; ghim cả bảng tiêu chuẩn (D.1) vào test thay vì vài điểm – phát hiện thêm lệch nhỏ (giới hạn 7,6/λ̄² áp dụng cả tại 3,8).
 - 2026-11-30 | Kingpost: thêm lệnh cầu nối cho module mới | thêm file lệnh riêng + phần giả lập riêng (partial class), không sửa logic cũ; dựng ETABS giả lập từ chính số liệu Excel để thử đầu-cuối; luôn chạy lại thu-cau-noi.js của module cũ.
