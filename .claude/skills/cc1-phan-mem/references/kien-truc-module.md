@@ -1,0 +1,47 @@
+# Kiến trúc: nền tảng dùng chung + module tính toán
+
+## Danh sách module
+| # | Module | Thư mục | Trạng thái |
+|---|---|---|---|
+| 1 | Móng cẩu tháp | `mong-cau-thap/` | xong (mẫu tham chiếu) |
+| 2… | (người dùng sẽ giao) | | |
+
+## Hiện trạng (module 1 đang là app độc lập)
+`mong-cau-thap/` chứa cả nền tảng lẫn module: `index.html` + `js/` (SPA, namespace `globalThis.MCT`), `desktop/` (Electron, cầu nối ETABS, giấy phép), `supabase/`, `tests/`, `docs/`. Khi làm module 2, **không copy cả thư mục**; tách nền tảng trước (xem lộ trình).
+
+## Nền tảng dùng chung (sẽ tách ra `nen-tang/`)
+| Thành phần | Hiện ở | Việc của nó |
+|---|---|---|
+| Vỏ Electron, đóng gói | `desktop/main.js`, `dong-goi.js` | mở cửa sổ, menu, tải file, đóng gói .exe |
+| Đăng nhập / giấy phép | `desktop/giay-phep.js`, `dang-nhap.html`, `supabase/` | Supabase Auth, token Ed25519, mã máy, mã hoá mã nguồn |
+| Giao diện CC1 | `css/app.css`, `docs/03-giao-dien-cc1.md` | bảng màu, logo, thành phần nhập liệu / kết quả |
+| Khung SPA | `js/app.js` (phần hạ tầng: điều hướng, lưu trạng thái, nhập số, ô chọn) | trang, thanh bên, lưu localStorage, trạng thái |
+| Lưu / mở dự án | `js/du-an.js` | `.mct.json` |
+| Bộ xuất Word | `js/bao-cao/thuyet-minh.js` (phần hạ tầng: tiêu đề, bảng, công thức, chân trang) | dựng .docx bằng thư viện docx |
+| Biểu đồ SVG | `js/bieu-do*.js` | vẽ SVG → PNG chèn Word |
+| Cầu nối ETABS | `desktop/etabs/` | kết nối ETABS v22/v23 qua API, tự chụp hình |
+
+## Hợp đồng module (mỗi module cung cấp)
+```
+module = {
+  id, ten, bieuTuong,
+  macDinh,                         // trạng thái mặc định (JSON thuần, có phienBan)
+  tinh(trangThai) -> ketQua,       // hàm thuần, không đụng DOM
+  trang: [ {id, ten, nhap(), ketQua()} ],   // các trang giao diện
+  thuyetMinh(trangThai, ketQua) -> docx Document,
+  kiemThu: tests/<module>.test.js  // ghim số liệu đối chiếu
+}
+```
+- Mỗi module có **namespace riêng** (`MCT` cho móng cẩu tháp, module sau dùng tiền tố khác) và khoá lưu riêng (`<module>.du-lieu.v1`), tránh đè dữ liệu nhau.
+- Dự án `.json` có trường `module` + `phienBan` để mở đúng module.
+- Dùng chung dữ liệu (vật liệu, bê tông, thép, địa chất) qua thư viện chung `nen-tang/du-lieu/`, không nhân bản.
+
+## Lộ trình gộp thành một phần mềm
+1. **Khi bắt đầu module 2:** chọn monorepo; tạo `nen-tang/` (copy phần dùng chung từ module 1), module 1 dùng lại `nen-tang/` mà **thuyết minh Word và kết quả không đổi** (so byte).
+2. Màn hình chủ "CC1 – Phần mềm tính toán": danh sách module (đọc từ giấy phép: module nào được dùng), mở module vào cửa sổ / vùng làm việc riêng.
+3. Một lần đăng nhập, một giấy phép: token mang `modules: [...]` (quyền theo module) – cập nhật `supabase/` (bảng quyền module).
+4. Một bộ cài .exe; mã mỗi module mã hoá riêng, khoá giải mã trao theo quyền module.
+5. Mỗi bước: chạy test của **mọi** module và so Word của module cũ.
+
+## Khi người dùng giao module mới
+Hỏi: (a) file Excel / tiêu chuẩn gốc, (b) đầu vào – đầu ra – thuyết minh mẫu, (c) có cần ETABS / bản vẽ không, (d) dùng chung dữ liệu nào. Làm theo `references/quy-trinh-va-kiem-thu.md`: trích dữ liệu Excel → công thức + test khớp Excel → giao diện → thuyết minh → đóng gói.
