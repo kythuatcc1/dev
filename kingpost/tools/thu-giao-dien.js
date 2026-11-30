@@ -68,6 +68,11 @@ may.listen(0, '127.0.0.1', async () => {
     const ra = path.join(os.tmpdir(), dl.suggestedFilename());
     await dl.saveAs(ra);
     assert.ok(fs.statSync(ra).size > 10000, 'file thuyết minh');
+    await pg.click('[data-trang="ket-qua"]');
+    const [dx] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.click('[data-action="xuat-excel"]')]);
+    const rx = path.join(os.tmpdir(), dx.suggestedFilename());
+    await dx.saveAs(rx);
+    assert.ok(fs.statSync(rx).size > 20000 && /\.xlsx$/.test(rx), 'file Excel');
     assert.deepStrictEqual(loi, [], 'lỗi JavaScript trên trang');
     console.log('✔ giao diện: nhập kết quả ETABS, 7 trang không lỗi, đổi cao độ mặt đất đổi k, xuất ' + dl.suggestedFilename() +
       ' (' + soKhongDat + ' đoạn không đạt)');

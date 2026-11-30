@@ -22,5 +22,6 @@ Cách ghi: `- <ngày> | <tình huống> | <bài học / cách đúng>`.
 - 2026-11-26 | Làm thêm lò xo ma sát khi người dùng chỉ hỏi | "chỉ hỏi" = không sửa phần mềm; hoàn tác ngay.
 
 - 2026-11-30 | Kingpost: vỏ chung + thuyết minh theo mẫu thẩm tra | vỏ Electron chung ở nen-tang/desktop (chọn module, cầu nối + giấy phép dùng lại của mong-cau-thap/desktop); đóng gói: `cd nen-tang/desktop && npm i && node dong-goi.js` (supabase-config.json lấy anon key qua Management API, đã gitignore); thử bằng `npm run thu-vo` (Electron + ETABS giả). Nút ETABS dùng CC1.etabs (nen-tang/js/etabs-ui.js), toHop ['*'] = mọi tổ hợp. Thuyết minh kingpost theo mẫu MD3-1: đề mục đánh số 1./1.1., phần khổ ngang, hình lưu IndexedDB (KP.hinh); word.js thêm tieuDeSo, cacPhan, moTa (không đổi đường mặc định).
+- 2026-11-30 | Kingpost: xuất Excel có công thức | kingpost/js/xuat/excel.js (ExcelJS vendor ở nen-tang/vendor) – toàn bộ kiểm tra TCVN là công thức sống (tên vùng TD_*, KT_*, GDS_*); hàm mới phải ghi `_xlfn.MAXIFS` (không thì LibreOffice/Excel báo #NAME?). Kiểm chứng: mở bằng `soffice --convert-to xlsx` rồi so 4066 dòng với JS (sai số 1e-15). Chỉ xuất theo phương pháp tcvn.
 
 Phiên bản skill: 2026-11-30
