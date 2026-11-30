@@ -20,7 +20,7 @@ set "GROUP=KINGPOST"
 set /p GROUP=Nhap ten group kingpost (Enter = KINGPOST): 
 echo.
 echo ===== BUOC A: doc danh sach tang, group, to hop, tiet dien =====
-"%DOTNET%" MctEtabs.dll --lenh kingpost-doc --group "%GROUP%" --ghi ket-qua-1.json
+"%DOTNET%" MctEtabs.dll --lenh kingpost-doc --group "%GROUP%" --ghi "%~dp0ket-qua-1.json"
 echo.
 echo Xem dong "toHopCo = ..." o tren de biet ten cac to hop.
 set "TOHOP="
@@ -28,13 +28,13 @@ set /p TOHOP=Nhap ten to hop can lay, nhieu to hop cach nhau dau phay (Enter = b
 if "%TOHOP%"=="" goto xong
 echo.
 echo ===== BUOC B: lay noi luc =====
-"%DOTNET%" MctEtabs.dll --lenh kingpost-doc --group "%GROUP%" --to-hop "%TOHOP%" --ghi ket-qua-2.json
+"%DOTNET%" MctEtabs.dll --lenh kingpost-doc --group "%GROUP%" --to-hop "%TOHOP%" --ghi "%~dp0ket-qua-2.json"
 goto xong
 
 :cotdangchon
 echo.
 echo ===== BUOC A: doc danh sach (cot dang chon) =====
-"%DOTNET%" MctEtabs.dll --lenh kingpost-doc --chon --ghi ket-qua-1.json
+"%DOTNET%" MctEtabs.dll --lenh kingpost-doc --chon --ghi "%~dp0ket-qua-1.json"
 echo.
 echo Xem dong "toHopCo = ..." o tren de biet ten cac to hop.
 set "TOHOP="
@@ -42,7 +42,7 @@ set /p TOHOP=Nhap ten to hop can lay, nhieu to hop cach nhau dau phay (Enter = b
 if "%TOHOP%"=="" goto xong
 echo.
 echo ===== BUOC B: lay noi luc (cot dang chon) =====
-"%DOTNET%" MctEtabs.dll --lenh kingpost-doc --chon --to-hop "%TOHOP%" --ghi ket-qua-3.json
+"%DOTNET%" MctEtabs.dll --lenh kingpost-doc --chon --to-hop "%TOHOP%" --ghi "%~dp0ket-qua-3.json"
 goto xong
 
 :thieudotnet

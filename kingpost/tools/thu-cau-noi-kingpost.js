@@ -161,5 +161,26 @@ let nhap;
   ok('lỗi: group không có, mô hình chưa phân tích, tổ hợp không có – báo rõ, vẫn trả lại đơn vị');
 }
 
+// 6. Chạy tay (như chay-thu.bat / cmd): --ghi tên file TƯƠNG ĐỐI phải ghi vào thư mục đang đứng,
+//    không phải thư mục ETABS (cầu nối đổi thư mục làm việc khi nạp ETABSv1.dll – lỗi gặp trên máy thật:
+//    UnauthorizedAccessException ghi vào C:\Program Files\…\ETABS 23\ket-qua-1.json)
+{
+  const fileMoHinh = path.join(tam, 'mo-hinh-tay.txt');
+  viet(fileMoHinh);
+  const dangDung = path.join(tam, 'thu muc nguoi dung');
+  fs.mkdirSync(dangDung);
+  const r = spawnSync('dotnet', [path.join(thuMucCauNoi, 'MctEtabs.dll'), '--lenh', 'kingpost-doc', '--thu-nghiem', '--etabs', thuMucGiaLap,
+    '--group', 'KINGPOST', '--to-hop', 'Comb1', '--ghi', 'ket-qua-1.json'],
+    { cwd: dangDung, env: Object.assign({}, env0, { MCT_GIA_LAP_KINGPOST: fileMoHinh }), encoding: 'utf8' });
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /KET QUA: KET NOI THANH CONG/);
+  assert.match(r.stdout, /soDongNoiLuc = 288/);
+  assert.ok(r.stdout.indexOf('KET QUA:') < r.stdout.indexOf('DA GHI KET QUA DAY DU'), 'in kết quả trước, ghi file sau');
+  assert.ok(fs.existsSync(path.join(dangDung, 'ket-qua-1.json')), 'file phải nằm ở thư mục đang đứng');
+  assert.ok(!fs.existsSync(path.join(thuMucGiaLap, 'ket-qua-1.json')), 'không được ghi vào thư mục ETABS');
+  assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dangDung, 'ket-qua-1.json'), 'utf8')).ketQua.noiLuc.length, 288);
+  ok('chạy tay: --ghi tên tương đối ghi đúng thư mục đang đứng (không vào thư mục ETABS), in màn hình trước');
+}
+
 fs.rmSync(tam, { recursive: true, force: true });
 console.log('Tất cả tình huống cầu nối kingpost đạt');

@@ -2,6 +2,7 @@
 
 Cách ghi: `- <ngày> | <tình huống> | <bài học / cách đúng>`.
 
+- 2026-11-30 | Kingpost: chạy tay cầu nối trên máy thật báo UnauthorizedAccess ghi vào C:\Program Files\…\ETABS 23 | KetNoi.Mo đổi thư mục làm việc sang thư mục ETABS → mọi đường dẫn tương đối phải đổi sang tuyệt đối ngay đầu Main; in màn hình trước, ghi file sau (có chỗ dự phòng); thử giả lập trên Linux không lộ lỗi quyền → test phải kiểm VỊ TRÍ file.
 - 2026-11-30 | Kingpost: người dùng gửi PDF TCVN 5575:2024 | đọc từng bảng bằng Read (pages) và render ảnh khi ký hiệu Hy Lạp mất; ghim cả bảng tiêu chuẩn (D.1) vào test thay vì vài điểm – phát hiện thêm lệch nhỏ (giới hạn 7,6/λ̄² áp dụng cả tại 3,8).
 - 2026-11-30 | Kingpost: thêm lệnh cầu nối cho module mới | thêm file lệnh riêng + phần giả lập riêng (partial class), không sửa logic cũ; dựng ETABS giả lập từ chính số liệu Excel để thử đầu-cuối; luôn chạy lại thu-cau-noi.js của module cũ.
 - 2026-11-30 | Kingpost: rà soát Excel theo trí nhớ SNiP cũ đã nêu nhầm "thiếu γc = 3", "c ≥ 0,3 không có" | trước khi kết luận sai tiêu chuẩn, tra bản gốc: SP 16.13330.2017 và SP 24.13330 (RTF trên polus-user-doc.readthedocs.io, curl tải được); công thức nằm ở ảnh → `soffice --convert-to html` rồi `montage` ảnh để đọc.

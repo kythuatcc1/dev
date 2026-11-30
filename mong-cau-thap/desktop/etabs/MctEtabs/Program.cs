@@ -50,6 +50,12 @@ namespace MctEtabs
                 }
             }
 
+            // Đổi mọi đường dẫn file sang tuyệt đối NGAY từ đầu: khi nạp ETABSv1.dll, KetNoi.Mo đổi thư mục làm việc
+            // sang thư mục ETABS (Program Files – không ghi được), tên file tương đối sẽ trỏ nhầm vào đó.
+            if (fileVao != null) fileVao = Path.GetFullPath(fileVao);
+            if (fileRa != null) fileRa = Path.GetFullPath(fileRa);
+            if (fileGhiDayDu != null) fileGhiDayDu = Path.GetFullPath(fileGhiDayDu);
+
             KetQua kq;
             try
             {
@@ -99,11 +105,28 @@ namespace MctEtabs
 
         static string fileGhiDayDu;
 
+        /// <summary>Ghi file kết quả đầy đủ (--ghi); không ghi được thì ghi vào thư mục chương trình, rồi thư mục TEMP – không làm hỏng phần in màn hình.</summary>
+        static void GhiDayDu(KetQua kq)
+        {
+            if (fileGhiDayDu == null) return;
+            string ten = Path.GetFileName(fileGhiDayDu);
+            foreach (string f in new[] { fileGhiDayDu, Path.Combine(AppContext.BaseDirectory, ten), Path.Combine(Path.GetTempPath(), ten) })
+            {
+                try
+                {
+                    File.WriteAllText(f, kq.ThanhJson(), new UTF8Encoding(false));
+                    Console.WriteLine("DA GHI KET QUA DAY DU: " + f);
+                    return;
+                }
+                catch (Exception ex) { Console.WriteLine("Khong ghi duoc " + f + ": " + ex.Message); }
+            }
+        }
+
         static int Xuat(KetQua kq, string fileRa)
         {
-            if (fileGhiDayDu != null) File.WriteAllText(fileGhiDayDu, kq.ThanhJson(), new UTF8Encoding(false));
             if (fileRa != null)
             {
+                try { GhiDayDu(kq); } catch { /* không ảnh hưởng kết quả trả cho app */ }
                 File.WriteAllText(fileRa, kq.ThanhJson(), new UTF8Encoding(false));
             }
             else
@@ -114,6 +137,7 @@ namespace MctEtabs
                     Console.WriteLine("   " + ((bool)h["ok"] ? "[OK]  " + h["ten"] + " = " + h["ketQua"] : "[LOI] " + h["ten"] + ": " + h["loi"] + " " + h["hresult"]));
                 foreach (var cap in kq.ThongTin) Console.WriteLine("   " + cap.Key + " = " + KetQua.HienThi(cap.Value is JsonArray a ? (object)a.Select(x => x?.ToString()) : cap.Value?.ToString()));
                 Console.WriteLine(kq.Ok ? "KET QUA: KET NOI THANH CONG" : "KET QUA: LOI - " + kq.Goc["loi"] + (kq.GoiY != null ? " (goi y: " + kq.GoiY + ")" : ""));
+                GhiDayDu(kq);
             }
             return kq.Ok ? 0 : 1;
         }
