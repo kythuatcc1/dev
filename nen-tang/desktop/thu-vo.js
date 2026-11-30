@@ -28,7 +28,7 @@ const anh = async (pg, ten) => { if (thuMucAnh) await pg.screenshot({ path: path
   const ung = await electron.launch({
     executablePath: require('electron'),
     args: [__dirname, '--no-sandbox'],
-    env: Object.assign({}, process.env, { MCT_ETABS_GIA_LAP: thuMucGiaLap, MCT_GIA_LAP_KINGPOST: fileMoHinh, CC1_KHONG_GIAY_PHEP: '1',
+    env: Object.assign({}, process.env, { MCT_ETABS_GIA_LAP: thuMucGiaLap, MCT_GIA_LAP_KINGPOST: fileMoHinh, CC1_KHONG_GIAY_PHEP: '1', CC1_THU_GOI: process.env.CC1_THU_GOI || '', CC1_THU_KHOA: process.env.CC1_THU_KHOA || '',
       ELECTRON_DISABLE_SECURITY_WARNINGS: '1' })
   });
   const loi = [];

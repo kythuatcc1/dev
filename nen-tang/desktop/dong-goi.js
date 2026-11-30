@@ -9,6 +9,8 @@
 const fs = require('fs');
 const path = require('path');
 const { packager } = require('@electron/packager');
+const { execFileSync } = require('child_process');
+const { dongGoi } = require('./ma-hoa.js');
 
 const GOC = path.resolve(__dirname, '..', '..');
 const MCT_DESKTOP = path.join(GOC, 'mong-cau-thap', 'desktop');
@@ -31,10 +33,12 @@ const CHEP = {
   'mong-cau-thap': ['index.html', 'css', 'js', 'vendor']
 };
 if (fs.existsSync(path.join(GOC, 'kingpost', 'mau-excel'))) CHEP.kingpost.push('mau-excel');   // file Excel mẫu (không có trong Git)
+const MA = path.join(__dirname, 'build', 'ma');   // mã nguồn module: chép vào đây rồi mã hoá thành goi.bin (không để bản rõ trong gói)
+const khongBaoMat0 = process.argv.includes('--khong-bao-mat');
 Object.keys(CHEP).forEach(function (thuMuc) {
-  CHEP[thuMuc].forEach(function (f) { fs.cpSync(path.join(GOC, thuMuc, f), path.join(TAM, thuMuc, f), { recursive: true }); });
+  CHEP[thuMuc].forEach(function (f) { fs.cpSync(path.join(GOC, thuMuc, f), path.join(khongBaoMat0 ? TAM : MA, thuMuc, f), { recursive: true }); });
 });
-for (const f of ['main.js', 'preload.js', 'trang-chu.html', 'dang-nhap.html', 'preload-dang-nhap.js', 'giay-phep.js', 'huong-dan.html', 'preload-huong-dan.js', 'icon.png']) {
+for (const f of ['main.js', 'ma-hoa.js', 'preload.js', 'trang-chu.html', 'dang-nhap.html', 'preload-dang-nhap.js', 'giay-phep.js', 'huong-dan.html', 'preload-huong-dan.js', 'icon.png']) {
   const nguon = tep(f);
   if (!nguon) { console.error('Thiếu ' + f); process.exit(1); }
   fs.copyFileSync(nguon, path.join(TAM, f));
@@ -58,6 +62,25 @@ if (khongBaoMat) {
   console.warn('CẢNH BÁO: bản đóng gói KHÔNG có đăng nhập / giấy phép – chỉ để thử nội bộ, không phát hành.');
 }
 
+// Khoá mã hoá mã nguồn: lấy từ bảng khoa_ma của Supabase (chỉ service_role đọc được) qua Management API; hoặc biến môi trường CC1_KHOA_MA.
+function layKhoaMa() {
+  if (process.env.CC1_KHOA_MA) return process.env.CC1_KHOA_MA.trim();
+  const cfg = JSON.parse(fs.readFileSync(path.join(TAM, 'supabase-config.json'), 'utf8'));
+  const ref = /https:\/\/([a-z0-9]+)\.supabase\.co/.exec(cfg.url)[1];
+  const hd = ['-s', '-m', '40', '-X', 'POST', 'https://api.supabase.com/v1/projects/' + ref + '/database/query', '-H', 'Content-Type: application/json'];
+  if (process.env.SUPABASE_ACCESS_TOKEN) hd.push('-H', 'Authorization: Bearer ' + process.env.SUPABASE_ACCESS_TOKEN);
+  hd.push('-d', JSON.stringify({ query: "select khoa from public.khoa_ma where id='ma-nguon-v1'" }));
+  const kq = JSON.parse(execFileSync('curl', hd, { encoding: 'utf8' }));
+  if (!Array.isArray(kq) || !kq[0] || !kq[0].khoa) throw new Error('Không lấy được khoá mã hoá (đặt SUPABASE_ACCESS_TOKEN hoặc CC1_KHOA_MA)');
+  return kq[0].khoa;
+}
+if (!khongBaoMat) {
+  try {
+    const n = dongGoi(MA, path.join(TAM, 'goi.bin'), layKhoaMa());
+    console.log('Đã mã hoá ' + n + ' file mã nguồn vào goi.bin');
+  } catch (e) { console.error('Lỗi mã hoá mã nguồn: ' + e.message); process.exit(1); }
+}
+
 const CAU_NOI = path.join(MCT_DESKTOP, 'etabs', 'cau-noi-etabs');
 if (!fs.existsSync(path.join(CAU_NOI, 'MctEtabs.dll'))) {
   console.error('Chưa biên dịch cầu nối ETABS: cd mong-cau-thap/desktop && npm run build-cau-noi (cần .NET SDK 8).');
@@ -72,7 +95,15 @@ packager({
   extraResource: [CAU_NOI],   // → resources/cau-noi-etabs/
   appVersion: pkg.version, appCopyright: 'CC1',
   win32metadata: { CompanyName: 'CC1', FileDescription: 'CC1 Tính toán', ProductName: 'CC1 Tính toán', InternalName: 'CC1TinhToan', OriginalFilename: 'CC1TinhToan.exe' }
-}).then(function (thuMuc) {
+}).then(async function (thuMuc) {
+  // Cầu chì Electron: tắt chạy như Node, biến môi trường / tham số gỡ lỗi; chỉ nạp mã từ asar
+  const { flipFuses, FuseVersion, FuseV1Options } = require('@electron/fuses');
+  for (const d of thuMuc) {
+    const exe = path.join(d, linux ? 'CC1TinhToan' : 'CC1TinhToan.exe');
+    await flipFuses(exe, { version: FuseVersion.V1, resetAdHocDarwinSignature: false,
+      [FuseV1Options.RunAsNode]: false, [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false,
+      [FuseV1Options.EnableNodeCliInspectArguments]: false, [FuseV1Options.OnlyLoadAppFromAsar]: true, [FuseV1Options.EnableCookieEncryption]: true });
+  }
   thuMuc.forEach(function (d) {
     const loc = path.join(d, 'locales');   // chỉ giữ tiếng Việt, tiếng Anh
     if (fs.existsSync(loc)) fs.readdirSync(loc).forEach(function (f) { if (!/^(en-US|vi)\.pak$/.test(f)) fs.rmSync(path.join(loc, f)); });

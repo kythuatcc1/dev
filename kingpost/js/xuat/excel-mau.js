@@ -198,6 +198,14 @@
     tenTD.forEach(function (t, i) { var sx = n.tietDien[t]; dc.push(['BK' + (1 + i), S(t)], ['BL' + (1 + i), S(sx.cheTao || (sx.kieu === 'H' ? 'can' : 'han'))]); });
     xml['CFG'] = datNhieu(xml['CFG'], dc);
 
+    // ---- gỡ thông tin dự án / đường dẫn máy của file mẫu, thay bằng thông tin dự án hiện tại ----
+    var ss = await zip.file('xl/sharedStrings.xml').async('string'), du = s.duAn || {};
+    ss = ss.replace(/<t>MD3-1<\/t>/, '<t>' + xe(du.ten || '') + '</t>')
+      .replace(/<t>KHU A, [^<]*<\/t>/, '<t>' + xe(du.diaDiem || '') + '</t>')
+      .replace(/<t>CÔNG TY TNHH PHÁT TRIỂN PHÚ MỸ HƯNG<\/t>/, '<t>' + xe(du.chuDauTu || '') + '</t>')
+      .replace(/Dự án MD3-1 – Phú Mỹ Hưng/g, 'Dự án ' + xe(du.ten || ''));
+    zip.file('xl/sharedStrings.xml', ss);
+
     // ---- ghi lại, bỏ calcChain, buộc tính lại khi mở ----
     for (var ts in SHEET) zip.file('xl/worksheets/' + SHEET[ts] + '.xml', xml[ts]);
     if (zip.file('xl/calcChain.xml')) {
@@ -210,6 +218,7 @@
     var wbx = await zip.file('xl/workbook.xml').async('string');
     if (/<calcPr[^>]*\/>/.test(wbx)) wbx = wbx.replace(/<calcPr([^>]*?)\/>/, function (_, a) { return '<calcPr' + a.replace(/\sfullCalcOnLoad="[^"]*"/, '') + ' fullCalcOnLoad="1"/>'; });
     else wbx = wbx.replace('</workbook>', '<calcPr fullCalcOnLoad="1"/></workbook>');
+    wbx = wbx.replace(/<mc:AlternateContent[^>]*>\s*<mc:Choice[^>]*>\s*<x15ac:absPath[^>]*\/>\s*<\/mc:Choice>\s*<\/mc:AlternateContent>/, '');
     zip.file('xl/workbook.xml', wbx);
     return zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 6 } });
   }

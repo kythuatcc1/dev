@@ -138,10 +138,11 @@ class GiayPhep {
     ks.mocCuoi = Math.floor(this.bayGio() / 1000);   // mốc thời gian lớn nhất đã thấy: phát hiện lùi đồng hồ ở lần sau
     this._ghi(ks);
     this.du = kt.du; this.lanKiemTraCuoi = this.bayGio();
+    if (r.json.khoaMa) this.khoaMa = r.json.khoaMa;   // khoá giải mã mã nguồn: chỉ giữ trong bộ nhớ
     return { ok: true, giayPhep: this.thongTin() };
   }
 
-  dangXuat() { this.du = null; this.refreshToken = null; const ks = this._doc(); delete ks.refresh; this._ghi(ks); }
+  dangXuat() { this.du = null; this.khoaMa = null; this.refreshToken = null; const ks = this._doc(); delete ks.refresh; this._ghi(ks); }
 
   /** Thông tin cho giao diện (không có chữ ký). */
   thongTin() {

@@ -9,3 +9,11 @@ Chi tiết triển khai: `mong-cau-thap/supabase/README.md`. Tóm tắt thiết 
 - Khoá anon công khai chỉ an toàn khi mọi bảng bật RLS + không có quyền ghi: luôn chạy "tự tấn công" (`thu-bao-mat/`) sau khi sửa schema.
 - Giới hạn nói thẳng: công thức vẫn có thể lấy từ bộ nhớ khi chạy; "bí quyết" thật sự cần tính trên máy chủ. Chưa có: trang web quản trị, ký số .exe, di chuyển dữ liệu localStorage khi đổi nguồn tải trang.
 - Nhắc người dùng **thu hồi token Supabase** sau khi thiết lập.
+
+## Cập nhật 30/11/2026 – mã hoá mã nguồn thật (CC1 Tính toán, nen-tang/desktop)
+- Bảng `public.khoa_ma` (RLS bật + FORCE, thu hồi mọi quyền anon / authenticated): khoá AES-256 `ma-nguon-v1` do DB sinh. Edge Function `cap-giay-phep` đọc bằng service_role và trả `khoaMa` cùng token cho người dùng hợp lệ (đơn vị bật, máy hợp lệ).
+- `dong-goi.js` gom mã nguồn module + nen-tang + file Excel mẫu vào `goi.bin` (AES-256-GCM từng file, gắn đường dẫn làm AAD), khoá lấy từ bảng `khoa_ma` qua Management API (biến `SUPABASE_ACCESS_TOKEN`, hoặc `CC1_KHOA_MA`). Gói chỉ còn vỏ (main.js, giay-phep.js, trang-chu, đăng nhập) ở dạng rõ.
+- `main.js`: giao thức `cc1app://app/...` giải mã trong bộ nhớ bằng khoá lấy sau đăng nhập (`giayPhep.khoaMa`, không lưu đĩa). Sửa main.js để bỏ đăng nhập cũng không có khoá → trang module không nạp được (đã thử khoá sai: không nạp).
+- Cầu chì Electron (@electron/fuses): RunAsNode, NODE_OPTIONS, --inspect tắt; OnlyLoadAppFromAsar bật. Chưa bật asar integrity (chưa thử được trên Windows) và chưa ký số .exe.
+- Giới hạn: người có tài khoản hợp lệ vẫn dump được bộ nhớ khi chạy; file .xlsm xuất ra là của người dùng (VBA, bảo vệ sheet yếu). Dữ liệu localStorage cũ của bản chạy bằng file:// không sang được origin cc1app (cần Lưu / Mở dự án).
+- Đã thử tấn công bằng khoá anon: SELECT / INSERT / UPDATE mọi bảng (kể cả khoa_ma) bị từ chối; signup tắt; gọi hàm không đăng nhập bị từ chối.

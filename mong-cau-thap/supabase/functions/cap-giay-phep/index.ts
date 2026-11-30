@@ -1,4 +1,5 @@
 // Edge Function "cap-giay-phep": nhận JWT đăng nhập + mã máy (đã băm) → kiểm tra đơn vị, người dùng, số máy → ký token Ed25519.
+// Trả thêm khoaMa (AES-256, base64) để giải mã mã nguồn trong gói .exe.
 // Triển khai: supabase functions deploy cap-giay-phep   (đặt secret: supabase secrets set MCT_KHOA_KY="<PKCS8 base64 từ tao-khoa.js>" MCT_KID="k1")
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 
@@ -63,5 +64,7 @@ Deno.serve(async (req) => {
     dauTen: dv.loai !== "noi-bo",                                   // chèn tên người dùng + đơn vị vào chân trang thuyết minh
     dungThu: dv.loai === "dung-thu", hetHanDv,
   });
-  return tra(200, { token });
+  // Khoá giải mã mã nguồn của phần mềm (bảng khoa_ma, chỉ service_role đọc được). Chỉ trao cho người dùng hợp lệ; app giữ trong bộ nhớ, không lưu.
+  const { data: km } = await sb.from("khoa_ma").select("khoa").eq("id", "ma-nguon-v1").maybeSingle();
+  return tra(200, { token, khoaMa: km ? km.khoa : null });
 });

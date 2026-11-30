@@ -3,7 +3,7 @@
 // Lấy từ vỏ riêng của móng cẩu tháp (mong-cau-thap/desktop/main.js) – cùng giấy phép Supabase, cùng cách gọi cầu nối, chụp ETABS, F9.
 // Các file dùng lại của mong-cau-thap/desktop (giay-phep.js, huong-dan.html, icon…) tìm bằng tep(): bản đóng gói chép vào cạnh main.js.
 'use strict';
-const { app, BrowserWindow, Menu, shell, ipcMain, desktopCapturer, screen, nativeImage, clipboard, globalShortcut } = require('electron');
+const { app, BrowserWindow, Menu, shell, ipcMain, desktopCapturer, screen, nativeImage, clipboard, globalShortcut, protocol } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -23,6 +23,34 @@ const MODULE = [
 function tep(ten) {
   const ung = [path.join(__dirname, ten), path.join(GOC, 'mong-cau-thap', 'desktop', ten)];
   return ung.find(function (f) { return fs.existsSync(f); }) || ung[0];
+}
+
+// ---------- Mã nguồn mã hoá: goi.bin (AES-256-GCM), khoá do máy chủ giấy phép trao sau khi đăng nhập hợp lệ, chỉ giữ trong bộ nhớ ----------
+// Trang module nạp qua giao thức cc1app://app/<đường dẫn> (giải mã tại chỗ). Không có goi.bin (bản phát triển / --khong-bao-mat) thì đọc file thường.
+protocol.registerSchemesAsPrivileged([{ scheme: 'cc1app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
+let goi = null;
+function khoiTaoGoi() {
+  try {
+    const f = path.join(__dirname, 'goi.bin');
+    if (fs.existsSync(f)) goi = require('./ma-hoa.js').moGoi(f);
+    else if (!app.isPackaged && process.env.CC1_THU_GOI) goi = require('./ma-hoa.js').moGoi(process.env.CC1_THU_GOI);   // chỉ thử nghiệm
+  } catch (e) { goi = null; }
+}
+function khoaGoi() { return (giayPhep && giayPhep.khoaMa) || (!app.isPackaged && process.env.CC1_THU_KHOA) || null; }
+function coTep(p) { return goi ? goi.co(p) : fs.existsSync(path.join(GOC, p)); }
+const KIEU = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+function dangKyGiaoThuc() {
+  protocol.handle('cc1app', function (req) {
+    try {
+      const p = decodeURIComponent(new URL(req.url).pathname).replace(/^\/+/, '');
+      const k = khoaGoi();
+      if (!goi || !k || /\.\./.test(p)) return new Response('Chưa có giấy phép', { status: 403 });
+      const b = goi.doc(p, k);
+      if (!b) return new Response('Không có', { status: 404 });
+      return new Response(b, { headers: { 'Content-Type': KIEU[path.extname(p).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-store' } });
+    } catch (e) { return new Response('Lỗi', { status: 500 }); }
+  });
 }
 
 let cuaSo = null;
@@ -114,10 +142,9 @@ function veTrangChu() {
 function moModule(id) {
   const m = MODULE.find(function (x) { return x.id === id; });
   if (!m || !cuaSo) return false;
-  const f = path.join(GOC, m.trang);
-  if (!fs.existsSync(f)) return false;
+  if (!coTep(m.trang)) return false;
   moduleHienTai = m.id;
-  cuaSo.loadFile(f);
+  if (goi) { if (!khoaGoi()) return false; cuaSo.loadURL('cc1app://app/' + m.trang); } else cuaSo.loadFile(path.join(GOC, m.trang));
   return true;
 }
 
@@ -328,6 +355,7 @@ async function anhClipboard() {
 
 // Chỉ cho điều hướng tới file trong GOC (trang module) hoặc trang chủ của vỏ
 function trongGoc(url) {
+  if (/^cc1app:\/\/app\//.test(url)) return true;
   try {
     const f = decodeURIComponent(new URL(url).pathname).replace(/^\/([A-Za-z]:)/, '$1');
     const g = path.resolve(f);
@@ -349,7 +377,7 @@ function taoCuaSo() {
   cuaSo.webContents.on('did-finish-load', function () { baoGiayPhep(); });
   cuaSo.webContents.setWindowOpenHandler(function (d) { moNgoai(d.url); return { action: 'deny' }; });
   cuaSo.webContents.on('will-navigate', function (e, url) {
-    if (!url.startsWith('file:') || !trongGoc(url)) { e.preventDefault(); moNgoai(url); }
+    if (!(url.startsWith('file:') || url.startsWith('cc1app:')) || !trongGoc(url)) { e.preventDefault(); moNgoai(url); }
   });
   const dau = process.env.CC1_MODULE_DAU;   // thử tự động: mở thẳng module
   if (dau && MODULE.some(function (m) { return m.id === dau; })) moModule(dau); else veTrangChu();
@@ -360,6 +388,7 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on('second-instance', function () { if (cuaSo) { if (cuaSo.isMinimized()) cuaSo.restore(); cuaSo.focus(); } });
   app.whenReady().then(function () {
+    khoiTaoGoi(); dangKyGiaoThuc();
     taoMenu();
     ipcMain.handle('etabs', function (e, yeuCau) { return goiEtabs(yeuCau); });
     ipcMain.handle('chup-etabs', function (e, yc) { return chupEtabs(yc); });
@@ -375,16 +404,22 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle('anh-clipboard', function () { return anhClipboard(); });
     ipcMain.handle('ds-module', function () {
       const logo = path.join(GOC, 'nen-tang', 'css', 'img', 'cc1-logo.png');
-      return { tenChuongTrinh: TEN_CT, phienBan: app.getVersion(), logo: fs.existsSync(logo) ? require('url').pathToFileURL(logo).href : '',
-        module: MODULE.map(function (m) { return { id: m.id, ten: m.ten, moTa: m.moTa, co: fs.existsSync(path.join(GOC, m.trang)) }; }) };
+      return { tenChuongTrinh: TEN_CT, phienBan: app.getVersion(), logo: goi ? 'cc1app://app/nen-tang/css/img/cc1-logo.png' : (fs.existsSync(logo) ? require('url').pathToFileURL(logo).href : ''),
+        module: MODULE.map(function (m) { return { id: m.id, ten: m.ten, moTa: m.moTa, co: coTep(m.trang) }; }) };
     });
     // file Excel mẫu nằm sẵn trong phần mềm (kingpost/mau-excel/*.xlsm) – chỉ đọc thư mục này
     ipcMain.handle('doc-mau-excel', function () {
       try {
-        const th = path.join(GOC, 'kingpost', 'mau-excel');
-        const f = fs.readdirSync(th).filter(function (x) { return /\.xlsm$/i.test(x); })[0];
-        if (!f) return { ok: false, loi: 'Không thấy file Excel mẫu trong phần mềm (kingpost/mau-excel).' };
-        const b = fs.readFileSync(path.join(th, f));
+        let b = null, f = null;
+        if (goi) {
+          f = goi.danhSach().filter(function (x) { return /^kingpost\/mau-excel\/[^/]+\.xlsm$/i.test(x); })[0];
+          if (f && khoaGoi()) b = goi.doc(f, khoaGoi());
+        } else {
+          const th = path.join(GOC, 'kingpost', 'mau-excel');
+          f = fs.readdirSync(th).filter(function (x) { return /\.xlsm$/i.test(x); })[0];
+          if (f) b = fs.readFileSync(path.join(th, f));
+        }
+        if (!b) return { ok: false, loi: 'Không thấy file Excel mẫu trong phần mềm (kingpost/mau-excel).' };
         return { ok: true, ten: f, data: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) };
       } catch (e) { return { ok: false, loi: e.message }; }
     });
