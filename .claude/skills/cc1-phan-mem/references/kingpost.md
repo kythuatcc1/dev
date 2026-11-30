@@ -19,7 +19,9 @@ Chi tiết: `kingpost/docs/01-phan-tich-excel.md` (rà soát, nguồn tiêu chu�
 - Một mô hình ETABS cuối cho mọi giai đoạn: đoạn hở giai đoạn s = Story của sàn s (T1 → GĐ1, B1 → GĐ2…).
 - Kingpost chọn bằng Group ETABS **hoặc** cột đang chọn; mọi tổ hợp được chọn, mỗi mặt cắt dùng P, M2, M3 cùng tổ hợp.
 - Lệch tâm thi công m = 1 %: mặc định bao 2 TH (M2 / M3), M += m·L0·|P|, L0 = L + lε của giai đoạn.
-- Giai đoạn cuối: tuỳ chọn, mặc định lε = 0 (chân kingpost ngàm vào cọc nhồi). γM = 1,05; γc = 0,95.
+- Giai đoạn cuối: tuỳ chọn, mặc định lε = 0 (chân kingpost ngàm vào cọc nhồi). γM = 1,00 (trụ tạm); γc = 0,95; mác mặc định Q345B.
+- Mặc định (`js/mac-dinh.js`): h dầm 0,6, đào sâu 0,6, Base ETABS = đáy sàn cuối, đài 0,8/1,8/3,1 + lót 0,1; địa chất dùng form
+  móng cẩu tháp (`MCT.calc.tinhDiaChat`) quy về hệ mô hình bằng cotMatDat (−0,48); SD dùng đặc trưng ETABS + H gốc (`dung-trang-thai.js`).
 - αε không nhân γc = 3 (SP 24 sửa đổi: γcz = 1) – giống module móng cẩu tháp.
 
 ## Kiểm thử

@@ -93,5 +93,9 @@ Mọi số liệu phải lấy qua ETABS API (cầu nối C#) trên máy Windows
 | Đáy đào | Cốt sàn từ Story ETABS + nhập chiều cao dầm, đào sâu từng giai đoạn, chiều dày đài + lót |
 | Địa chất | Dùng chung form địa chất của Móng cẩu tháp (đưa vào nen-tang) |
 | Lệch tâm thi công | Mặc định bao 2 trường hợp M2 / M3 |
-| γM, γc | 1,05 và 0,95 như Excel (sửa được) – **cần chốt lại** sau khi đọc Bảng 3: thép SS400 / Q345 (nước ngoài) là 1,10; trụ tạm cho phép 1,00 |
+| γM, γc | **γM = 1,00** (Bảng 3 điểm 4 – trụ tạm, chốt lại 30/11/2026), γc = 0,95 |
+| Mác thép mặc định | Q345B (theo vật liệu "Q345" của mô hình ETABS; tự gợi ý mác từ tên vật liệu) |
+| Tiết diện Section Designer (vd H350X350GC) | Dùng đặc trưng ETABS + kích thước chữ H gốc (H350x350x16x30) cho φb, cmax, η |
+| Cao độ | Chiều cao dầm sàn 0,6 m; đào sâu 0,6 m dưới mỗi cốt sàn; cốt Base của ETABS (−12 m) là **đáy sàn cuối**, giai đoạn cuối đào tới đáy sàn − (đài + lót); chiều dày đài cho nhiều trường hợp (mặc định 0,8 / 1,8 / 3,1 m) |
+| Địa chất | Form địa chất móng cẩu tháp (hố khoan HK7), quy về hệ cao độ mô hình bằng cao độ mặt đất −0,48 (như Excel kingpost – chờ xác nhận cho mô hình mới) |
 | Thuyết minh | Word theo khuôn thuyết minh của Móng cẩu tháp |

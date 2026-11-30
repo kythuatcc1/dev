@@ -82,3 +82,28 @@ test('Cảnh báo khi diện tích ETABS lệch > 5 % so với kích thước (t
   assert.equal(n.canhBao.length, 1);
   assert.match(n.canhBao[0], /H400: diện tích ETABS 420\.8 cm²/);
 });
+
+test('Dựng trạng thái: cốt sàn từ ETABS + h dầm / đào sâu 0,6; địa chất móng cẩu tháp quy về hệ mô hình; mác từ tên vật liệu; tiết diện SD', () => {
+  require('../js/mac-dinh.js');
+  require('../js/calc/dung-trang-thai.js');
+  const D = KP.calc.dungTrangThai;
+  const n = KP.calc.nhapTuEtabs(KQ);
+  const tang = D.tangTuEtabs(n.goiYTang);
+  assert.deepEqual(tang.map((t) => [t.ten, t.cote, t.hDam, t.daoThem]), [['T1', 0, 0.6, undefined], ['B1', -5.3, 0.6, 0.6], ['Base', -19, 0.6, undefined]]);
+  assert.equal(KP.macDinh.vatLieu.gammaM, 'tam'); assert.equal(KP.macDinh.vatLieu.mac, 'Q345B');
+  assert.equal(D.macTuEtabs('Q345'), 'Q345B'); assert.equal(D.macTuEtabs('SS400'), 'SS400'); assert.equal(D.macTuEtabs('SM490YB'), 'SM490Y');
+  assert.equal(D.macTuEtabs('A572Gr50'), 'A572 Gr.345 (Gr.50)'); assert.equal(D.macTuEtabs('A992Fy50'), null);   // A992 không có trong Phụ lục M assert.equal(D.macTuEtabs('CONC'), null);
+  // địa chất: dùng đúng module móng cẩu tháp (hố khoan HK7) – cùng hố khoan với file Excel kingpost
+  globalThis.MCT = globalThis.MCT || {};
+  ['data/bang-tra', 'data/mau-dia-chat', 'calc/dia-chat'].forEach((f) => require(`../../mong-cau-thap/js/${f}.js`));
+  const dc = globalThis.MCT.calc.tinhDiaChat(globalThis.MCT.data.mauDiaChat);
+  const lop = D.lopTuDiaChat(dc, -0.48);
+  const REF = require('./excel-tham-chieu.json');
+  REF.khoiC.forEach((e, i) => {   // khớp khối C của Excel kingpost (đỉnh, đáy theo mSL, k)
+    assert.ok(Math.abs(lop[i].dinh - e.dinh) < 1e-9 && Math.abs(lop[i].day - e.day) < 1e-9 && Math.abs(lop[i].k - e.k) < 1e-9, `lớp ${e.ten}`);
+  });
+  const kt = D.kichThuocTuTen('H350X350GC', { H350x350x16x30: { nguon: 'etabs-I', H: 350, B: 350, tw: 16, tf: 30, ten: 'H350x350x16x30' } });
+  assert.deepEqual(kt, { H: 350, B: 350, tw: 16, tf: 30, theo: 'H350x350x16x30' });
+  const s = D.tietDienSD({ A: 323.2, Jx: 57200, Jy: 28600, Wx: 3268, Wy: 1634 }, kt);
+  assert.equal(s.kieu, 'tay'); assert.equal(s.A, 323.2); assert.equal(s.Af, 105); assert.equal(s.Aw, 46.4);
+});
