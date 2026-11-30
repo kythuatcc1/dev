@@ -15,8 +15,12 @@
     dc.cotMatDat = md.diaChat.cotMatDat;
     return {
       phienBan: md.phienBan,
-      duAn: { ten: '', goiThau: '', diaDiem: '', hangMuc: 'Kingpost hố đào', tenTM: 'KINGPOST HỐ ĐÀO', trangThai: 'HỒ SƠ BIỆN PHÁP THI CÔNG',
+      duAn: { ten: '', goiThau: '', diaDiem: '', hangMuc: 'Thuyết minh tính toán biện pháp thi công phần hầm', tenTM: 'BIỆN PHÁP THI CÔNG PHẦN HẦM',
+        moTa: 'KIỂM TRA KINGPOST', trangThai: 'HỒ SƠ THẨM TRA',
         chuDauTu: '', tuVanGiamSat: '', nhaThau: 'TỔNG CÔNG TY XÂY DỰNG SỐ 1 - CTCP', donViThamTra: '' },
+      // nội dung thuyết minh do người dùng nhập (để trống = tự điền / bỏ qua), hình minh hoạ (nhị phân trong IndexedDB – KP.hinh)
+      thuyetMinh: { tongQuan: '', trinhTu: '', coSo: '', tieuChuan: '', phanMem: '', phuTai: '', taiTrong: '', toHopTai: '',
+        soCayChinh: 5, phuLuc: true, hinh: [] },
       etabs: { nguon: md.etabs.nguon, group: md.etabs.group, toHopCach: md.etabs.toHopCach, toHopChon: [], chayPhanTich: md.etabs.chayPhanTich, duongDan: '',
         danhSach: null, ketQua: null, layLuc: '' },
       vatLieu: sao(md.vatLieu),

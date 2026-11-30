@@ -136,6 +136,11 @@
       return '<div class="field"><label for="in-' + path + '">' + nhan + '</label><input class="in wide" type="text" id="in-' + path +
         '" data-bind="' + path + '" value="' + esc(app.layGiaTri(path)) + '"></div>';
     };
+    // Ô nhập nhiều dòng (mỗi dòng một ý khi dùng làm danh sách)
+    app.oVan = function (path, nhan, soDong, goiY) {
+      return '<div class="field field-wide"><label for="in-' + path + '">' + nhan + '</label>' + (goiY ? '<span class="hint">' + goiY + '</span>' : '') +
+        '<textarea class="in wide" rows="' + (soDong || 4) + '" id="in-' + path + '" data-bind="' + path + '">' + esc(app.layGiaTri(path)) + '</textarea></div>';
+    };
     app.oSoBang = function (path, nhan, rong) {
       return '<input class="in so" type="text" inputmode="decimal" autocomplete="off" aria-label="' + esc(nhan) + '" data-bind="' + path +
         '" data-kieu="so" value="' + esc(hienSoNhap(app.layGiaTri(path))) + '"' + (rong ? ' style="width:' + rong + 'px"' : '') + '>';

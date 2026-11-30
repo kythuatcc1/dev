@@ -230,8 +230,9 @@
   }
 
   // ---------------- Đầu trang / chân trang ----------------
-  function dauTrang(s, tieuDeHangMuc) {
+  function dauTrang(s, tieuDeHangMuc, rongVung) {
     var x = D();
+    rongVung = rongVung || RONG;
     var nho = 20;
     var c = { align: x.AlignmentType.CENTER, spacing: { after: 20, line: 260 }, size: nho, bold: true };
     var trai = [
@@ -239,7 +240,7 @@
       p('Gói thầu: ' + s.duAn.goiThau, c),
       p('Hạng mục: ' + tieuDeHangMuc, Object.assign({}, c, { italics: true }))
     ];
-    var w1 = Math.round(RONG * 0.705), w2 = RONG - w1;
+    var w1 = Math.round(rongVung * 0.705), w2 = rongVung - w1;
     var t = bang([hangBang([
       o(trai, w1, { margins: { top: 80, bottom: 80, left: 80, right: 80 } }),
       o(p(s.duAn.trangThai, c), w2)
@@ -283,16 +284,18 @@
     ];
   }
 
-  function khoiTen(s, tenTM, cachTren) {
+  function khoiTen(s, tenTM, cachTren, moTa) {
     var x = D();
     var lon = { bold: true, size: 40, align: x.AlignmentType.CENTER };
     return [
       khoangTrong(Math.max(cachTren, 20)),
       p('THUYẾT MINH TÍNH TOÁN', Object.assign({}, lon, { spacing: { before: 0, after: 240 } })),
-      p(CAU_HINH.tienToTen + tenTM, Object.assign({}, lon, { spacing: { after: 360 } })),
+      p(CAU_HINH.tienToTen + tenTM, Object.assign({}, lon, { spacing: { after: moTa ? 120 : 360 } }))]
+    .concat(moTa ? [p('(' + moTa + ')', { bold: true, italics: true, size: 30, align: x.AlignmentType.CENTER, spacing: { after: 360 } })] : [])
+    .concat([
       p(chay('Dự án : ', { bold: true }).concat(chay(s.duAn.ten)), { spacing: { after: 200 } }),
       p(chay('Gói thầu: ', { bold: true }).concat(chay(s.duAn.goiThau)), { spacing: { after: 300 } })
-    ];
+    ]);
   }
 
   function oKy(chucDanh, ten, w) {
@@ -355,6 +358,13 @@
     if (cap === 2) return p(text, { heading: x.HeadingLevel.HEADING_2, pageBreakBefore: !!moiTrang, keepNext: true });
     if (cap === 3) return p(text, { heading: x.HeadingLevel.HEADING_3, pageBreakBefore: !!moiTrang, keepNext: true });
     return p(text, { bold: true, keepNext: true, pageBreakBefore: !!moiTrang, spacing: { before: 120, after: 80 } });
+  }
+  // cap 1: Heading 1 căn trái in đậm (có trong mục lục); cap 2, 3 như phan / muc nhưng chữ đậm 13 pt
+  function tieuDeSo(text, cap, moiTrang) {
+    var x = D();
+    var kieu = { 1: x.HeadingLevel.HEADING_1, 2: x.HeadingLevel.HEADING_2, 3: x.HeadingLevel.HEADING_3 }[cap] || x.HeadingLevel.HEADING_2;
+    return p(text, { heading: kieu, bold: true, size: CO, align: x.AlignmentType.LEFT, pageBreakBefore: !!moiTrang, keepNext: true,
+      spacing: { before: cap === 1 ? 240 : 160, after: 100 } });
   }
   function phan(text, moiTrang) { return doiTen(text, 2, moiTrang); }
   function muc(text) { return doiTen(text, 3); }
@@ -441,19 +451,9 @@
 
   // Ghép tài liệu: trang bìa → tên → trang ký → mục lục → nội dung (như taoThuyetMinh của móng cẩu tháp)
   //   s.duAn = { ten, goiThau, trangThai, chuDauTu, tuVanGiamSat, nhaThau, donViThamTra }
-  function taoTaiLieu(s, o2) {
+  // Hai bảng liền nhau sẽ bị Word/LibreOffice gộp → chèn một đoạn trống rất mỏng giữa chúng
+  function phangHoa(noiDung) {
     var x = D();
-    var noiDung = []
-      .concat(trangBia(o2.tenTM))
-      .concat([ngatTrang()])
-      .concat(khoiTen(s, o2.tenTM, 4600))
-      .concat([ngatTrang()])
-      .concat(khoiTen(s, o2.tenTM, 0))
-      .concat(trangKy(s))
-      .concat([ngatTrang()])
-      .concat(mucLuc())
-      .concat(o2.noiDung);
-    // Hai bảng liền nhau sẽ bị Word/LibreOffice gộp → chèn một đoạn trống rất mỏng giữa chúng
     var phang = [];
     (function don(ds) { ds.forEach(function (c) { if (Array.isArray(c)) don(c); else phang.push(c); }); })(noiDung);
     var dayDu = [];
@@ -463,24 +463,52 @@
         dayDu.push(new x.Paragraph({ children: [], spacing: { before: 0, after: 0, line: 100, lineRule: 'exact' } }));
       }
     });
+    return dayDu;
+  }
+  // o2.noiDung: mảng nội dung (một phần dọc) – HOẶC (nhiều phần) o2.cacPhan = [{ noiDung: [...], ngang: true|false }, ...]
+  // (các phần nối tiếp nhau, phần đầu nằm sau trang bìa / tên / ký / mục lục). o2.moTa: dòng phụ đề in nghiêng dưới tên thuyết minh.
+  function taoTaiLieu(s, o2) {
+    var x = D();
+    var dau = []
+      .concat(trangBia(o2.tenTM))
+      .concat([ngatTrang()])
+      .concat(khoiTen(s, o2.tenTM, 4600, o2.moTa))
+      .concat([ngatTrang()])
+      .concat(khoiTen(s, o2.tenTM, 0, o2.moTa))
+      .concat(trangKy(s))
+      .concat([ngatTrang()])
+      .concat(mucLuc());
+    var cacPhan = o2.cacPhan || [{ noiDung: o2.noiDung, ngang: false }];
+    var nhoTrang = function (ds) { return ds.concat([]); };
+    var chanDau = function () {
+      return new x.Footer({ children: dongDauTen() ? [new x.Paragraph({ spacing: { after: 0 },
+        children: [new x.TextRun({ text: dongDauTen(), font: FONT, size: 16, color: '808080' })] })] : [p('', { spacing: { after: 0 } })] });
+    };
+    var sections = cacPhan.map(function (ph, i) {
+      var ngang = !!ph.ngang;
+      var rongTrang = ngang ? TRANG.cao : TRANG.rong, caoTrang = ngang ? TRANG.rong : TRANG.cao;
+      var le = ngang ? { trai: 1021, phai: 1021 } : { trai: TRANG.trai, phai: TRANG.phai };
+      var props = {
+        page: {
+          size: ngang ? { width: TRANG.rong, height: TRANG.cao, orientation: x.PageOrientation.LANDSCAPE } : { width: TRANG.rong, height: TRANG.cao },
+          margin: { top: TRANG.tren, bottom: TRANG.duoi, left: le.trai, right: le.phai, header: TRANG.header, footer: TRANG.footer }
+        }
+      };
+      if (i === 0) props.titlePage = true;
+      return {
+        properties: props,
+        headers: i === 0 ? { default: dauTrang(s, o2.hangMuc, rongTrang - le.trai - le.phai), first: new x.Header({ children: [p('', { spacing: { after: 0 } })] }) }
+          : { default: dauTrang(s, o2.hangMuc, rongTrang - le.trai - le.phai) },
+        footers: i === 0 ? { default: chanTrang(), first: chanDau() } : { default: chanTrang() },
+        children: phangHoa(i === 0 ? dau.concat(ph.noiDung) : nhoTrang(ph.noiDung))
+      };
+    });
     return new x.Document({
       creator: CAU_HINH.nguoiTao,
       title: o2.tieuDe,
       features: { updateFields: true },
       styles: kieuChu(),
-      sections: [{
-        properties: {
-          titlePage: true,
-          page: {
-            size: { width: TRANG.rong, height: TRANG.cao },
-            margin: { top: TRANG.tren, bottom: TRANG.duoi, left: TRANG.trai, right: TRANG.phai, header: TRANG.header, footer: TRANG.footer }
-          }
-        },
-        headers: { default: dauTrang(s, o2.hangMuc), first: new x.Header({ children: [p('', { spacing: { after: 0 } })] }) },
-        footers: { default: chanTrang(), first: new x.Footer({ children: dongDauTen() ? [new x.Paragraph({ spacing: { after: 0 },
-          children: [new x.TextRun({ text: dongDauTen(), font: FONT, size: 16, color: '808080' })] })] : [p('', { spacing: { after: 0 } })] }) },
-        children: dayDu
-      }]
+      sections: sections
     });
   }
 
@@ -491,7 +519,7 @@
   CC1.word = {
     datCauHinh: datCauHinh, D: D, f: f, g: g, chay: chay, p: p, ngatTrang: ngatTrang, khoangTrong: khoangTrong,
     KHONG_VIEN: KHONG_VIEN, VIEN: VIEN, vien: vien, o: o, bang: bang, hangBang: hangBang, bangThongSo: bangThongSo, bangSo: bangSo,
-    bangDayDu: bangDayDu, chuThich: chuThich, oHinh: oHinh, gachDau: gachDau, chuong: chuong, tieuDe: tieuDe, phan: phan, muc: muc,
+    bangDayDu: bangDayDu, chuThich: chuThich, oHinh: oHinh, gachDau: gachDau, chuong: chuong, tieuDe: tieuDe, tieuDeSo: tieuDeSo, phan: phan, muc: muc,
     tieuMuc: tieuMuc, doan: doan, congThuc: congThuc, dongKiemTra: dongKiemTra, gach: gach, cham: cham, okKl: okKl,
     taoTaiLieu: taoTaiLieu, tenFileAn: tenFileAn, MAU: MAU, TRANG: TRANG, RONG: RONG, FONT: FONT, CO: CO
   };

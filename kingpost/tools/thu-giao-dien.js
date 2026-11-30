@@ -41,7 +41,7 @@ may.listen(0, '127.0.0.1', async () => {
     const [fc] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('[data-action="nhap-file-etabs"]')]);
     await fc.setFiles(fileKq);
     await pg.waitForFunction(() => /Đã lấy/.test(document.querySelector('#status').textContent));
-    for (const id of ['etabs', 'tiet-dien', 'giai-doan', 'dia-chat', 'ket-qua', 'chi-tiet', 'du-an']) {
+    for (const id of ['noi-dung', 'etabs', 'tiet-dien', 'giai-doan', 'dia-chat', 'ket-qua', 'chi-tiet', 'du-an']) {
       await pg.click(`[data-trang="${id}"]`);
       await pg.waitForTimeout(150);
       const h1 = await pg.textContent('#content h1');
@@ -49,6 +49,14 @@ may.listen(0, '127.0.0.1', async () => {
       assert.ok(!(await pg.$('#content .alert-fail')), 'trang ' + id + ' có báo lỗi: ' + (await pg.textContent('#content')).slice(0, 300));
       if (thuMucAnh) await pg.screenshot({ path: path.join(thuMucAnh, 'ui-' + id + '.png'), fullPage: true });
     }
+    // thêm một hình minh hoạ vào mục 3.2 rồi xuất Word có hình
+    await pg.click('[data-trang="noi-dung"]');
+    const png = path.join(os.tmpdir(), 'kp-hinh-thu.png');
+    fs.writeFileSync(png, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64'));
+    const [fh] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('[data-action="hinh-file"]')]);
+    await fh.setFiles(png);
+    await pg.waitForSelector('#vung-nhap img');
+    assert.strictEqual(await pg.evaluate(() => KP.app.state.thuyetMinh.hinh.length), 1);
     const truoc = await pg.evaluate(() => KP.app.kq.r.hinhHoc.truongHopDao.map((d) => d.k).join());
     await pg.click('[data-trang="dia-chat"]');
     await pg.fill('[data-bind="diaChat.cotMatDat"]', '1,5');

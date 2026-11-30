@@ -31,7 +31,7 @@ function docTrongZip(buf, ten) {
 }
 
 test('Thuyết minh kingpost: docx hợp lệ, đủ chương mục, số khớp kết quả tính', async () => {
-  CC1.word.datCauHinh({ tenPhanMem: 'Kingpost CC1', loaiBia: 'TÍNH TOÁN KIỂM TRA', tienToTen: '' });
+  CC1.word.datCauHinh({ tenPhanMem: 'Kingpost CC1', loaiBia: 'TÍNH TOÁN', tienToTen: '' });
   const s = KP.macDinhUngDung();
   Object.assign(s.duAn, { ten: 'Dự án A', goiThau: 'Gói 1' });
   KP.calc.nhanKetQuaEtabs(s, require('./mau-ket-qua-etabs.js'));
@@ -42,15 +42,31 @@ test('Thuyết minh kingpost: docx hợp lệ, đủ chương mục, số khớp
   const chu = docTrongZip(buf, 'word/document.xml').replace(/<[^>]+>/g, '');
   const f = CC1.word.f;
   [
-    'TÍNH TOÁN KIỂM TRA', 'KINGPOST HỐ ĐÀO', 'CHƯƠNG I. TỔNG QUAN', 'TCVN 5575:2024', 'TCVN 10304:2025', 'Q345B', 'x.EDB',
-    'CHƯƠNG II. KIỂM TRA KINGPOST', '1. Số liệu đầu vào', '2. Chiều dài tính toán', '3. Phương pháp kiểm tra', '4. Kết quả kiểm tra',
-    '5. Kiểm tra chi tiết', '6. Kết luận', 'H350X350GC *', 'HK7', '(105)', '(108)', '(110)', '(115)', '(41)', 'Bảng 33',
+    'BIỆN PHÁP THI CÔNG PHẦN HẦM', '(KIỂM TRA KINGPOST)', '1. TỔNG QUAN', '1.2. Trình tự thi công', '2. THÔNG SỐ TÍNH TOÁN', '2.1. Thông số về địa chất',
+    '2.2. Thép kingpost', 'Tổ hợp tải trọng', 'Chiều dài tính toán của kingpost', 'Phương pháp kiểm tra (TCVN 5575:2024)',
+    '3. TÍNH TOÁN KINGPOST', '3.1. Mô hình tính toán', '3.2. Kết quả nội lực kingpost', '3.3. Kết quả tính toán kingpost', '3.4. Kiểm tra chi tiết', '4. KẾT LUẬN',
+    'PHỤ LỤC TÍNH TOÁN', 'Kiểm tra về bền', 'Kiểm tra về ổn định', 'TCVN 5575:2024', 'TCVN 10304:2025', 'Q345B', 'x.EDB',
+    'H350X350GC *', 'HK7', '(105)', '(108)', '(110)', '(115)', '(41)', 'Bảng 33',
     f(k.r.max.ktBen.giaTri, 3), f(k.r.max.ktOd.giaTri, 3), f(k.r.hinhHocTheoTD['H400x400x16x30'].giaiDoan[0].LttX, 2)
   ].forEach((t) => assert.ok(chu.includes(t), 'thiếu: ' + t));
   assert.ok(!chu.includes('D:\\'), 'không in đường dẫn thư mục của file ETABS');
   const header = docTrongZip(buf, 'word/header1.xml') || docTrongZip(buf, 'word/header2.xml');
   assert.match(header.replace(/<[^>]+>/g, ''), /Dự án A/);
+  assert.ok(docTrongZip(buf, 'word/document.xml').includes('w:orient="landscape"'), 'có phần khổ ngang');
   assert.equal(KP.baoCao.tenFile(s), 'Thuyet_minh_kingpost_Du_an_A.docx');
   s.duAn.ten = '';
   assert.equal(KP.baoCao.tenFile(s), 'Thuyet_minh_kingpost.docx');
+});
+
+test('Thuyết minh kingpost: hình minh hoạ và nội dung do người dùng nhập vào đúng mục', async () => {
+  const s = KP.macDinhUngDung();
+  KP.calc.nhanKetQuaEtabs(s, require('./mau-ket-qua-etabs.js'));
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  Object.assign(s.thuyetMinh, { tongQuan: 'Công trình thử nghiệm XYZ', trinhTu: 'Đào đợt đầu\nThi công sàn', soCayChinh: 2, hinh: [{ id: 'a1', muc: 'noi-luc', chuThich: 'Nội lực cột C21', w: 1, h: 1, dinhDang: 'png' }] });
+  const k = KP.calc.tinhUngDung(s);
+  const buf = await globalThis.docx.Packer.toBuffer(KP.baoCao.taoThuyetMinh(s, k, { hinh: { a1: { data: new Uint8Array(png), w: 1, h: 1, dinhDang: 'png' } } }));
+  const chu = docTrongZip(buf, 'word/document.xml');
+  const t = chu.replace(/<[^>]+>/g, '');
+  ['Công trình thử nghiệm XYZ', 'Bước 02: Thi công sàn', 'Hình 3.1 Nội lực cột C21', 'Bảng chỉ nêu 2 cây'].forEach((x) => assert.ok(t.includes(x), 'thiếu: ' + x));
+  assert.ok(chu.includes('<pic:pic'), 'ảnh được nhúng');
 });

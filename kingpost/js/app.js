@@ -6,6 +6,7 @@
   var MUC = [
     { nhom: 'Chung' },
     { id: 'du-an', ma: '', ten: 'Thông tin dự án' },
+    { id: 'noi-dung', ma: '', ten: 'Nội dung thuyết minh' },
     { nhom: 'Số liệu' },
     { id: 'etabs', ma: '1', ten: 'Kết nối ETABS' },
     { id: 'tiet-dien', ma: '2', ten: 'Tiết diện & vật liệu' },
@@ -39,7 +40,7 @@
     moTa: 'Thông tin in trên khung tiêu đề, trang bìa và trang ký của thuyết minh.',
     nhap: function (app) {
       return U.the('Thông tin chung', '<div class="grid-2">' + app.oChu('duAn.ten', 'Dự án') + app.oChu('duAn.goiThau', 'Gói thầu') +
-        app.oChu('duAn.diaDiem', 'Địa điểm') + app.oChu('duAn.hangMuc', 'Hạng mục') + app.oChu('duAn.tenTM', 'Tên trên bìa thuyết minh (vd KINGPOST HỐ ĐÀO)') +
+        app.oChu('duAn.diaDiem', 'Địa điểm') + app.oChu('duAn.hangMuc', 'Hạng mục') + app.oChu('duAn.tenTM', 'Tên thuyết minh (vd BIỆN PHÁP THI CÔNG PHẦN HẦM)') + app.oChu('duAn.moTa', 'Dòng phụ đề in nghiêng dưới tên (vd THAY ĐỔI KINGPOST, DỜI DẦM VỊ TRÍ CẨU THÁP CT3)') +
         app.oChu('duAn.trangThai', 'Trạng thái hồ sơ (ô phải khung tiêu đề)') + '</div>') +
         U.the('Các đơn vị (trang ký)', '<div class="grid-2">' + app.oChu('duAn.chuDauTu', 'Chủ đầu tư') + app.oChu('duAn.tuVanGiamSat', 'Tư vấn giám sát') +
           app.oChu('duAn.nhaThau', 'Nhà thầu') + app.oChu('duAn.donViThamTra', 'Đơn vị thẩm tra') + '</div>') +
@@ -52,6 +53,39 @@
           'chương II (số liệu, chiều dài tính toán, kiểm tra theo TCVN 5575:2024, kết luận).</p>' +
           '<p><button type="button" class="btn" data-action="xuat-tm">Xuất thuyết minh (.docx)</button></p>' +
           '<p class="hint">Khi mở file, Word hỏi cập nhật trường dữ liệu: chọn <strong>Yes</strong> để điền mục lục.</p>');
+    },
+    ketQua: function () { return ''; }
+  };
+
+  var MUC_HINH = [{ v: 'mo-hinh', t: '3.1 Mô hình tính toán' }, { v: 'noi-luc', t: '3.2 Nội lực kingpost' }];
+  TRANG['noi-dung'] = {
+    tieuDe: 'Nội dung thuyết minh',
+    moTa: 'Văn bản và hình đưa vào thuyết minh Word. Ô để trống thì tự điền (trình tự thi công, tiêu chuẩn, phần mềm, tổ hợp từ ETABS) hoặc bỏ qua mục đó.',
+    nhap: function (app) {
+      var tm = app.state.thuyetMinh, hinh = tm.hinh || [];
+      var hh = hinh.map(function (h, i) {
+        var u = KP.hinh.url(h.id);
+        return [i + 1 + '', u ? '<img src="' + u + '" alt="" style="max-width:150px;max-height:90px">' : '<span class="muted">(chưa nạp)</span>',
+          app.oChonBang('thuyetMinh.hinh.' + i + '.muc', MUC_HINH, 'Mục'), app.oChuBang('thuyetMinh.hinh.' + i + '.chuThich', 'Chú thích', 300),
+          '<button type="button" class="btn-x" data-action="hinh-len" data-i="' + i + '" aria-label="Lên"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+          '<button type="button" class="btn-x" data-action="hinh-xoa" data-i="' + i + '" aria-label="Xoá hình">✕</button>'];
+      });
+      var coDt = !!(globalThis.mctDesktop && globalThis.mctDesktop.chupEtabs);
+      return U.the('1. Tổng quan, trình tự, cơ sở (mục 1)', app.oVan('thuyetMinh.tongQuan', '1.1 Tổng quan (mỗi dòng một đoạn)', 4) +
+        app.oVan('thuyetMinh.trinhTu', '1.2 Trình tự thi công (mỗi dòng một bước; để trống = tự lập từ cốt sàn và giai đoạn)', 5) +
+        app.oVan('thuyetMinh.coSo', '1.3 Cơ sở tính toán (thêm: báo cáo địa chất, bản vẽ, yêu cầu chủ đầu tư…)', 3) +
+        app.oVan('thuyetMinh.tieuChuan', '1.4 Tiêu chuẩn (để trống = TCVN 5575:2024, TCVN 10304:2025)', 3) +
+        app.oVan('thuyetMinh.phanMem', '1.4 Phần mềm áp dụng (để trống = ETABS v23, Kingpost CC1)', 2)) +
+        U.the('2. Tải trọng (mục 2)', app.oVan('thuyetMinh.phuTai', 'Phụ tải ngoài của công trình lân cận (để trống = bỏ mục)', 2) +
+          app.oVan('thuyetMinh.taiTrong', 'Tải trọng tính toán (mỗi dòng một ý: tĩnh tải, hoạt tải thi công, áp lực đất, hệ số vượt tải…)', 4) +
+          app.oVan('thuyetMinh.toHopTai', 'Tổ hợp tải trọng – mỗi dòng "Tên: công thức", vd Combo 1: 1.1TT+1.2HT (để trống = liệt kê tổ hợp lấy từ ETABS)', 3)) +
+        U.the('Hình minh hoạ (mục 3)', (hh.length ? U.bang(['STT', 'Hình', 'Đưa vào', 'Chú thích', ''], hh, { lop: 'tbl-nhap', canhTrai: [3] }) : '<p class="muted">Chưa có hình.</p>') +
+          '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="hinh-file">Thêm hình từ file…</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="hinh-dan">Dán hình từ clipboard</button>' +
+          (coDt ? '<button type="button" class="btn btn-ghost" data-action="hinh-chup">Chụp cửa sổ ETABS</button>' : '') + '</p>' +
+          '<p class="hint">Trong ETABS: File → Capture Picture (hoặc Win+Shift+S) rồi bấm "Dán hình". Hình lưu trên máy này; ảnh quá lớn tự thu nhỏ. Mô hình, tải trọng, biểu đồ nội lực… chụp từ ETABS.</p>') +
+        U.the('Tuỳ chọn bảng kết quả', '<div class="params">' + app.oNhapSo('thuyetMinh.soCayChinh', 'Số cây bất lợi nhất nêu ở mục 3.3 (0 = tất cả)', '', 'cây') + '</div>' +
+          '<p>' + app.oTick('thuyetMinh.phuLuc', 'Có phụ lục: bảng đủ mọi cây theo từng giai đoạn') + '</p>');
     },
     ketQua: function () { return ''; }
   };
@@ -351,7 +385,44 @@
       });
   }
 
+  function themHinh(app, nguon, kieu) {
+    return KP.hinh.them(nguon, kieu).then(function (h) {
+      var tm = app.state.thuyetMinh; tm.hinh = tm.hinh || [];
+      tm.hinh.push({ id: h.id, muc: tm.hinh.length && tm.hinh[tm.hinh.length - 1].muc === 'noi-luc' ? 'noi-luc' : 'mo-hinh', chuThich: '', w: h.w, h: h.h, dinhDang: h.dinhDang });
+      return KP.hinh.nap([h.id]);
+    }).then(function () { app.luu(); app.veNhap(); app.datTrangThai('Đã thêm hình'); },
+      function (e) { window.alert('Không thêm được hình: ' + e.message); });
+  }
   var HANH_DONG = {
+    'hinh-file': function (el, app) {
+      var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/png,image/jpeg'; inp.multiple = true;
+      inp.onchange = function () { var fs = Array.prototype.slice.call(inp.files); fs.reduce(function (p, f) { return p.then(function () { return themHinh(app, f, f.type); }); }, Promise.resolve()); };
+      inp.click();
+    },
+    'hinh-dan': function (el, app) {
+      var dt = globalThis.mctDesktop;
+      if (dt && dt.anhClipboard) { dt.anhClipboard().then(function (r) { if (!r.ok) window.alert(r.loi); else themHinh(app, new Uint8Array(r.png), 'image/png'); }); return; }
+      if (!navigator.clipboard || !navigator.clipboard.read) { window.alert('Trình duyệt không cho đọc clipboard – dùng "Thêm hình từ file".'); return; }
+      navigator.clipboard.read().then(function (ds) {
+        var it = ds.filter(function (d) { return d.types.some(function (t) { return /^image\//.test(t); }); })[0];
+        if (!it) { window.alert('Clipboard không có ảnh.'); return; }
+        var t = it.types.filter(function (x) { return /^image\//.test(x); })[0];
+        return it.getType(t).then(function (b) { return themHinh(app, b, t); });
+      }, function (e) { window.alert('Không đọc được clipboard: ' + e.message); });
+    },
+    'hinh-chup': function (el, app) {
+      app.datTrangThai('Đang chụp cửa sổ ETABS…');
+      globalThis.mctDesktop.chupEtabs({ cach: 'cua-so' }).then(function (r) { if (!r.ok) window.alert(r.loi); else themHinh(app, new Uint8Array(r.png), 'image/png'); });
+    },
+    'hinh-xoa': function (el, app) {
+      var i = Number(el.getAttribute('data-i')), h = app.state.thuyetMinh.hinh.splice(i, 1)[0];
+      if (h) KP.hinh.xoa(h.id);
+      app.luu(); app.veNhap();
+    },
+    'hinh-len': function (el, app) {
+      var i = Number(el.getAttribute('data-i')), a = app.state.thuyetMinh.hinh;
+      if (i > 0) { var t = a[i]; a[i] = a[i - 1]; a[i - 1] = t; app.luu(); app.veNhap(); }
+    },
     'etabs-kiem-tra': function (el, app) {
       app.datTrangThai('Đang kết nối ETABS…');
       chayLenh(app, 'etabs-kiem-tra', 'kiem-tra', null, 90000, function (kq) {
@@ -389,7 +460,7 @@
   };
 
   // ---------------- Khởi động ----------------
-  CC1.word.datCauHinh({ tenPhanMem: 'Kingpost CC1', loaiBia: 'TÍNH TOÁN KIỂM TRA', tienToTen: '', nguoiTao: 'Phần mềm Kingpost CC1' });
+  CC1.word.datCauHinh({ tenPhanMem: 'Kingpost CC1', loaiBia: 'TÍNH TOÁN', tienToTen: '', nguoiTao: 'Phần mềm Kingpost CC1' });
   var app = CC1.taoUngDung({
     module: 'kingpost', ten: 'Kingpost', phienBan: KP.macDinh.phienBan, khoaLuu: 'kingpost.du-lieu.v1', duoiFile: '.kp.json',
     macDinh: KP.macDinhUngDung, muc: MUC, trang: TRANG, trangDau: 'etabs', hanhDong: HANH_DONG,
@@ -413,10 +484,13 @@
       var k = a.kq || {};
       if (!k.r) return Promise.reject(new Error((k.loi || ['Chưa có kết quả tính toán']).join('; ')));
       return (globalThis.docx ? Promise.resolve() : U.napScript('../nen-tang/vendor/docx-9.15.3.umd.js')).then(function () {
-        var doc = KP.baoCao.taoThuyetMinh(a.state, k);
-        return globalThis.docx.Packer.toBlob(doc).then(function (blob) { return { blob: blob, ten: KP.baoCao.tenFile(a.state) }; });
+        return KP.hinh.duLieu((a.state.thuyetMinh.hinh || []).map(function (h) { return h.id; })).then(function (hinh) {
+          var doc = KP.baoCao.taoThuyetMinh(a.state, k, { hinh: hinh });
+          return globalThis.docx.Packer.toBlob(doc).then(function (blob) { return { blob: blob, ten: KP.baoCao.tenFile(a.state) }; });
+        });
       });
     }
   });
   KP.app = app.khoiDong();
+  KP.hinh.nap((KP.app.state.thuyetMinh.hinh || []).map(function (h) { return h.id; })).then(function () { if (KP.app.trang === 'noi-dung') KP.app.veNhap(); });
 })(globalThis.KP, globalThis.CC1);
