@@ -378,6 +378,16 @@ if (!app.requestSingleInstanceLock()) {
       return { tenChuongTrinh: TEN_CT, phienBan: app.getVersion(), logo: fs.existsSync(logo) ? require('url').pathToFileURL(logo).href : '',
         module: MODULE.map(function (m) { return { id: m.id, ten: m.ten, moTa: m.moTa, co: fs.existsSync(path.join(GOC, m.trang)) }; }) };
     });
+    // file Excel mẫu nằm sẵn trong phần mềm (kingpost/mau-excel/*.xlsm) – chỉ đọc thư mục này
+    ipcMain.handle('doc-mau-excel', function () {
+      try {
+        const th = path.join(GOC, 'kingpost', 'mau-excel');
+        const f = fs.readdirSync(th).filter(function (x) { return /\.xlsm$/i.test(x); })[0];
+        if (!f) return { ok: false, loi: 'Không thấy file Excel mẫu trong phần mềm (kingpost/mau-excel).' };
+        const b = fs.readFileSync(path.join(th, f));
+        return { ok: true, ten: f, data: b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) };
+      } catch (e) { return { ok: false, loi: e.message }; }
+    });
     ipcMain.handle('mo-module', function (e, id) { return moModule(String(id || '')); });
     ipcMain.handle('trang-chu', function () { veTrangChu(); return true; });
     // Lưu file: hộp thoại "Lưu thành", mặc định thư mục Documents

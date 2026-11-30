@@ -52,6 +52,7 @@
         U.the('Xuất thuyết minh', '<p>File Word (.docx) theo khuôn thuyết minh CC1: trang bìa, khung tiêu đề, trang ký, mục lục, chương I (tổng quan), ' +
           'chương II (số liệu, chiều dài tính toán, kiểm tra theo TCVN 5575:2024, kết luận).</p>' +
           '<p class="hang-nut"><button type="button" class="btn" data-action="xuat-tm">Xuất thuyết minh (.docx)</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="xuat-excel-mau" title="Điền số liệu ETABS vào file Excel mẫu (.xlsm) của CC1 – giữ nguyên bảng, macro">Xuất Excel theo file mẫu (.xlsm)</button>' +
           '<button type="button" class="btn btn-ghost" data-action="xuat-excel" title="Bảng tính Excel đầy đủ công thức và số liệu để kiểm soát">Xuất Excel có công thức (.xlsx)</button></p>' +
           '<p class="hint">Khi mở file, Word hỏi cập nhật trường dữ liệu: chọn <strong>Yes</strong> để điền mục lục.</p>');
     },
@@ -307,7 +308,7 @@
         return ['GĐ' + t.giaiDoan, esc(t.label), esc(t.tietDien), so(t.Lx, 2), so(t.Ly, 2), so(t.P, 0), so(t.M2, 1), so(t.M3, 1), soO(t.ktBen), soO(t.ktOd), soO(t.ktCat), soO(t.ktDoManh),
           '<span title="' + esc(moTaTH(t.dongXau.thXauNhat)) + '">' + esc(t.dongXau.thXauNhat) + '</span> · ' + esc(t.dongXau.combo), U.nhanKl(t.dat)];
       });
-      return loiHtml(app) + U.the('Tổng hợp', the + '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="xuat-excel">Xuất Excel có công thức (.xlsx)</button></p>' +
+      return loiHtml(app) + U.the('Tổng hợp', the + '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="xuat-excel-mau">Xuất Excel theo file mẫu (.xlsm)</button> <button type="button" class="btn btn-ghost" data-action="xuat-excel">Xuất Excel có công thức (.xlsx)</button></p>' +
         '<p class="hint">File Excel gồm số liệu ETABS, tiết diện, địa chất, chiều dài tính toán và toàn bộ bước kiểm tra TCVN 5575:2024 bằng công thức Excel để đối chiếu.</p>') + U.the('Theo cây và giai đoạn (' + ds.length + ' dòng)',
         U.bang(['GĐ', 'Cây', 'Tiết diện', 'L<sub>tt,x</sub>', 'L<sub>tt,y</sub>', '|P|max', 'M2max', 'M3max', 'Bền', 'Ổn định', 'Cắt', 'λ/[λ]', 'TH · tổ hợp', 'Kết luận'], hang,
           { donVi: ['', '', '', 'm', 'm', 'kN', 'kNm', 'kNm', '', '', '', '', '', ''], canhTrai: [0, 1, 2, 12], lop: 'tbl-kq', noiBat: function (i) { return !ds[i].dat; } }));
@@ -396,6 +397,25 @@
       function (e) { window.alert('Không thêm được hình: ' + e.message); });
   }
   var HANH_DONG = {
+    'xuat-excel-mau': function (el, app) {
+      var k = app.kq || {};
+      if (!k.r) { window.alert((k.loi || ['Chưa có kết quả tính toán']).join('\n')); return; }
+      if (CC1.giayPhep && CC1.giayPhep.khoaTinhToan) { app.datTrangThai('Giấy phép đã hết hạn: chỉ xem dự án, không xuất file.'); return; }
+      var dt = globalThis.mctDesktop;
+      var layMau = dt && dt.docMauExcel ? dt.docMauExcel().then(function (r) { if (!r || !r.ok) throw new Error((r && r.loi) || 'Không đọc được file mẫu'); return r.data; })
+        : new Promise(function (ok, loi) {   // trình duyệt: chọn file mẫu .xlsm
+          var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.xlsm';
+          inp.onchange = function () { if (!inp.files[0]) return loi(new Error('Chưa chọn file mẫu')); var fr = new FileReader(); fr.onload = function () { ok(fr.result); }; fr.onerror = loi; fr.readAsArrayBuffer(inp.files[0]); };
+          inp.click();
+        });
+      app.datTrangThai('Đang điền số liệu vào file Excel mẫu…');
+      layMau.then(function (buf) {
+        return (globalThis.JSZip ? Promise.resolve() : U.napScript('../nen-tang/vendor/jszip-3.10.1.min.js')).then(function () { return KP.xuat.excelMau(app.state, k, buf); });
+      }).then(function (b) {
+        U.taiXuong(new Blob([b], { type: 'application/vnd.ms-excel.sheet.macroEnabled.12' }), KP.xuat.tenFileMau(app.state));
+        app.datTrangThai('Đã xuất ' + KP.xuat.tenFileMau(app.state) + ' – mở bằng Excel, bấm "Cập nhật bảng kiểm tra" một lần');
+      }).catch(function (e) { app.datTrangThai('Lỗi xuất Excel mẫu: ' + e.message); window.alert('Không xuất được Excel theo file mẫu: ' + e.message); });
+    },
     'xuat-excel': function (el, app) {
       var k = app.kq || {};
       if (!k.r) { window.alert((k.loi || ['Chưa có kết quả tính toán']).join('\n')); return; }

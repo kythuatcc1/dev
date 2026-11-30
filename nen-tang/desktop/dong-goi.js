@@ -30,6 +30,7 @@ const CHEP = {
   'kingpost': ['index.html', 'js'],
   'mong-cau-thap': ['index.html', 'css', 'js', 'vendor']
 };
+if (fs.existsSync(path.join(GOC, 'kingpost', 'mau-excel'))) CHEP.kingpost.push('mau-excel');   // file Excel mẫu (không có trong Git)
 Object.keys(CHEP).forEach(function (thuMuc) {
   CHEP[thuMuc].forEach(function (f) { fs.cpSync(path.join(GOC, thuMuc, f), path.join(TAM, thuMuc, f), { recursive: true }); });
 });

@@ -1,0 +1,3 @@
+# File Excel mẫu của người dùng (có tên dự án) – KHÔNG đưa vào Git; chỉ chép vào gói .exe khi đóng gói
+*.xlsm
+*.xlsx

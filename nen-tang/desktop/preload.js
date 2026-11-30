@@ -22,6 +22,7 @@ contextBridge.exposeInMainWorld('mctDesktop', {
     ipcRenderer.on('f9', function (e, lenh) { xuLy(lenh); });
   },
   // Vỏ dùng chung: danh sách module, mở module, về màn hình chọn module
+  docMauExcel: function () { return ipcRenderer.invoke('doc-mau-excel'); },
   dsModule: function () { return ipcRenderer.invoke('ds-module'); },
   moModule: function (id) { return ipcRenderer.invoke('mo-module', id); },
   trangChu: function () { return ipcRenderer.invoke('trang-chu'); }
