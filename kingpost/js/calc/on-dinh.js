@@ -13,18 +13,23 @@
   var LOAI = { a: [0.03, 0.06, 3.8], b: [0.04, 0.09, 4.4], c: [0.04, 0.14, 5.8] };
 
   // φ theo độ mảnh quy ước λ̄ (CT 7, 8 – Bảng 7). Mặc định loại b như Excel.
-  function phiLamQ(lq, loai) {
-    var p = LOAI[String(loai || 'b').toLowerCase()] || LOAI.b;
+  //   quyTac 'tcvn' (mục 7.1.2.1, Bảng D.1): φ = 1 khi λ̄ < 0,6 với loại a, b; loại c luôn tính theo CT (7).
+  //   quyTac khác ('excel', hàm VBA phi_TCVN5575_2024): φ = 1 khi λ̄ ≤ 0,4 với mọi loại.
+  function phiLamQ(lq, loai, quyTac) {
+    var ky = String(loai || 'b').toLowerCase();
+    var p = LOAI[ky] || LOAI.b;
     lq = Math.abs(lq);
-    if (lq <= 0.4) return 1;
+    if (quyTac === 'tcvn') { if (ky !== 'c' && lq < 0.6) return 1; if (lq === 0) return 1; }
+    else if (lq <= 0.4) return 1;
     var de = 9.87 * (1 - p[0] + p[1] * lq) + lq * lq;
     var dd = Math.max(0, de * de - 39.48 * lq * lq);
     var phi = 0.5 * (de - Math.sqrt(dd)) / (lq * lq);
-    if (lq > p[2]) phi = Math.min(phi, 7.6 / (lq * lq));
+    // giới hạn φ ≤ 7,6/λ̄²: Bảng D.1 áp dụng cả tại λ̄ = 3,8 (loại a: 0,526 = 7,6/3,8²) → '≥' ở chế độ tcvn
+    if (quyTac === 'tcvn' ? lq >= p[2] : lq > p[2]) phi = Math.min(phi, 7.6 / (lq * lq));
     return Math.min(Math.max(phi, 0), 1);
   }
   // φ theo độ mảnh λ, E và f (MPa): λ̄ = λ·√(f/E)
-  function phi(E, f, lam, loai) { return phiLamQ(Math.abs(lam) * Math.sqrt(f / E), loai); }
+  function phi(E, f, lam, loai, quyTac) { return phiLamQ(Math.abs(lam) * Math.sqrt(f / E), loai, quyTac); }
 
   // Hệ số c (CT 112–114). betaCan = true: β = √(φc/φy) như Bảng 21 SP 16.13330.2017 (đã tra bản gốc);
   // betaCan = false: β = φc/φy như hàm hsc trong Excel bản cập nhật.
@@ -85,11 +90,22 @@
     return (b1 + (lq - A(i - 1, 1)) * (b2 - b1) / (A(i, 1) - A(i - 1, 1))) / 1000;
   }
 
-  // φb – chữ I hàn, lef (mm), H, B, tw, tf (mm), Jx, Jy (cm⁴), E, f (MPa).
-  // ψ = 2,25 + 0,07α (α ≤ 40) | 3,6 + 0,04α − 3,5·10⁻⁵α²: dầm có từ 2 điểm cố kết cánh nén (SP 16 mục 9.2.5)
+  // Mô men quán tính xoắn tự do It = (k/3)·Σbi·ti³ (cm⁴) – TCVN 5575:2024 D.6.1: k = 1,29 chữ I hai trục đối xứng.
+  // Excel dùng hệ số 0,433 (= 1,3/3, SNiP cũ).
+  function It(o, kIt) {
+    return (kIt || 0.433) * ((o.H - 2 * o.tf) * Math.pow(o.tw, 3) + o.B * Math.pow(o.tf, 3) * 2) * 1e-4;
+  }
+
+  // φb – Phụ lục F TCVN 5575:2024, lef (mm), H, B, tw, tf (mm), Jx, Jy (cm⁴), E, f (MPa).
+  //   cheTao 'han' (mặc định, như Excel): α = 8·(lef·tf/(hm·bf))²·(1 + 0,5·hm·tw³/(bf·tf³)), hm = h − tf  (F.5, có liên kết)
+  //   cheTao 'can' (chữ I cán):           α = 1,54·It/Iy·(lef/h)², h = chiều cao toàn bộ                 (F.4, có liên kết)
+  //   ψ = 2,25 + 0,07α (α ≤ 40) | 3,6 + 0,04α − 3,5·10⁻⁵α²: dầm có từ 2 điểm liên kết cánh nén (mục 9.2.5, Bảng F.1)
+  //   φ1 = ψ·Iy/Ix·(h/lef)²·E/fyd (F.3), h = khoảng cách trục cánh (I hàn) hoặc chiều cao toàn bộ (I cán)
   function phiB(o) {
-    var h = o.H - o.tf;
-    var a = 8 * Math.pow((o.lef * o.tf) / (h * o.B), 2) * (1 + (0.5 * h * Math.pow(o.tw, 3)) / (o.B * Math.pow(o.tf, 3)));
+    var can = o.cheTao === 'can';
+    var h = can ? o.H : o.H - o.tf, a;
+    if (can) a = 1.54 * It(o, o.kIt) / o.Jy * Math.pow(o.lef / o.H, 2);
+    else a = 8 * Math.pow((o.lef * o.tf) / (h * o.B), 2) * (1 + (0.5 * h * Math.pow(o.tw, 3)) / (o.B * Math.pow(o.tf, 3)));
     var psi = a <= 40 ? 2.25 + 0.07 * a : 3.6 + 0.04 * a - 3.5e-5 * a * a;
     var p1 = psi * o.Jy / o.Jx * Math.pow(h / o.lef, 2) * o.E / o.f;
     var pb = p1 <= 0.85 ? p1 : Math.min(1, 0.68 + 0.21 * p1);
@@ -97,16 +113,17 @@
   }
 
   // cmax (chữ I hai trục đối xứng) – P (kN, ≠ 0), M3 (kNm), A (cm²), Jx, Jy (cm⁴), mm cho kích thước
+  // TCVN 5575:2024 D.6.1, tiết diện loại 1 (ω = 0,25 → 8ω = 2; α = β = 0 → B = 1)
   function cMax(o) {
     var h = o.H - o.tf;
-    var It = 0.433 * ((o.H - 2 * o.tf) * Math.pow(o.tw, 3) + o.B * Math.pow(o.tf, 3) * 2) * 1e-4;
+    var it = It(o, o.kIt);
     var rho = (o.Jx + o.Jy) / o.A / (h * h) * 100;
-    var mu = 2 + 0.156 * It * o.lamY * o.lamY / (o.A * Math.pow(h * 0.1, 2));
+    var mu = 2 + 0.156 * it * o.lamY * o.lamY / (o.A * Math.pow(h * 0.1, 2));
     var dl = 4 * rho / mu;
     var e = Math.abs(o.M3 * 1000 / o.P) / h;
-    return { It: It, rho: rho, mu: mu, delta: dl,
+    return { It: it, rho: rho, mu: mu, delta: dl,
       cmax: 2 / (1 + dl + Math.sqrt(Math.pow(1 - dl, 2) + 16 / mu * e * e)) };
   }
 
-  KP.calc.onDinh = { phiLamQ: phiLamQ, phi: phi, heSoC: heSoC, etaX: etaX, etaY: etaY, phiE: phiE, phiB: phiB, cMax: cMax };
+  KP.calc.onDinh = { phiLamQ: phiLamQ, phi: phi, heSoC: heSoC, etaX: etaX, etaY: etaY, phiE: phiE, phiB: phiB, cMax: cMax, It: It };
 })(globalThis.KP = globalThis.KP || {});

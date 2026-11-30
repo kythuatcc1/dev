@@ -43,11 +43,40 @@ File gốc: file Excel kingpost CC1 bản cập nhật TCVN 5575:2024 / 10304:20
 - bp = 1,5d + 0,5 (d < 0,8 m) | d + 1: khớp SP 24 В.5.
 - φ (CT 7, 8, Bảng 7 loại a/b/c), η (Bảng D.2 loại 5), cmax: khớp SP 16.
 
-## 5. Còn cần tài liệu gốc TCVN 5575:2024
-- Bảng 22 (β) – xác nhận còn dấu căn như SP 16.
-- Mô đun E: SP 16 = 2,06·10⁵ MPa, Excel dùng 2,1·10⁵.
-- Bảng cường độ thép theo mác và chiều dày (SS400, Q345B, SM490…) cho chức năng chọn mác thép.
-- Bảng γM và điều khoản γM = 1,00 cho kết cấu tạm.
+## 5. Đối chiếu bản gốc TCVN 5575:2024 (PDF người dùng gửi 30/11/2026)
+| Điều | Nội dung TCVN | Excel | Phần mềm (chế độ `tcvn`) |
+|---|---|---|---|
+| 7.1.2.1, Bảng D.1 | φ = 1 khi λ̄ < 0,6 (loại a, b); loại c luôn theo CT (7); φ ≤ 7,6/λ̄² từ λ̄ = 3,8 / 4,4 / 5,8 | ngưỡng 0,4; giới hạn khi λ̄ > 3,8 | theo TCVN – test ghim toàn bộ Bảng D.1 (3 chữ số) |
+| Bảng 7 + CHÚ THÍCH 2 | chữ I/H: mất ổn định trong mặt phẳng bản bụng (quanh x–x) – **loại b**; trong mặt phẳng bản cánh (quanh y–y) – **loại c** | loại b cả hai trục | φx loại b, φy loại c (sửa được theo tiết diện) |
+| 9.2.5, Bảng 22 | β = √(φc/φy) khi λ̄y > 3,14, φc = φy tại λ̄y = 3,14; c ≥ 0,3 | β không căn | β có căn; φc theo loại c |
+| Bảng D.3 | ghi chú: φe lấy không lớn hơn φ | không áp dụng | φex ≤ φx, φey ≤ φy |
+| Phụ lục F | φb: I cán α = 1,54·It/Iy·(Lef/h)² (F.4); I hàn α = 8·(Lef·tf/(hm·bf))²·(1 + 0,5hm·tw³/(bf·tf³)) (F.5); ψ dầm ≥ 2 điểm liên kết | công thức I hàn | I cán cho tiết diện H đơn (catalogue), I hàn cho tiết diện ghép |
+| D.6.1 | It = (k/3)·Σbt³, k = 1,29 (I hai trục đối xứng); cmax (D.1), (D.2) | 0,433 (= 1,3/3) | 1,29/3 |
+| Bảng 33 | [λ] = 180 − 60α, α ≥ 0,5, "trường hợp thích hợp thay φ bằng φe" | dùng φ | dùng tỷ số ổn định lớn nhất (φe) |
+| Bảng B.1 | E = 2,06·10⁵ MPa | 2,1·10⁵ | 2,06·10⁵ (mặc định) |
+| Bảng 2, 3 | fyd = fy/γm, fv = 0,58fy/γm; γm = 1,05 (thép theo tiêu chuẩn này), **1,10 (thép theo tiêu chuẩn nước ngoài)**, 1,00 (công trình C1 tạm: tường cừ hố đào, trụ tạm) | γm = 1,05 | chọn: tự động theo nguồn mác thép / 1,00 công trình tạm / nhập tay |
+| Phụ lục B, M | fy theo mác và chiều dày (vd Q345B: 345 / 325 (16–35 mm) / 295; SS400: 245 / 235) | fy = 345 mọi chiều dày | tra theo max(tf, tw) – `js/data/thep.js` (24 mác) |
+| Bảng 31 | μ = 0,7 (một đầu ngàm – một đầu khớp) | 0,7 | 0,7 |
+| Bảng D.2 | η loại 5, loại 8 | khớp | giữ |
+| Bảng D.3 | φe | khớp (Excel có thêm hàng λ̄ > 9 từ SNiP) | giữ |
+
+### Ảnh hưởng trên số liệu dự án mẫu (lệch tâm theo M2; H350 = 350x350x12x20 như Excel; H400 giả định H-400x400x13x21)
+| Trường hợp | max KT bền | max KT ổn định | Đoạn KHÔNG ĐẠT |
+|---|---|---|---|
+| 0. File Excel như hiện tại (H400 = 2H) | 1,146 (B2 C19) | 1,016 (B2 C19) | 4/96 |
+| 1. + H400 là H đơn | 1,161 (B2 C10) | 1,016 | 10/96 |
+| 2. + công thức TCVN (loại c, β căn, φe ≤ φ, φb I cán, αε theo tiết diện) | 1,129 | 0,927 | 8/96 |
+| 3. + E = 206 000 | 1,128 | 0,931 | 8/96 |
+| 4. + Q345B fy theo chiều dày (325), γm = 1,05 | 1,197 | 0,968 | 12/96 |
+| 5. như 4, γm = 1,10 (thép nước ngoài) | 1,254 | 0,999 | 16/96 |
+| 6. như 4, γm = 1,00 (công trình tạm) | 1,140 | 0,938 | 8/96 |
+
+Ảnh hưởng lớn nhất: gán đúng tiết diện H400 và fy / γm. Loại c làm φy giảm (vd 0,697 → 0,611) nhưng dòng bất lợi nhất do φexy
+(nén lệch tâm xiên) khống chế nên giá trị lớn nhất không đổi.
+
+## 5b. Mô hình ETABS mẫu (.EDB)
+File ETABS 23.2.0 (đầu file có ảnh thu nhỏ PNG); phần thân là định dạng nhị phân riêng của CSI – không đọc được nếu không có ETABS.
+Mọi số liệu phải lấy qua ETABS API (cầu nối C#) trên máy Windows có ETABS. Không đưa file .EDB vào Git (kho công khai).
 
 ## 6. Quyết định đã chốt với người dùng (30/11/2026)
 | Nội dung | Chốt |
@@ -64,5 +93,5 @@ File gốc: file Excel kingpost CC1 bản cập nhật TCVN 5575:2024 / 10304:20
 | Đáy đào | Cốt sàn từ Story ETABS + nhập chiều cao dầm, đào sâu từng giai đoạn, chiều dày đài + lót |
 | Địa chất | Dùng chung form địa chất của Móng cẩu tháp (đưa vào nen-tang) |
 | Lệch tâm thi công | Mặc định bao 2 trường hợp M2 / M3 |
-| γM, γc | 1,05 và 0,95 như Excel (sửa được) |
+| γM, γc | 1,05 và 0,95 như Excel (sửa được) – **cần chốt lại** sau khi đọc Bảng 3: thép SS400 / Q345 (nước ngoài) là 1,10; trụ tạm cho phép 1,00 |
 | Thuyết minh | Word theo khuôn thuyết minh của Móng cẩu tháp |

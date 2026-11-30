@@ -49,6 +49,17 @@
     }
     var nhom = {};
     (st.nhomKP || []).forEach(function (x) { if (x.label) nhom[x.label] = x; });
+    // Vật liệu theo tiết diện: có mác thép (chung hoặc riêng tiết diện) → fy theo chiều dày, γm theo Bảng 3;
+    // không có mác → dùng nguyên vl (f nhập sẵn, như Excel)
+    var vlCache = {};
+    function vatLieuCua(tenTD, s) {
+      if (!(vl.mac || s.mac) || !KP.calc.vatLieu) return vl;
+      if (!vlCache[tenTD]) {
+        vlCache[tenTD] = KP.calc.vatLieu.choTietDien(vl, s);
+        vlCache[tenTD].ghiChu.forEach(function (g) { loi.push(tenTD + ': ' + g); });
+      }
+      return vlCache[tenTD];
+    }
 
     var cacTH = lechTam === 'bao' ? ['M2', 'M3'] : [lechTam];
     var dong = [];
@@ -65,11 +76,12 @@
           if (nhom[nl.label].LttY !== '' && nhom[nl.label].LttY != null) Ly = Number(nhom[nl.label].LttY);
         }
         var m = vl.mLechTam, Pa = Math.abs(nl.P);
+        var vlTD = vatLieuCua(tenTD, s);
         var theoTH = cacTH.map(function (th) {
           var M2 = Math.abs(nl.M2) + ((th === 'M2' || th === 'ca-hai') ? m * gd.L0Y * Pa : 0);
           var M3 = Math.abs(nl.M3) + ((th === 'M3' || th === 'ca-hai') ? m * gd.L0X * Pa : 0);
           var d = { P: nl.P, M2: M2, M3: M3, V2: nl.V2, V3: nl.V3, Lx: Lx, Ly: Ly };
-          return { th: th, d: d, kq: KP.calc.kiemTra(d, s, vl, { cheDo: cheDo }) };
+          return { th: th, d: d, kq: KP.calc.kiemTra(d, s, vlTD, { cheDo: cheDo }) };
         });
         var xau = theoTH.reduce(function (a, b) { return b.kq.kt_max > a.kq.kt_max ? b : a; });
         dong.push({
@@ -110,6 +122,7 @@
     }
     return {
       hopLe: loi.length === 0, loi: loi, cheDo: cheDo, lechTam: lechTam, hinhHoc: hhChung, hinhHocTheoTD: hhTheoTD,
+      vatLieuTheoTD: vlCache,
       dong: dong, tongHop: tongHop,
       max: { ktBen: lonNhat('ktBen'), ktOd: lonNhat('ktOd'), ktCat: lonNhat('ktCat'), ktDoManh: lonNhat('ktDoManh') },
       soKhongDat: tongHop.filter(function (t) { return !t.dat; }).length
