@@ -1,0 +1,353 @@
+// Giao diện module Kingpost – dựng trên khung dùng chung nen-tang/js/ha-tang.js (CC1.taoUngDung)
+(function (KP, CC1) {
+  'use strict';
+  var U = CC1.ui, esc = U.esc, so = U.so;
+
+  var MUC = [
+    { nhom: 'Chung' },
+    { id: 'du-an', ma: '', ten: 'Thông tin dự án' },
+    { nhom: 'Số liệu' },
+    { id: 'etabs', ma: '1', ten: 'Số liệu ETABS' },
+    { id: 'tiet-dien', ma: '2', ten: 'Tiết diện & vật liệu' },
+    { id: 'giai-doan', ma: '3', ten: 'Cốt sàn & giai đoạn' },
+    { id: 'dia-chat', ma: '4', ten: 'Địa chất' },
+    { nhom: 'Kết quả' },
+    { id: 'ket-qua', ma: '5', ten: 'Kết quả kiểm tra' },
+    { id: 'chi-tiet', ma: '6', ten: 'Chi tiết cây bất lợi' }
+  ];
+  var LOAI_DAT = ['Cát', 'Cát pha', 'Sét', 'Sét pha'];
+  var TINH_CHAT = ['', 'Rời', 'Chặt vừa', 'Chặt'];
+  var KICH_THUOC = ['', 'Bụi', 'Nhỏ', 'Vừa', 'Thô', 'Sạn'];
+  var TEN_KT = { ktBen: 'Bền', ktOd: 'Ổn định', ktCat: 'Cắt', ktDoManh: 'Độ mảnh λ/[λ]' };
+
+  function coDesktop() { return !!(globalThis.mctDesktop && globalThis.mctDesktop.etabs); }
+  function kqTinh(app) { return app.kq || {}; }
+  function r(app) { return kqTinh(app).r; }
+  function loiHtml(app) {
+    var k = kqTinh(app);
+    return k.loi && k.loi.length ? U.canhBao('fail', k.loi.map(esc).join('<br>')) : '';
+  }
+  function soO(v, d, nguong) {   // ô tỷ số: tô đỏ khi ≥ 1
+    return '<span' + (typeof v === 'number' && v >= (nguong || 1) ? ' style="color:var(--fail-ink);font-weight:600"' : '') + '>' + so(v, d === undefined ? 3 : d) + '</span>';
+  }
+  function moTaTH(th) { return { M2: 'lệch tâm theo M2', M3: 'lệch tâm theo M3', 'ca-hai': 'lệch tâm cả hai phương', khong: 'không lệch tâm' }[th] || th; }
+
+  // ---------------- Trang ----------------
+  var TRANG = {};
+
+  TRANG['du-an'] = {
+    tieuDe: 'Thông tin dự án',
+    moTa: 'Thông tin in trên khung tiêu đề, trang bìa và trang ký của thuyết minh.',
+    nhap: function (app) {
+      return U.the('Thông tin chung', '<div class="grid-2">' + app.oChu('duAn.ten', 'Dự án') + app.oChu('duAn.goiThau', 'Gói thầu') +
+        app.oChu('duAn.diaDiem', 'Địa điểm') + app.oChu('duAn.hangMuc', 'Hạng mục') + app.oChu('duAn.tenTM', 'Tên trên bìa thuyết minh (vd KINGPOST HỐ ĐÀO)') +
+        app.oChu('duAn.trangThai', 'Trạng thái hồ sơ (ô phải khung tiêu đề)') + '</div>') +
+        U.the('Các đơn vị (trang ký)', '<div class="grid-2">' + app.oChu('duAn.chuDauTu', 'Chủ đầu tư') + app.oChu('duAn.tuVanGiamSat', 'Tư vấn giám sát') +
+          app.oChu('duAn.nhaThau', 'Nhà thầu') + app.oChu('duAn.donViThamTra', 'Đơn vị thẩm tra') + '</div>') +
+        U.the('Lưu / mở dự án', '<p>Lưu toàn bộ thông số và số liệu ETABS đã lấy ra file <code>.kp.json</code> để mở lại trên máy này hoặc máy khác.</p>' +
+          '<p class="hang-nut"><button type="button" class="btn" data-action="du-an-luu">Lưu dự án (.kp.json)</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="du-an-mo">Mở dự án…</button>' +
+          '<button type="button" class="btn btn-ghost" data-action="du-an-moi">Dự án mới</button></p>' +
+          '<p class="hint">Phím tắt Ctrl+S: lưu dự án. Số liệu vẫn tự lưu trên máy này sau mỗi lần sửa.</p>') +
+        U.the('Xuất thuyết minh', '<p>File Word (.docx) theo khuôn thuyết minh CC1: trang bìa, khung tiêu đề, trang ký, mục lục, chương I (tổng quan), ' +
+          'chương II (số liệu, chiều dài tính toán, kiểm tra theo TCVN 5575:2024, kết luận).</p>' +
+          '<p><button type="button" class="btn" data-action="xuat-tm">Xuất thuyết minh (.docx)</button></p>' +
+          '<p class="hint">Khi mở file, Word hỏi cập nhật trường dữ liệu: chọn <strong>Yes</strong> để điền mục lục.</p>');
+    },
+    ketQua: function () { return ''; }
+  };
+
+  TRANG.etabs = {
+    tieuDe: 'Số liệu ETABS',
+    moTa: 'Lấy cột kingpost (theo group hoặc các cột đang chọn), tiết diện, cao độ Story và nội lực theo tổ hợp từ mô hình ETABS đã phân tích.',
+    nhap: function (app) {
+      var s = app.state.etabs, ds = s.danhSach || s.ketQua;
+      var dsTH = ds ? (ds.toHopCo || []).concat(ds.loadCase || []) : [];
+      var chonTH = dsTH.length ? '<div class="ds-tick">' + dsTH.map(function (t) {
+        var co = s.toHopChon.indexOf(t) >= 0;
+        return '<label class="tick"><input type="checkbox" data-action="chon-to-hop" data-ten="' + esc(t) + '"' + (co ? ' checked' : '') + '> ' + esc(t) +
+          ((ds.loadCase || []).indexOf(t) >= 0 ? ' <span class="muted">(load case)</span>' : '') + '</label>';
+      }).join('') + '</div>' : '<p class="muted">Chưa có danh sách tổ hợp – bấm "Đọc danh sách" (hoặc nhập file kết quả).</p>';
+      var nguon = '<div class="params">' + app.oChon('etabs.nguon', [{ v: 'group', t: 'Theo group trong ETABS' }, { v: 'chon', t: 'Các cột đang chọn trên ETABS' }], 'Cách lấy cột kingpost') +
+        (s.nguon === 'group' ? (ds && ds.group && ds.group.length ? app.oChon('etabs.group', ds.group, 'Tên group', '', '', false, false)
+          : '<div class="lbl"><label for="in-etabs.group">Tên group</label></div><div class="val"><span class="sym"></span><input class="in" type="text" id="in-etabs.group" data-bind="etabs.group" value="' + esc(s.group) + '"><span class="unit"></span></div>') : '') +
+        '</div>';
+      var nut = coDesktop()
+        ? '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="etabs-doc">1. Đọc danh sách từ ETABS</button>' +
+          '<button type="button" class="btn" data-action="etabs-lay"' + (s.toHopChon.length ? '' : ' disabled') + '>2. Lấy nội lực các tổ hợp đã chọn</button></p>'
+        : U.canhBao('info', 'Kết nối ETABS trực tiếp có trong chương trình <strong>.exe</strong>. Trên trình duyệt: chạy <code>chay-thu.bat</code> của gói cầu nối rồi ' +
+          'nhập file <code>ket-qua-*.json</code> (có nội lực) bằng nút dưới.');
+      return U.the('Lấy từ ETABS', nguon + '<h3>Tổ hợp kiểm tra</h3>' + chonTH + nut) +
+        U.the('Nhập file kết quả cầu nối', '<p>File <code>ket-qua-*.json</code> do cầu nối ETABS ghi ra (lệnh <code>kingpost-doc</code> có <code>--to-hop</code>).</p>' +
+          '<p><button type="button" class="btn btn-ghost" data-action="nhap-file-etabs">Nhập file kết quả (.json)…</button></p>');
+    },
+    ketQua: function (app) {
+      var s = app.state.etabs, kq = s.ketQua;
+      if (!kq) return U.canhBao('warn', 'Chưa có nội lực ETABS.');
+      var n = kqTinh(app).nhap || KP.calc.nhapTuEtabs(kq);
+      var dem = {};
+      n.cot.forEach(function (c) { dem[c.story] = (dem[c.story] || 0) + 1; });
+      var tt = '<div class="params">' +
+        '<div class="lbl">Mô hình</div><div class="val"><span class="num">' + esc(n.fileMoHinh || '') + '</span></div>' +
+        '<div class="lbl">Lấy lúc</div><div class="val"><span class="num">' + esc(s.layLuc ? new Date(s.layLuc).toLocaleString('vi-VN') : '') + '</span></div>' +
+        '<div class="lbl">Story (cao → thấp)</div><div class="val"><span class="num">' + n.goiYTang.map(function (t) { return esc(t.ten) + ' ' + so(t.cote, 2); }).join(' · ') + '</span></div>' +
+        '<div class="lbl">Số cột kingpost</div><div class="val"><span class="num">' + n.cot.length + ' (' + Object.keys(dem).map(function (k) { return k + ': ' + dem[k]; }).join(', ') + ')</span></div>' +
+        '<div class="lbl">Tổ hợp đã lấy</div><div class="val"><span class="num">' + esc((n.toHop || []).join(', ')) + '</span></div>' +
+        '<div class="lbl">Số dòng nội lực</div><div class="val"><span class="num">' + n.noiLuc.length + '</span></div></div>';
+      return (n.canhBao.length ? U.canhBao('warn', n.canhBao.map(esc).join('<br>')) : '') + U.the('Số liệu đang dùng', tt);
+    }
+  };
+
+  TRANG['tiet-dien'] = {
+    tieuDe: 'Tiết diện & vật liệu',
+    moTa: 'Tiết diện chữ I đọc kích thước từ ETABS; tiết diện Section Designer dùng đặc trưng ETABS + kích thước chữ H gốc. Cường độ theo TCVN 5575:2024 (Bảng 2, 3, Phụ lục B, M).',
+    nhap: function (app) {
+      var dsMac = KP.data.thep.map(function (m) { return { v: m.mac, t: m.mac + ' – ' + m.tieuChuan }; });
+      var vl = '<div class="params">' + app.oChon('vatLieu.mac', dsMac, 'Mác thép') +
+        app.oChon('vatLieu.gammaM', [{ v: 'tam', t: '1,00 – công trình tạm (Bảng 3 điểm 4)' }, { v: 'tu-dong', t: 'Theo nguồn mác (1,05 TCVN / 1,10 nước ngoài)' }], 'Hệ số độ tin cậy γm') +
+        app.oNhapSo('vatLieu.E', 'Mô đun đàn hồi', 'E =', 'MPa') + app.oNhapSo('vatLieu.gammaC', 'Hệ số điều kiện làm việc', 'γc =', '') +
+        app.oNhapSo('vatLieu.n', 'Hệ số vượt tải (1 nếu ETABS đã có)', 'n =', '') + app.oNhapSo('vatLieu.mLechTam', 'Độ lệch tâm do thi công', 'm =', '× L0') +
+        app.oChon('tinhToan.lechTam', [{ v: 'bao', t: 'Bao 2 trường hợp M2 / M3' }, { v: 'M2', t: 'Chỉ theo M2' }, { v: 'M3', t: 'Chỉ theo M3' }, { v: 'ca-hai', t: 'Đồng thời M2 và M3' }, { v: 'khong', t: 'Không xét' }], 'Mô men lệch tâm thi công') +
+        app.oChon('tinhToan.cheDo', [{ v: 'tcvn', t: 'Theo TCVN 5575:2024 (khuyến nghị)' }, { v: 'excel', t: 'Như file Excel cũ (để đối chiếu)' }], 'Cách tính') +
+        '</div><p>' + app.oTick('tinhToan.macTuEtabs', 'Tự chọn mác theo tên vật liệu ETABS khi lấy số liệu') + '</p>';
+      var sd = Object.keys(app.state.tietDien.sd || {});
+      var bangSD = sd.length ? U.the('Tiết diện Section Designer – kích thước chữ H gốc', '<p>Đặc trưng (A, I, W) lấy từ ETABS; kích thước dùng cho φb, cmax, η và chiều dày tra fy.</p>' +
+        U.bang(['Tiết diện', 'H', 'B', 't<sub>w</sub>', 't<sub>f</sub>'], sd.map(function (t) {
+          var p = 'tietDien.sd.' + t + '.';
+          return [esc(t), app.oSoBang(p + 'H', 'H', 70), app.oSoBang(p + 'B', 'B', 70), app.oSoBang(p + 'tw', 'tw', 60), app.oSoBang(p + 'tf', 'tf', 60)];
+        }), { donVi: ['', 'mm', 'mm', 'mm', 'mm'], lop: 'tbl-nhap', canhTrai: [0] })) : '';
+      return U.the('Vật liệu và cách tính', vl) + bangSD;
+    },
+    ketQua: function (app) {
+      var k = kqTinh(app);
+      if (!k.nhap) return loiHtml(app);
+      var vlTD = k.r ? k.r.vatLieuTheoTD : {};
+      var hang = Object.keys(k.nhap.tietDien).map(function (t) {
+        var s = k.nhap.tietDien[t], v = vlTD[t] || {};
+        return [esc(t) + (s.nguon === 'bang-tay' ? ' <span class="muted">(SD)</span>' : ''), so(s.A, 1), so(s.etabs.A, 1), so(s.Jx, 0), so(s.Jy, 0), so(s.Wx, 0), so(s.Wy, 0),
+          so(s.ix, 2), so(s.iy, 2), so(v.tDay, 0), so(v.fy, 0), so(v.gammaM, 2), so(v.f, 1)];
+      });
+      return loiHtml(app) + U.the('Đặc trưng tiết diện và cường độ', U.bang(['Tiết diện', 'A', 'A (ETABS)', 'J<sub>x</sub>', 'J<sub>y</sub>', 'W<sub>x</sub>', 'W<sub>y</sub>',
+        'i<sub>x</sub>', 'i<sub>y</sub>', 't', 'f<sub>y</sub>', 'γ<sub>m</sub>', 'f<sub>yd</sub>'], hang,
+        { donVi: ['', 'cm²', 'cm²', 'cm⁴', 'cm⁴', 'cm³', 'cm³', 'cm', 'cm', 'mm', 'MPa', '', 'MPa'], canhTrai: [0] }));
+    }
+  };
+
+  TRANG['giai-doan'] = {
+    tieuDe: 'Cốt sàn & giai đoạn thi công',
+    moTa: 'Mỗi giai đoạn: đã có sàn phía trên, đào tới cốt sàn kế tiếp trừ đi độ đào sâu thêm. Đoạn kingpost hở = từ đáy dầm sàn trên tới đáy đào, cộng đoạn ngàm tương đương trong đất lε = 2/αε (TCVN 10304:2025 Phụ lục A). Cốt cuối cùng là đáy sàn cuối: giai đoạn cuối đào tới đáy sàn − (đài + lót).',
+    nhap: function (app) {
+      var hh = app.state.hinhHoc, n = hh.tang.length;
+      var hang = hh.tang.map(function (t, i) {
+        var p = 'hinhHoc.tang.' + i + '.';
+        var cuoi = i === n - 1;
+        return [i + 1 + '', esc(t.ten) + (cuoi ? ' <span class="muted">(đáy sàn cuối)</span>' : ''), esc(t.story), app.oSoBang(p + 'cote', 'Cao độ', 80),
+          cuoi ? '<span class="muted">–</span>' : app.oSoBang(p + 'hDam', 'h dầm', 60), i === 0 || cuoi ? '<span class="muted">–</span>' : app.oSoBang(p + 'daoThem', 'Đào sâu', 60),
+          '<button type="button" class="btn-x" data-action="xoa-dong" data-ds="hinhHoc.tang" data-i="' + i + '"' + (n <= 2 ? ' disabled' : '') + ' aria-label="Xoá cốt ' + (i + 1) + '">✕</button>'];
+      });
+      var dai = hh.dayDai.map(function (v, i) {
+        return [i + 1 + '', app.oSoBang('hinhHoc.dayDai.' + i, 'Chiều dày đài ' + (i + 1), 70),
+          '<button type="button" class="btn-x" data-action="xoa-dong" data-ds="hinhHoc.dayDai" data-i="' + i + '"' + (hh.dayDai.length <= 1 ? ' disabled' : '') + '>✕</button>'];
+      });
+      return U.the('Cốt sàn (cao → thấp)', (n ? U.bang(['STT', 'Cốt', 'Story ETABS', 'Cao độ', 'h dầm', 'Đào sâu thêm'], hang, { donVi: ['', '', '', 'm', 'm', 'm', ''], lop: 'tbl-nhap', canhTrai: [1, 2] })
+          : U.canhBao('warn', 'Chưa có cốt sàn – lấy số liệu ETABS trước (cốt lấy theo Story).')) +
+        '<div class="params" style="margin-top:12px">' + app.oNhapSo('hinhHoc.hDam', 'h dầm mặc định khi lấy từ ETABS', '', 'm') + app.oNhapSo('hinhHoc.daoThem', 'Đào sâu mặc định', '', 'm') + '</div>' +
+        '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="tang-ap-dung">Áp h dầm / đào sâu mặc định cho mọi cốt</button></p>') +
+        U.the('Giai đoạn cuối – chiều dày đài (mỗi dòng một trường hợp)', U.bang(['STT', 'Chiều dày đài'], dai, { donVi: ['', 'm', ''], lop: 'tbl-nhap' }) +
+          '<p><button type="button" class="btn btn-ghost" data-action="them-dong" data-ds="hinhHoc.dayDai">+ Thêm chiều dày đài</button></p>' +
+          '<div class="params">' + app.oNhapSo('hinhHoc.betongLot', 'Bê tông lót', '', 'm') +
+          app.oChon('hinhHoc.giaiDoanCuoi', [{ v: 'ngam-coc', t: 'Chân kingpost ngàm vào cọc nhồi (lε = 0)' }, { v: 'trong-dat', t: 'Vẫn cộng đoạn ngàm trong đất lε' }], 'Giai đoạn cuối') +
+          app.oChon('hinhHoc.lienKet', Object.keys(KP.calc.chieuDai.MU), 'Liên kết hai đầu đoạn hở') +
+          app.oChon('hinhHoc.muBo', [{ v: 'Bảng 31', t: 'μ theo Bảng 31 TCVN 5575:2024' }, { v: 'Thực hành', t: 'μ thực hành (thiên an toàn)' }], 'Bộ hệ số μ') + '</div>');
+    },
+    ketQua: function (app) {
+      var k = kqTinh(app);
+      if (!k.r) return loiHtml(app);
+      var td = Object.keys(k.r.hinhHocTheoTD || {});
+      var dsHH = td.length ? td.map(function (t) { return [t, k.r.hinhHocTheoTD[t]]; }) : [['', k.r.hinhHoc]];
+      return dsHH.map(function (x) {
+        var hh = x[1];
+        var dao = U.bang(['Trường hợp', 'Đáy đào', 'k', 'α<sub>ε,x</sub>', 'α<sub>ε,y</sub>', 'l<sub>ε,x</sub>', 'l<sub>ε,y</sub>'], hh.truongHopDao.map(function (d) {
+          return [esc(d.ten), so(d.caoDoDao, 2), so(d.k, 0), so(d.aX, 3), so(d.aY, 3), so(d.leX, 2), so(d.leY, 2)];
+        }), { donVi: ['', 'm', 'kN/m⁴', '1/m', '1/m', 'm', 'm'], canhTrai: [0] });
+        var doan = U.bang(['Giai đoạn', 'Story', 'Đỉnh', 'Đáy', 'L', 'L<sub>0,x</sub>', 'L<sub>0,y</sub>', 'μ', 'L<sub>tt,x</sub>', 'L<sub>tt,y</sub>'], hh.doan.map(function (d) {
+          return ['GĐ' + d.giaiDoan + (d.dai != null ? ' (đài ' + so(d.dai, 1) + ')' : ''), esc(d.story), so(d.dinh, 2), so(d.day, 2), so(d.L, 2), so(d.L0X, 2), so(d.L0Y, 2),
+            so(d.mu, 2), so(d.LttX, 2), so(d.LttY, 2)];
+        }), { donVi: ['', '', 'm', 'm', 'm', 'm', 'm', '', 'm', 'm'], canhTrai: [0, 1] });
+        return U.the('Chiều dài tính toán' + (x[0] ? ' – ' + esc(x[0]) : ''), '<h3>Đoạn ngàm tương đương trong đất</h3>' + dao + '<h3>Đoạn hở từng giai đoạn</h3>' + doan);
+      }).join('');
+    }
+  };
+
+  TRANG['dia-chat'] = {
+    tieuDe: 'Số liệu địa chất',
+    moTa: 'Form địa chất dùng chung với móng cẩu tháp; hệ số tỷ lệ k theo Bảng A.1 TCVN 10304:2025. Cao độ lớp tính từ miệng hố khoan (mặt đất tự nhiên).',
+    nhap: function (app) {
+      var dc = app.state.diaChat;
+      var hang = dc.lop.map(function (l, i) {
+        var p = 'diaChat.lop.' + i + '.', laCat = l.loai === 'Cát';
+        return [i + 1 + '', app.oChuBang(p + 'ten', 'Tên lớp', 54), app.oSoBang(p + 'caoDoDinh', 'Cao độ đỉnh', 70), app.oChonBang(p + 'loai', LOAI_DAT, 'Loại đất', true),
+          app.oChonBang(p + 'tinhChat', TINH_CHAT, 'Tính chất hạt', false, !laCat), app.oChonBang(p + 'kichThuoc', KICH_THUOC, 'Kích thước hạt', false, !laCat),
+          app.oSoBang(p + 'IL', 'IL', 56), app.oSoBang(p + 'e', 'e', 56),
+          '<button type="button" class="btn-x" data-action="xoa-dong" data-ds="diaChat.lop" data-i="' + i + '"' + (dc.lop.length <= 1 ? ' disabled' : '') + '>✕</button>'];
+      });
+      return U.the('Cao độ', '<div class="params">' +
+        app.oNhapSo('diaChat.cotMatDat', 'Cao độ mặt đất tự nhiên (miệng hố khoan) trong hệ cao độ mô hình ETABS', '', 'm',
+          'Ví dụ cốt ±0,000 của công trình cao hơn mặt đất tự nhiên 0,48 m thì nhập −0,48. Khác nhau theo từng dự án.') +
+        app.oNhapSo('diaChat.caoDoDay', 'Cao độ đáy lớp cuối (từ miệng hố khoan)', '', 'm') + '</div>') +
+        U.the('Các lớp đất – hố khoan ' + esc(dc.hoKhoan || ''), U.bang(['STT', 'Tên lớp', 'Cao độ đỉnh', 'Loại đất', 'Tính chất hạt', 'Kích thước hạt', 'I<sub>L</sub>', 'e', ''], hang,
+          { donVi: ['', '', 'm', '', '', '', '', '', ''], lop: 'tbl-nhap tbl-dia-chat' }) +
+          '<p><button type="button" class="btn btn-ghost" data-action="them-dong" data-ds="diaChat.lop">+ Thêm lớp</button></p>' +
+          '<p class="hint">Tính chất và kích thước hạt chỉ dùng cho đất cát.</p>');
+    },
+    ketQua: function (app) {
+      var k = kqTinh(app);
+      if (!k.dc || !k.dc.hopLe) return U.canhBao('fail', ((k.dc && k.dc.loi) || []).map(esc).join('<br>'));
+      return U.the('Lớp đất theo hệ cao độ mô hình', U.bang(['Lớp', 'Loại', 'Đỉnh', 'Đáy', 'I<sub>L</sub>', 'e', 'k'], k.lop.map(function (l) {
+        return [esc(l.ten), esc(l.loai), so(l.dinh, 2), so(l.day, 2), so(l.IL, 2), so(l.e, 2), so(l.k, 0)];
+      }), { donVi: ['', '', 'm', 'm', '', '', 'kN/m⁴'], canhTrai: [0, 1] }));
+    }
+  };
+
+  TRANG['ket-qua'] = {
+    tieuDe: 'Kết quả kiểm tra',
+    moTa: 'Mỗi dòng là một cây kingpost trong một giai đoạn: nội lực bao các mặt cắt và tổ hợp, tỷ số lớn nhất của từng kiểm tra. Tỷ số &lt; 1 là đạt.',
+    nhap: function (app) {
+      return '<div class="params">' + app.oChon('tinhToan.locGiaiDoan', [{ v: '', t: 'Tất cả giai đoạn' }].concat((r(app) ? r(app).hinhHoc.giaiDoan : []).map(function (g) {
+        return { v: String(g.giaiDoan), t: 'GĐ' + g.giaiDoan + ' – Story ' + g.story }; })), 'Giai đoạn') +
+        app.oChon('tinhToan.locMuc', [{ v: '', t: 'Tất cả cây' }, { v: '0.9', t: 'Tỷ số ≥ 0,9' }, { v: '1', t: 'Không đạt' }], 'Hiển thị') + '</div>';
+    },
+    ketQua: function (app) {
+      var R = r(app);
+      if (!R) return loiHtml(app);
+      var the = '<div class="the-so">' + ['ktBen', 'ktOd', 'ktCat', 'ktDoManh'].map(function (k) {
+        var m = R.max[k];
+        return '<div><div class="nhan">' + TEN_KT[k] + ' lớn nhất</div><div class="gt' + (m && m.giaTri >= 1 ? ' fail' : '') + '">' + so(m ? m.giaTri : null, 3) + '</div>' +
+          '<div class="nhan">' + (m ? 'GĐ' + m.giaiDoan + ' · ' + esc(m.label) : '') + '</div></div>';
+      }).join('') + '<div><div class="nhan">Đoạn không đạt</div><div class="gt' + (R.soKhongDat ? ' fail' : '') + '">' + R.soKhongDat + ' / ' + R.tongHop.length + '</div>' +
+        '<div class="nhan">' + U.nhanKl(R.soKhongDat === 0) + '</div></div></div>';
+      var loc = app.state.tinhToan.locGiaiDoan, muc = Number(app.state.tinhToan.locMuc || 0);
+      var ds = R.tongHop.filter(function (t) { return (!loc || String(t.giaiDoan) === loc) && t.ktMax >= muc; })
+        .sort(function (a, b) { return a.giaiDoan - b.giaiDoan || b.ktMax - a.ktMax; });
+      var hang = ds.map(function (t) {
+        return ['GĐ' + t.giaiDoan, esc(t.label), esc(t.tietDien), so(t.Lx, 2), so(t.Ly, 2), so(t.P, 0), so(t.M2, 1), so(t.M3, 1), soO(t.ktBen), soO(t.ktOd), soO(t.ktCat), soO(t.ktDoManh),
+          '<span title="' + esc(moTaTH(t.dongXau.thXauNhat)) + '">' + esc(t.dongXau.thXauNhat) + '</span> · ' + esc(t.dongXau.combo), U.nhanKl(t.dat)];
+      });
+      return loiHtml(app) + U.the('Tổng hợp', the) + U.the('Theo cây và giai đoạn (' + ds.length + ' dòng)',
+        U.bang(['GĐ', 'Cây', 'Tiết diện', 'L<sub>tt,x</sub>', 'L<sub>tt,y</sub>', '|P|max', 'M2max', 'M3max', 'Bền', 'Ổn định', 'Cắt', 'λ/[λ]', 'TH · tổ hợp', 'Kết luận'], hang,
+          { donVi: ['', '', '', 'm', 'm', 'kN', 'kNm', 'kNm', '', '', '', '', '', ''], canhTrai: [0, 1, 2, 12], lop: 'tbl-kq', noiBat: function (i) { return !ds[i].dat; } }));
+    }
+  };
+
+  TRANG['chi-tiet'] = {
+    tieuDe: 'Chi tiết cây bất lợi nhất mỗi giai đoạn',
+    moTa: 'Các đại lượng trung gian của mặt cắt bất lợi nhất (như một dòng của sheet Kiem tra trong Excel), theo TCVN 5575:2024.',
+    nhap: function () { return ''; },
+    ketQua: function (app) {
+      var R = r(app);
+      if (!R) return loiHtml(app);
+      return R.hinhHoc.giaiDoan.map(function (g) {
+        var ds = R.tongHop.filter(function (t) { return t.giaiDoan === g.giaiDoan; });
+        if (!ds.length) return '';
+        var t = ds.reduce(function (a, b) { return b.ktMax > a.ktMax ? b : a; });
+        var d = t.dongXau, th = d.theoTH.filter(function (x) { return x.th === d.thXauNhat; })[0], k = th.kq;
+        var dong = function (nhan, ky, gt, dv) { return '<div class="lbl">' + nhan + '</div><div class="val"><span class="sym">' + ky + '</span><span class="num">' + gt + '</span><span class="unit">' + (dv || '') + '</span></div>'; };
+        return U.the('GĐ' + g.giaiDoan + ' – cây ' + esc(t.label) + ' (' + esc(t.tietDien) + ') ' + U.nhanKl(t.dat),
+          '<div class="grid-2"><div class="params">' +
+          dong('Tổ hợp / mặt cắt', '', esc(d.combo) + ' · trạm ' + so(d.station, 2) + ' m') + dong('Trường hợp lệch tâm', '', esc(moTaTH(th.th))) +
+          dong('Lực dọc', 'N =', so(Math.abs(th.d.P), 1), 'kN') + dong('Mô men (kể lệch tâm)', 'M<sub>2</sub> =', so(th.d.M2, 2), 'kNm') + dong('', 'M<sub>3</sub> =', so(th.d.M3, 2), 'kNm') +
+          dong('Chiều dài tính toán', 'L<sub>x</sub> =', so(th.d.Lx, 2), 'm') + dong('', 'L<sub>y</sub> =', so(th.d.Ly, 2), 'm') +
+          dong('Độ mảnh', 'λ<sub>x</sub> =', so(k.lx, 1)) + dong('', 'λ<sub>y</sub> =', so(k.ly, 1)) +
+          dong('Độ lệch tâm tương đối', 'm<sub>x</sub> =', so(k.mx, 3)) + dong('', 'm<sub>y</sub> =', so(k.my, 3)) +
+          '</div><div class="params">' +
+          dong('Hệ số ổn định (loại ' + k.loaiX + ' / ' + k.loaiY + ')', 'φ<sub>x</sub> =', so(k.phiX, 3)) + dong('', 'φ<sub>y</sub> =', so(k.phiY, 3)) +
+          dong('Ổn định khi uốn', 'φ<sub>b</sub> =', so(k.phiB, 3)) + dong('Hệ số c (9.2.5)', 'c =', so(k.c, 3)) +
+          dong('Hệ số hình dạng', 'η<sub>x</sub> =', so(k.etaX, 3)) + dong('', 'η<sub>y</sub> =', so(k.etaY, 3)) +
+          dong('Nén lệch tâm (Bảng D.3)', 'φ<sub>e,x</sub> =', so(k.phiEx, 3)) + dong('', 'φ<sub>e,y</sub> =', so(k.phiEy, 3)) + dong('', 'φ<sub>exy</sub> =', so(k.phiExy, 3)) +
+          dong('Bền', '', soO(k.ktBen)) + dong('Ổn định', '', soO(k.ktOd)) + dong('Cắt', '', soO(k.ktCat)) + dong('Độ mảnh λ / [λ]', '', so(k.lamMax, 1) + ' / ' + so(k.lamGH, 1)) +
+          '</div></div>');
+      }).join('');
+    }
+  };
+
+  // ---------------- Hành động ----------------
+  function nhanKetQua(app, kq, nguon) {
+    var ghiChu = KP.calc.nhanKetQuaEtabs(app.state, kq);
+    if (!kq.noiLuc && app.state.etabs.toHopChon.length === 0 && kq.toHopCo && kq.toHopCo.length) app.state.etabs.toHopChon = [kq.toHopCo[0]];
+    if (kq.noiLuc) app.state.etabs.toHopChon = (kq.toHop || []).slice();
+    app.capNhat(true);
+    app.datTrangThai((kq.noiLuc ? 'Đã lấy ' + kq.noiLuc.length + ' dòng nội lực' : 'Đã đọc danh sách') + ' (' + nguon + ')');
+    if (ghiChu.length) window.alert(ghiChu.join('\n'));
+  }
+  function goiCauNoi(app, coNoiLuc) {
+    var s = app.state.etabs;
+    var duLieu = { nguon: s.nguon, group: s.group, toHop: coNoiLuc ? s.toHopChon : [] };
+    app.datTrangThai('Đang đọc ETABS…');
+    globalThis.mctDesktop.etabs({ lenh: 'kingpost-doc', duLieu: duLieu }).then(function (kq) {
+      if (!kq || !kq.ok) {
+        app.datTrangThai('Lỗi ETABS: ' + ((kq && kq.loi) || 'không có kết quả'));
+        window.alert('Không đọc được ETABS (' + ((kq && kq.buocLoi) || '') + '): ' + ((kq && kq.loi) || ''));
+        return;
+      }
+      nhanKetQua(app, kq.ketQua, 'ETABS');
+    }, function (e) { app.datTrangThai('Lỗi cầu nối: ' + e.message); });
+  }
+
+  var HANH_DONG = {
+    'etabs-doc': function (el, app) { goiCauNoi(app, false); },
+    'etabs-lay': function (el, app) { goiCauNoi(app, true); },
+    'chon-to-hop': function (el, app) {
+      var ten = el.getAttribute('data-ten'), ds = app.state.etabs.toHopChon, i = ds.indexOf(ten);
+      if (el.checked && i < 0) ds.push(ten); else if (!el.checked && i >= 0) ds.splice(i, 1);
+      app.luu(); app.veNhap();
+    },
+    'nhap-file-etabs': function (el, app) {
+      U.chonFile('.json,application/json').then(function (f) {
+        var d;
+        try { d = JSON.parse(f.chuoi); } catch (e) { window.alert('File không đọc được: ' + e.message); return; }
+        var kq = d && d.ketQua ? d.ketQua : d;
+        if (!kq || !kq.cot || !kq.tietDien) { window.alert('File ' + f.ten + ' không phải kết quả lệnh kingpost-doc của cầu nối ETABS.'); return; }
+        if (d.ok === false) { window.alert('File ghi lỗi: ' + d.loi); return; }
+        if (!kq.noiLuc) window.alert('File ' + f.ten + ' chỉ có danh sách (chưa có nội lực). Chạy lại cầu nối với --to-hop để lấy nội lực.');
+        nhanKetQua(app, kq, f.ten);
+      });
+    },
+    'tang-ap-dung': function (el, app) {
+      var hh = app.state.hinhHoc, n = hh.tang.length;
+      hh.tang.forEach(function (t, i) { if (i < n - 1) t.hDam = hh.hDam; if (i > 0 && i < n - 1) t.daoThem = hh.daoThem; });
+      app.capNhat(true);
+    }
+  };
+
+  // ---------------- Khởi động ----------------
+  CC1.word.datCauHinh({ tenPhanMem: 'Kingpost CC1', loaiBia: 'TÍNH TOÁN KIỂM TRA', tienToTen: '', nguoiTao: 'Phần mềm Kingpost CC1' });
+  var app = CC1.taoUngDung({
+    module: 'kingpost', ten: 'Kingpost', phienBan: KP.macDinh.phienBan, khoaLuu: 'kingpost.du-lieu.v1', duoiFile: '.kp.json',
+    macDinh: KP.macDinhUngDung, muc: MUC, trang: TRANG, trangDau: 'etabs', hanhDong: HANH_DONG,
+    dongMoi: { 'hinhHoc.dayDai': function (a) { var d = a.state.hinhHoc.dayDai; return d.length ? d[d.length - 1] + 1 : 1; },
+      'diaChat.lop': function (a) { var l = a.state.diaChat.lop; var c = JSON.parse(JSON.stringify(l[l.length - 1])); c.ten = ''; c.caoDoDinh = (Number(c.caoDoDinh) || 0) - 2; return c; } },
+    tinh: function (s) { return KP.calc.tinhUngDung(s); },
+    phuDe: function (s) { return [s.duAn.ten, s.duAn.hangMuc].filter(Boolean).join(' · '); },
+    tenDuAn: function (s) { return 'Kingpost_' + (s.duAn.ten || 'du-an'); },
+    trangThaiMuc: function (id, a) {
+      var k = a.kq || {};
+      switch (id) {
+        case 'etabs': return a.state.etabs.ketQua ? true : null;
+        case 'tiet-dien': return k.nhap ? k.nhap.hopLe : null;
+        case 'dia-chat': return k.dc ? !!k.dc.hopLe : null;
+        case 'giai-doan': return k.r ? true : null;
+        case 'ket-qua': case 'chi-tiet': return k.r ? k.r.soKhongDat === 0 : null;
+        default: return undefined;
+      }
+    },
+    xuatThuyetMinh: function (a) {
+      var k = a.kq || {};
+      if (!k.r) return Promise.reject(new Error((k.loi || ['Chưa có kết quả tính toán']).join('; ')));
+      return (globalThis.docx ? Promise.resolve() : U.napScript('../nen-tang/vendor/docx-9.15.3.umd.js')).then(function () {
+        var doc = KP.baoCao.taoThuyetMinh(a.state, k);
+        return globalThis.docx.Packer.toBlob(doc).then(function (blob) { return { blob: blob, ten: KP.baoCao.tenFile(a.state) }; });
+      });
+    }
+  });
+  KP.app = app.khoiDong();
+})(globalThis.KP, globalThis.CC1);

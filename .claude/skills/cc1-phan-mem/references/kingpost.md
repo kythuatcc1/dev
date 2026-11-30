@@ -15,6 +15,11 @@ Chi tiết: `kingpost/docs/01-phan-tich-excel.md` (rà soát, nguồn tiêu chu�
 - PDF TCVN 5575:2024 người dùng gửi (không trong Git): trang 21 Bảng 1, 25 Bảng 2–3, 29–30 mục 7.1.2.1 + Bảng 7, 65–67 mục 9.2.4–9.2.9 + Bảng 22,
   84–85 Bảng 33, 145–150 Phụ lục B, 155–160 Bảng D.1–D.3, 163–165 D.6 (cmax), 169–172 Phụ lục F, 234–246 Phụ lục M.
 
+- Giao diện: `index.html` + `js/app.js` trên `CC1.taoUngDung` (7 trang: dự án, số liệu ETABS, tiết diện & vật liệu, cốt sàn & giai đoạn,
+  địa chất, kết quả, chi tiết); trạng thái ↔ tính: `js/calc/tinh-ung-dung.js` (hàm thuần, có test). Không có Electron thì nhập file kết quả cầu nối.
+- Thuyết minh: `js/bao-cao/thuyet-minh.js` trên `CC1.word` – chương I tổng quan, chương II (số liệu, chiều dài tính toán, phương pháp với số hiệu
+  công thức TCVN 5575:2024 (105), (6), (108)–(116), (41), Bảng 33, kết quả từng giai đoạn, chi tiết cây bất lợi, kết luận). Chỉ in TÊN file ETABS.
+
 ## Quy ước đã chốt
 - Một mô hình ETABS cuối cho mọi giai đoạn: đoạn hở giai đoạn s = Story của sàn s (T1 → GĐ1, B1 → GĐ2…).
 - Kingpost chọn bằng Group ETABS **hoặc** cột đang chọn; mọi tổ hợp được chọn, mỗi mặt cắt dùng P, M2, M3 cùng tổ hợp.
@@ -28,6 +33,8 @@ Chi tiết: `kingpost/docs/01-phan-tich-excel.md` (rà soát, nguồn tiêu chu�
 - `cd kingpost && node --test tests/*.test.js` (Excel 288 dòng, khối D/F/G, Bảng D.1, mác thép, nhập ETABS).
 - `node kingpost/tools/thu-cau-noi-kingpost.js` (cần .NET SDK 8 – máy làm việc: `apt-get install -y dotnet-sdk-8.0`): ETABS giả lập
   (`gia-lap/GiaLapKingpost.cs`, `MCT_GIA_LAP_KINGPOST`) dựng từ số liệu Excel → cầu nối → nhập → tính, khớp 288/288 dòng.
+- Giao diện: `node kingpost/tools/thu-giao-dien.js [ket-qua.json] [thư-mục-ảnh]` (Playwright, máy chủ tĩnh tại gốc kho); trang chạy được cả file://.
+- Thuyết minh: xem bằng `soffice --convert-to pdf` + `pdftoppm` + `montage` trước khi gửi.
 - Sửa cầu nối thì chạy lại cả `mong-cau-thap/desktop/etabs/thu-cau-noi.js` và `npm run build-cau-noi` (chỉ `MctEtabs.dll` thay đổi).
 
 ## Cạm bẫy

@@ -4,10 +4,14 @@
 | # | Module | Thư mục | Trạng thái |
 |---|---|---|---|
 | 1 | Móng cẩu tháp | `mong-cau-thap/` | xong (mẫu tham chiếu) |
-| 2 | Kingpost | `kingpost/` (namespace `KP`) | đang làm: lõi tính theo TCVN 5575:2024 + test khớp Excel, lệnh cầu nối `kingpost-doc` (thử giả lập) xong; nen-tang, giao diện, Word chưa – xem `references/kingpost.md` |
+| 2 | Kingpost | `kingpost/` (namespace `KP`) | lõi tính TCVN 5575:2024 (khớp Excel), cầu nối `kingpost-doc` (chạy trên ETABS 23 thật), giao diện + thuyết minh Word trên nen-tang xong; chờ vỏ Electron chung – xem `references/kingpost.md` |
 | 3… | (người dùng sẽ giao) | | |
 
-## Hiện trạng (module 1 đang là app độc lập)
+## Hiện trạng
+- **`nen-tang/` đã tạo (30/11/2026)**: `css/` + logo, `vendor/docx`, `js/ha-tang.js` (`CC1.taoUngDung`, `CC1.ui`), `js/word.js` (`CC1.word`, hàm lấy nguyên từ thuyết minh móng cẩu tháp). Xem `nen-tang/README.md`.
+- Kingpost dùng nen-tang; địa chất tạm nạp `../mong-cau-thap/js/...`. Móng cẩu tháp CHƯA chuyển – làm cùng vỏ Electron chung (so Word từng byte).
+
+## Hiện trạng cũ (module 1 là app độc lập)
 `mong-cau-thap/` chứa cả nền tảng lẫn module: `index.html` + `js/` (SPA, namespace `globalThis.MCT`), `desktop/` (Electron, cầu nối ETABS, giấy phép), `supabase/`, `tests/`, `docs/`. Khi làm module 2, **không copy cả thư mục**; tách nền tảng trước (xem lộ trình).
 
 ## Nền tảng dùng chung (sẽ tách ra `nen-tang/`)
