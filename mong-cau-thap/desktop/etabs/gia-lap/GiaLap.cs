@@ -62,7 +62,7 @@ namespace ETABSv1
         cPropPointSpring PropPointSpring { get; }
         cEditPoint EditPoint { get; }
         cGroup GroupDef { get; }
-        cSelectObj SelectObj { get; }
+        cSelect SelectObj { get; }
         cLoadCases LoadCases { get; }
         int SetPresentUnits(eUnits Units);
         int InitializeNewModel(eUnits Units = eUnits.kip_in_F);
@@ -200,7 +200,7 @@ namespace ETABSv1
         int GetNameList(ref int NumberNames, ref string[] MyName);
         int GetAssignments(string Name, ref int NumberItems, ref int[] ObjectType, ref string[] ObjectName);
     }
-    public interface cSelectObj { int GetSelected(ref int NumberItems, ref int[] ObjectType, ref string[] ObjectName); }
+    public interface cSelect { int GetSelected(ref int NumberItems, ref int[] ObjectType, ref string[] ObjectName); }
     public interface cLoadCases { int GetNameList(ref int NumberNames, ref string[] MyName); }
 
     /// <summary>Trạng thái mô hình giả lập.</summary>
@@ -328,7 +328,7 @@ namespace ETABSv1
     }
 
     public partial class wSapModel : cSapModel, cFile, cStory, cPropMaterial, cPropFrame, cPropArea, cPointObj, cFrameObj, cAreaObj, cLoadPatterns, cCombo, cView,
-                             cAnalyze, cAnalysisResults, cAnalysisResultsSetup, cPointElm, cPropPointSpring, cEditPoint, cGroup, cSelectObj, cLoadCases
+                             cAnalyze, cAnalysisResults, cAnalysisResultsSetup, cPointElm, cPropPointSpring, cEditPoint, cGroup, cSelect, cLoadCases
     {
         private readonly MoHinh _goc;
         internal wSapModel(MoHinh goc) { _goc = goc; }

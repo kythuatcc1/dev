@@ -105,7 +105,7 @@ namespace MctEtabs
                 // 3. Cột kingpost: theo group hoặc các đối tượng đang chọn (chỉ lấy thanh – ObjectType 2)
                 buoc = "chon-cot";
                 var a3 = new object[] { 0, null, null };
-                if (nguon == "chon") e.Goi("SelectObj", "cSelectObj", "GetSelected", a3, true);
+                if (nguon == "chon") e.Goi("SelectObj", "cSelect", "GetSelected", a3, true);
                 else
                 {
                     if (string.IsNullOrEmpty(tenGroup)) throw new LoiEtabs("Chua chon group kingpost.");

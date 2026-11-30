@@ -66,7 +66,7 @@ namespace ETABSv1
     {
         DuLieuKingpost KP => M.Kp ?? throw new NotImplementedException("Mo hinh gia lap khong co du lieu kingpost");
         public cGroup GroupDef { get { _ = M; return this; } }
-        public cSelectObj SelectObj { get { _ = M; return this; } }
+        public cSelect SelectObj { get { _ = M; return this; } }
         public cLoadCases LoadCases { get { _ = M; return this; } }
 
         int cGroup.GetNameList(ref int NumberNames, ref string[] MyName) { MyName = KP.Group.Keys.ToArray(); NumberNames = MyName.Length; return 0; }
@@ -81,7 +81,7 @@ namespace ETABSv1
             NumberItems = ObjectName.Length;
             return 0;
         }
-        int cSelectObj.GetSelected(ref int NumberItems, ref int[] ObjectType, ref string[] ObjectName)
+        int cSelect.GetSelected(ref int NumberItems, ref int[] ObjectType, ref string[] ObjectName)
         {
             ObjectName = KP.Chon.ToArray(); ObjectType = KP.Chon.Select(_ => 2).ToArray(); NumberItems = ObjectName.Length; return 0;
         }
