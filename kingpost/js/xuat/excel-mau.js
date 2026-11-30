@@ -124,7 +124,41 @@
     return o;
   }
 
-  async function xuat(s, k, mauBuf, JSZip) {
+
+  // ================= Dựng sẵn các khối theo giai đoạn đào (thay cho macro "Cập nhật bảng kiểm tra") =================
+  function giaiXe(t) { return String(t).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&'); }
+  function chuoiChung(ssXml) { return (ssXml.match(/<si>[\s\S]*?<\/si>/g) || []).map(function (x) { return giaiXe((x.replace(/<rPh[\s\S]*?<\/rPh>/g, '').match(/<t[^>]*>[\s\S]*?<\/t>/g) || []).map(function (t) { return t.replace(/<[^>]+>/g, ''); }).join('')); }); }
+  function docChuoiO(xml, ref, ds) {
+    var m = new RegExp('<c r="' + ref + '"([^>]*?)(?:/>|>([\\s\\S]*?)</c>)').exec(xml);
+    if (!m || !m[2]) return null;
+    var tt = /t="(\w+)"/.exec(m[1]), v = /<v>([\s\S]*?)<\/v>/.exec(m[2]);
+    if (tt && tt[1] === 's' && v) return ds[Number(v[1])];
+    var is = /<t[^>]*>([\s\S]*?)<\/t>/.exec(m[2]);
+    return is ? giaiXe(is[1]) : (v ? giaiXe(v[1]) : null);
+  }
+  function docCongThucHang(xml, r) {   // công thức từng cột của một hàng (sheet CFG hàng mẫu 103)
+    var m = new RegExp('<row r="' + r + '"[^>]*>([\\s\\S]*?)</row>').exec(xml), kq = {};
+    (m ? m[1] : '').replace(/<c r="([A-Z]+)\d+"(?:[^>]*?\/>|[^>]*?>([\s\S]*?)<\/c>)/g, function (_, c, nd) { var f = /<f[^>]*>([\s\S]*?)<\/f>/.exec(nd || ''); if (f) kq[c] = giaiXe(f[1]); return ''; });
+    return kq;
+  }
+  function theoHang(f, r) { return f.replace(/(\$?[A-Z]{1,3})103(?![0-9])/g, '$1' + r); }
+  function tenCot(n) { var s2 = ''; while (n > 0) { var m = (n - 1) % 26; s2 = String.fromCharCode(65 + m) + s2; n = Math.floor((n - 1) / 26); } return s2; }
+  function so2(d) { return String(Math.round(d * 100) / 100).replace('.', ','); }   // Format(d, "0.##") với dấu phẩy
+  function anDong(xml, r) {
+    return xml.replace(new RegExp('<row r="' + r + '"([^>]*?)(/?)>'), function (m, a, tu) { return /hidden=/.test(a) ? m : '<row r="' + r + '"' + a + ' hidden="1"' + tu + '>'; });
+  }
+  function hienDong(xml, r) { return xml.replace(new RegExp('(<row r="' + r + '"[^>]*?) hidden="1"'), '$1'); }
+  function xoaDongBoCuoi(xml, a, b) {   // gỡ các dòng a..b (dùng khi cắt bảng)
+    for (var r = a; r <= b; r++) xml = xml.replace(new RegExp('<row r="' + r + '"[^>]*?(?:/>|>[\\s\\S]*?</row>)'), '');
+    return xml;
+  }
+  function hangMoi(r, ds, kieu, thuoc) {   // dòng XML: ds = [[cột, giá trị]]; kieu = {cột: style}; thuoc = thuộc tính dòng
+    return '<row r="' + r + '"' + (thuoc || '') + '>' + ds.map(function (a) { return noiDungO(a[0] + r, kieu[a[0]] || '', a[1]); }).join('') + '</row>';
+  }
+  function chiSo(tc, ten) { return tc.indexOf(ten); }
+
+  async function xuat(s, k, mauBuf, JSZip, tuyChon) {
+    tuyChon = tuyChon || {};
     JSZip = JSZip || globalThis.JSZip;
     if (!JSZip) throw new Error('Chưa nạp thư viện JSZip.');
     if (!k || !k.r || !k.nhap) throw new Error('Chưa có kết quả tính toán để xuất.');
@@ -197,6 +231,203 @@
     Object.keys(cf).forEach(function (c) { dc.push([c + '103', F(cf[c])]); });
     tenTD.forEach(function (t, i) { var sx = n.tietDien[t]; dc.push(['BK' + (1 + i), S(t)], ['BL' + (1 + i), S(sx.cheTao || (sx.kieu === 'H' ? 'can' : 'han'))]); });
     xml['CFG'] = datNhieu(xml['CFG'], dc);
+
+    // ===== Dựng sẵn mọi khối theo giai đoạn đào (như macro): khối C (li), D (αε), F (chiều dài đoạn), G (tổng hợp), bảng kiểm tra từng giai đoạn, sheet tổng hợp =====
+    var ssXml = await zip.file('xl/sharedStrings.xml').async('string'), dsChuoi = chuoiChung(ssXml);
+    var Txt = function (key) { for (var rr = 1; rr <= 100; rr++) { if (docChuoiO(xml['CFG'], 'A' + rr, dsChuoi) === key) return String(docChuoiO(xml['CFG'], 'B' + rr, dsChuoi) || '').replace(/\\n/g, '\n'); } return key; };
+    var Rep = function (t, kk, v) { return t.split('{' + kk + '}').join(v); };
+    var nLv = tang.length, nStage = nLv - 1, nDaiK = Math.max(1, dai.length);
+    var nD = (nStage - 1) + nDaiK, nF = nD, nG = nStage;
+    var CAP = { D: 6, F: 6, G: 4 };   // số dòng vật lý của các khối trong file mẫu (cấu hình CFG!E1:E3 giữ nguyên để macro vẫn chạy đúng)
+    if (nD > CAP.D || nG > CAP.G) throw new Error('File mẫu chứa tối đa ' + CAP.G + ' giai đoạn / ' + CAP.D + ' trường hợp đáy đào; dự án cần ' + nStage + ' giai đoạn, ' + nD + ' trường hợp.');
+    var rLv = 8, rC0 = 33, rC1 = 47, rD = 52, rF = 72, rg = 81;
+    var tenTangLv = function (i) { return tang[i - 1].ten; };
+    var kC = kieuCot(xml['Thong so tinh toan'], 33);
+    var ts2 = xml['Thong so tinh toan'];
+    // --- C: cột li theo từng trường hợp đáy đào ---
+    var mCells = (ts2.match(/<mergeCell ref="[^"]+"\/>/g) || []).map(function (x) { return /ref="([^"]+)"/.exec(x)[1]; });
+    var goiTrai = function (ref) { var p = tachRef(ref); for (var i3 = 0; i3 < mCells.length; i3++) { var q2 = mCells[i3].split(':'); if (q2.length < 2) continue; var a2 = tachRef(q2[0]), b2 = tachRef(q2[1]); if (p.n >= a2.n && p.n <= b2.n && p.r >= a2.r && p.r <= b2.r) return q2[0]; } return ref; };
+    var dsC = [], nameD = [], coteD = [];
+    for (var j = 1; j <= nD; j++) {
+      var nm, ct;
+      if (j <= nStage - 1) { nm = Rep(Txt('TPL_STAGE'), 'n', String(j)); ct = tang[j].cote - (Number(tang[j].daoThem) || 0); }
+      else { var kd = j - (nStage - 1); nm = Rep(Rep(Txt('TPL_STAGEDAI'), 'n', String(nStage)), 'd', so2(dai[kd - 1] || 0)); ct = tang[nLv - 1].cote - ((dai[kd - 1] || 0) + hh.betongLot); }
+      nameD.push(nm); coteD.push(ct);
+    }
+    for (var jc = 0; jc < 26; jc++) {
+      var colL = tenCot(9 + jc);
+      var tl = goiTrai(colL + '32');
+      if (jc < nD) { dsC.push([tl, S(Rep(Txt('TPL_LI'), 'st', nameD[jc]))]); }
+      else dsC.push([tl, E0]);
+      for (var ic = rC0; ic <= rC1; ic++) {
+        if (jc < nD) dsC.push([colL + ic, F('IF(OR($D' + ic + '="",$E' + ic + '=""),0,MAX(0,MIN($D' + ic + ',$B$' + (rD + jc) + ')-MAX($E' + ic + ',$B$' + (rD + jc) + '-$H$' + (rD + jc) + ')))')]);
+        else dsC.push([colL + ic, E0]);
+      }
+    }
+    // --- D: cao độ đáy đào, αε, lε ---
+    for (var jd = 0; jd < CAP.D; jd++) {
+      var r = rD + jd, o = [];
+      if (jd < nD) {
+        var licol = '$' + tenCot(9 + jd) + '$' + rC0 + ':$' + tenCot(9 + jd) + '$' + rC1;
+        o = [['A' + r, S(nameD[jd])], ['B' + r, N(coteD[jd])],
+          ['C' + r, F('IFERROR(LOOKUP(2,1/(ISNUMBER($D$33:$D$47)*($D$33:$D$47>=$B' + r + ')*($E$33:$E$47<$B' + r + ')),$H$33:$H$47),0)')],
+          ['D' + r, F('(($C' + r + '*KP_BPX)/(KP_E*KP_IX))^(1/5)')], ['E' + r, F('(($C' + r + '*KP_BPY)/(KP_E*KP_IY))^(1/5)')],
+          ['F' + r, F('2/D' + r)], ['G' + r, F('2/E' + r)], ['H' + r, F('MAX(F' + r + ',G' + r + ')')],
+          ['I' + r, F('IF(SUM(' + licol + ')=0,$C' + r + ',SUMPRODUCT($H$33:$H$47,' + licol + ')/SUM(' + licol + '))')], ['J' + r, E0],
+          ['K' + r, F('IF($J' + r + '="",$I' + r + ',$J' + r + ')')], ['L' + r, F('(($K' + r + '*KP_BPX)/(KP_E*KP_IX))^(1/5)')], ['M' + r, F('(($K' + r + '*KP_BPY)/(KP_E*KP_IY))^(1/5)')],
+          ['N' + r, F('2/L' + r)], ['O' + r, F('2/M' + r)]];
+      } else o = 'ABCDEFGHIJKLMNO'.split('').map(function (c) { return [c + r, E0]; });
+      ts2 = datNhieu(ts2, o);
+    }
+    // --- F: chiều dài từng đoạn (đoạn hở; giai đoạn cuối lặp theo chiều dày đài) ---
+    var seg = [], iF = 0;
+    for (var st = 1; st <= nStage; st++) {
+      if (st < nStage) seg.push({ st: st, kind: 1, dRow: st, d: 0 });
+      else for (var kk2 = 1; kk2 <= nDaiK; kk2++) seg.push({ st: st, kind: (hh.giaiDoanCuoi === 'trong-dat' ? 1 : 2), dRow: (nStage - 1) + kk2, d: dai[kk2 - 1] || 0 });
+    }
+    for (var jf = 0; jf < CAP.F; jf++) {
+      var rf = rF + jf, of = [];
+      if (jf < seg.length) {
+        var sg = seg[jf], up = tenTangLv(sg.st), lo = tenTangLv(sg.st + 1);
+        var tx = sg.kind === 1 && sg.st === nStage ? Rep(Rep(Rep(Txt('TPL_SEGOPENDAI'), 'lo', lo), 'up', up), 'd', so2(sg.d)) : sg.st === nStage && sg.kind === 2 ? Rep(Rep(Rep(Txt('TPL_SEGOPENDAI'), 'lo', lo), 'up', up), 'd', so2(sg.d)) : Rep(Rep(Txt('TPL_SEGOPEN'), 'lo', lo), 'up', up);
+        var dr = rD + sg.dRow - 1;
+        of = [['A' + rf, S(tx)], ['B' + rf, S(Rep(Txt('TPL_TAG'), 'n', String(sg.st)))], ['C' + rf, F('$B$' + (rLv + sg.st - 1))], ['D' + rf, F('$B$' + dr)], ['E' + rf, F('$C$' + (rLv + sg.st - 1))],
+          ['F' + rf, F('C' + rf + '-D' + rf + '-E' + rf)],
+          ['G' + rf, sg.kind === 2 ? N(0) : F('$N$' + dr)], ['H' + rf, sg.kind === 2 ? N(0) : F('$O$' + dr)],
+          ['I' + rf, F('F' + rf + '+G' + rf)], ['J' + rf, F('F' + rf + '+H' + rf)], ['K' + rf, S(Txt('COND_OPEN'))],
+          ['L' + rf, F('VLOOKUP($K' + rf + ',MU_TBL,IF(MU_SW="' + Txt('TXT_BANG31') + '",2,3),0)')], ['M' + rf, F('L' + rf + '*I' + rf)], ['N' + rf, F('L' + rf + '*J' + rf)], ['O' + rf, E0]];
+      } else of = 'ABCDEFGHIJKLMNO'.split('').map(function (c) { return [c + rf, E0]; });
+      ts2 = datNhieu(ts2, of);
+    }
+    // --- G: tổng hợp theo Story ---
+    var stName = []; dsNL.forEach(function (x) { if (stName.indexOf(x.story) < 0) stName.push(x.story); });
+    if (stName.length < nStage) throw new Error('Số Story có nội lực (' + stName.length + ') ít hơn số giai đoạn (' + nStage + ').');
+    var colLtt = 3, colL0 = 3 + 2 * nStage + 1;
+    var dsG = [['A' + (rg - 1), S('Story')], ['B' + (rg - 1), S('Ltt-X (m)')], ['C' + (rg - 1), S('Ltt-Y (m)')]];
+    for (var s3 = 1; s3 <= nStage; s3++) {
+      var tg = Rep(Txt('TPL_TAG'), 'n', String(s3));
+      dsG.push([tenCot(1 + colLtt + 2 * (s3 - 1)) + (rg - 1), S(tg + ' Ltt-X')], [tenCot(1 + colLtt + 2 * (s3 - 1) + 1) + (rg - 1), S(tg + ' Ltt-Y')],
+        [tenCot(1 + colL0 + 2 * (s3 - 1)) + (rg - 1), S(tg + ' L0-X')], [tenCot(1 + colL0 + 2 * (s3 - 1) + 1) + (rg - 1), S(tg + ' L0-Y')]);
+    }
+    dsG.push([tenCot(1 + colLtt + 2 * nStage) + (rg - 1), S(Txt('LBL_GD'))]);
+    for (var jg = 0; jg < CAP.G; jg++) {
+      var rgg = rg + jg;
+      for (var cg = 1; cg <= 41; cg++) dsG.push([tenCot(cg) + rgg, E0]);
+      if (jg >= nG) continue;
+      dsG.push(['A' + rgg, S(stName[jg])]);
+      var altX = [], altY = [];
+      for (var s4 = 1; s4 <= nStage; s4++) {
+        var cx = tenCot(1 + colLtt + 2 * (s4 - 1)), cy = tenCot(1 + colLtt + 2 * (s4 - 1) + 1), cl0x = tenCot(1 + colL0 + 2 * (s4 - 1)), cl0y = tenCot(1 + colL0 + 2 * (s4 - 1) + 1);
+        altX.push(cx + rgg); altY.push(cy + rgg);
+        var lx = [], ly = [], l0x = [], l0y = [];
+        seg.forEach(function (sg2, i5) { if (sg2.st === s4 && (jg + 1) === s4) { lx.push('$M$' + (rF + i5)); ly.push('$N$' + (rF + i5)); l0x.push('$I$' + (rF + i5)); l0y.push('$J$' + (rF + i5)); } });
+        if (!lx.length) dsG.push([cx + rgg, N(0)], [cy + rgg, N(0)], [cl0x + rgg, N(0)], [cl0y + rgg, N(0)]);
+        else dsG.push([cx + rgg, F('MAX(' + lx.join(',') + ')')], [cy + rgg, F('MAX(' + ly.join(',') + ')')], [cl0x + rgg, F('MAX(' + l0x.join(',') + ')')], [cl0y + rgg, F('MAX(' + l0y.join(',') + ')')]);
+      }
+      dsG.push(['B' + rgg, F('MAX(' + altX.join(',') + ')')], ['C' + rgg, F('MAX(' + altY.join(',') + ')')]);
+    }
+    ts2 = datNhieu(ts2, dsG);
+    // bỏ bớt dòng trống: các dòng khối D / F / G không dùng, tầng và lớp đất không dùng, đài không dùng
+    for (var h1 = nD; h1 < CAP.D; h1++) ts2 = anDong(ts2, rD + h1);
+    for (var h2 = seg.length; h2 < CAP.F; h2++) ts2 = anDong(ts2, rF + h2);
+    for (var h3 = nG; h3 < CAP.G; h3++) ts2 = anDong(ts2, rg + h3);
+    for (var h4 = 8 + nLv; h4 <= 13; h4++) if (h4 > 12) ts2 = anDong(ts2, h4);
+    for (var h5 = rC0 + k.lop.length; h5 <= rC1; h5++) ts2 = anDong(ts2, h5);
+    xml['Thong so tinh toan'] = ts2;
+
+
+    // ===== Bảng kiểm tra từng giai đoạn trong sheet "Kiem tra" (các hàng từ START+3): mỗi giai đoạn một khối, đúng như macro RebuildDetail =====
+    var kT = kieuCot(xml['Kiem tra'], 53), kDt = kieuCot(xml['Kiem tra'], 54);
+    var cf103 = docCongThucHang(xml['CFG'], 103);
+    cf103.AB = cf103.AB || 'Q103*(SQRT($F$14/$F$11))'; cf103.AG = cf103.AG || 'AE103*S103';   // công thức dùng chung (shared) trong file gốc
+    var nlKey = {}; r0.dong.forEach(function (d) { nlKey[d.story + '|' + d.label + '|' + d.combo + '|' + d.station] = d; });
+    var gTblKT = "'Thong so tinh toan'!$A$" + rg + ':$' + tenCot(colL0 + 2 * nStage) + '$' + (rg + nG - 1);
+    var tagS = function (t) { return Rep(Txt('TPL_TAG'), 'n', String(t)); };
+    var rowsKT = [], rKT = 53, band = [], nlRow = 4, stBlock = [];
+    // khối từng Story trong "Noi luc" (đã sắp xếp)
+    for (var i6 = 0; i6 < dsNL.length;) { var i7 = i6; while (i7 < dsNL.length && dsNL[i7].story === dsNL[i6].story) i7++; stBlock.push({ story: dsNL[i6].story, a: 4 + i6, n: i7 - i6, i0: i6 }); i6 = i7; }
+    var CT = ['A', 'B', 'C', 'D', 'E'];
+    for (var s5 = 1; s5 <= nStage; s5++) {
+      var blk = stBlock[s5 - 1];
+      var lst = []; for (var q3 = 1; q3 <= s5; q3++) lst.push(tenTangLv(q3));
+      var built = Rep(Txt(s5 === 1 ? 'TPL_BUILT1' : 'TPL_BUILTN'), 'list', lst.join(', '));
+      var sec = Rep(Rep(Rep(Rep(Txt('TPL_SECTION'), 'n', String(s5)), 'lv', tenTangLv(s5 + 1)), 'built', built), 'k', String(s5));
+      var tr = rKT, d0 = tr + 1, d1 = tr + blk.n;
+      rowsKT.push(hangMoi(tr, [['A', S(tagS(s5))], ['B', S(sec)], ['K', S(Txt('LBL_MAXBEN'))], ['L', F('MAX(L' + d0 + ':L' + d1 + ')')], ['M', F('IF(L' + tr + '<1,"' + Txt('TXT_DAT') + '","' + Txt('TXT_KDAT') + '")')],
+        ['AJ', S(Txt('LBL_MAXOD'))], ['AR', F('MAX(AR' + d0 + ':AR' + d1 + ')')], ['AX', F('IF(AR' + tr + '<1,"' + Txt('TXT_DAT') + '","' + Txt('TXT_KDAT') + '")')]], kT, ' s="21" customFormat="1" ht="21.95" customHeight="1"'));
+      band.push([d0, d1]);
+      for (var q4 = 0; q4 < blk.n; q4++) {
+        var rr2 = d0 + q4, nr = blk.a + q4, nlx = dsNL[blk.i0 + q4];
+        var ds2 = [['A', F("'Noi luc'!A" + nr)], ['B', F("'Noi luc'!B" + nr)], ['C', F("'Noi luc'!F" + nr)]];
+        ds2.push(['D', F("ABS('Noi luc'!J" + nr + ')+IF(OR(MOM_SW="M2",MOM_SW="' + Txt('TXT_CAHAI') + '"),$N$12*IFERROR(VLOOKUP($A' + rr2 + ',' + gTblKT + ',' + (colL0 + 2 * (s5 - 1) + 2) + ',0),0)*ABS(C' + rr2 + '),0)')]);
+        ds2.push(['E', F("ABS('Noi luc'!K" + nr + ')+IF(OR(MOM_SW="M3",MOM_SW="' + Txt('TXT_CAHAI') + '"),$N$12*IFERROR(VLOOKUP($A' + rr2 + ',' + gTblKT + ',' + (colL0 + 2 * (s5 - 1) + 1) + ',0),0)*ABS(C' + rr2 + '),0)')]);
+        var defX = 'IFERROR(VLOOKUP($A' + rr2 + ',' + gTblKT + ',' + (colLtt + 2 * (s5 - 1) + 1) + ',0),"")', defY = 'IFERROR(VLOOKUP($A' + rr2 + ',' + gTblKT + ',' + (colLtt + 2 * (s5 - 1) + 2) + ',0),"")';
+        var jX = kemKM(s5 === nStage, rr2, 3, defX), jY = kemKM(s5 === nStage, rr2, 4, defY);
+        for (var ci = 6; ci <= 53; ci++) {
+          var cn = tenCot(ci), ft;
+          if (cn === 'N') ft = jX; else if (cn === 'O') ft = jY; else { if (!cf103[cn]) throw new Error('Hàng mẫu CFG!103 thiếu công thức cột ' + cn + ' (có: ' + Object.keys(cf103).join(',') + ')'); ft = theoHang(cf103[cn], rr2); }
+          ds2.push([cn, F(ft)]);
+        }
+        if (tuyChon.kiemThu) {   // bản thử: các hàm VBA (hseta, Noi_suy) thay bằng số lấy từ phần mềm để LibreOffice kiểm chứng toàn chuỗi còn lại
+          var dj = nlKey[nlx.story + '|' + nlx.label + '|' + nlx.combo + '|' + nlx.station], kq2 = dj && dj.theoTH.filter(function (a) { return a.th === 'M2'; })[0];
+          kq2 = kq2 ? kq2.kq : null;
+          if (kq2) ds2.forEach(function (a) { if (a[0] === 'AD') a[1] = N(kq2.etaX); if (a[0] === 'AE') a[1] = N(kq2.etaY); if (a[0] === 'AH') a[1] = N(kq2.phiEx); if (a[0] === 'AI') a[1] = N(kq2.phiEy); });
+        }
+        ds2.push(['CE', S(tagS(s5))], ['CF', F('IF($F' + rr2 + '="","",MAX(P' + rr2 + ',Q' + rr2 + '))')], ['CG', F('IF($F' + rr2 + '="","",MAX(0.5,MIN(1,AK' + rr2 + ')))')],
+          ['CH', F('IF(CG' + rr2 + '="","",180-60*CG' + rr2 + ')')], ['CI', F('IF(CH' + rr2 + '="","",IF(CF' + rr2 + '<=CH' + rr2 + ',"OK","Fail"))')]);
+        rowsKT.push(hangMoi(rr2, ds2, kDt, ' s="21" customFormat="1" ht="16.5" customHeight="1"'));
+      }
+      rKT = d1 + 1;
+    }
+    function kemKM(cuoi, rr3, cotKM, def) { return cuoi ? 'IFERROR(IF(VLOOKUP($B' + rr3 + ',KP_MAP,' + cotKM + ',0)="" ,' + def + ',VLOOKUP($B' + rr3 + ',KP_MAP,' + cotKM + ',0)),' + def + ')' : def; }
+    xml['Kiem tra'] = thayTuDong(xml['Kiem tra'], 53, rowsKT);
+    xml['Kiem tra'] = xml['Kiem tra'].replace(/(<dimension ref=")[^"]*(")/, '$1A1:CO' + (rKT - 1) + '$2');
+    // bỏ bớt dòng trống: các hàng chưa dùng trong bảng tiết diện
+    for (var h6 = 21 + tenTD.length; h6 <= 39; h6++) xml['Kiem tra'] = anDong(xml['Kiem tra'], h6);
+
+    // ===== Sheet "TH giai doan": tổng hợp từng cây theo từng giai đoạn =====
+    var x3 = await zip.file('xl/worksheets/sheet3.xml').async('string');
+    var k5 = kieuCot(x3, 5), k6 = kieuCot(x3, 6), k7 = kieuCot(x3, 7), kRoll = kieuCot(x3, 31), kAll = kieuCot(x3, 117);
+    var rowsTH = [], out = 5, rollRows = [], gTblTH = "'Thong so tinh toan'!$A$" + rg + ':$' + tenCot(41) + '$' + (rg + nG - 1);
+    var thCol = 'ABCDEFGHIJKLMN'.split('');
+    for (var s6 = 1; s6 <= nStage; s6++) {
+      var blk2 = stBlock[s6 - 1];
+      rowsTH.push(hangMoi(out, [['A', S(Rep(Rep(Txt('TH_SEC'), 'tag', tagS(s6)), 'lv', tenTangLv(s6 + 1)))]].concat('BCDEFGHIJKLMN'.split('').map(function (c) { return [c, E0]; })), k5, ' ht="20.1" customHeight="1"'));
+      var hdr = thCol.map(function (c, i) { return [c, S(Txt('TH_H' + (i + 1)))]; }); hdr.push(['P', S('story')]);
+      rowsTH.push(hangMoi(out + 1, hdr, k6, ' ht="30" customHeight="1"'));
+      var d0t = out + 2, idx = 0, prev = '';
+      for (var q5 = 0; q5 < blk2.n; q5++) {
+        var lb = dsNL[blk2.i0 + q5].label;
+        if (lb === prev) continue;
+        prev = lb; idx++;
+        var trr = d0t + idx - 1, sel = "('Kiem tra'!$A$" + band[s6 - 1][0] + ':$A$' + band[s6 - 1][1] + '=$P' + trr + ")*('Kiem tra'!$B$" + band[s6 - 1][0] + ':$B$' + band[s6 - 1][1] + '=$B' + trr + ')';
+        var rg2 = function (c) { return "'Kiem tra'!$" + c + '$' + band[s6 - 1][0] + ':$' + c + '$' + band[s6 - 1][1]; };
+        rowsTH.push(hangMoi(trr, [['A', N(idx)], ['B', S(lb)], ['C', S(blk2.story + ' - ' + Rep(Rep(Txt('SEG_NAME'), 'lo', tenTangLv(s6 + 1)), 'up', tenTangLv(s6)))],
+          ['D', F("IFERROR(VLOOKUP($B" + trr + ",'Tiet dien'!$B$4:$F$" + (3 + dsCot.length) + ',5,0),"")')],
+          ['E', F('IFERROR(VLOOKUP($P' + trr + ',' + gTblTH + ',' + (colLtt + 2 * (s6 - 1) + 1) + ',0),"")')], ['F', F('IFERROR(VLOOKUP($P' + trr + ',' + gTblTH + ',' + (colLtt + 2 * (s6 - 1) + 2) + ',0),"")')],
+          ['G', F('IFERROR(E' + trr + "*100/VLOOKUP($D" + trr + ",'Kiem tra'!$B$21:$R$38,16,0),\"\")")], ['H', F('IFERROR(F' + trr + "*100/VLOOKUP($D" + trr + ",'Kiem tra'!$B$21:$R$38,17,0),\"\")")],
+          ['I', F('MAX(SUMPRODUCT(MAX(' + sel + '*' + rg2('C') + ')),-SUMPRODUCT(MIN(' + sel + '*' + rg2('C') + ')))')],
+          ['J', F('SUMPRODUCT(MAX(' + sel + '*' + rg2('D') + '))')], ['K', F('SUMPRODUCT(MAX(' + sel + '*' + rg2('E') + '))')],
+          ['L', F('SUMPRODUCT(MAX(' + sel + '*' + rg2('L') + '))')], ['M', F('SUMPRODUCT(MAX(' + sel + '*' + rg2('AR') + '))')],
+          ['N', F('IF(MAX(L' + trr + ',M' + trr + ')<1,"' + Txt('TXT_DAT') + '","' + Txt('TXT_KDAT') + '")')], ['P', S(blk2.story)]], k7, ' ht="15" customHeight="1"'));
+      }
+      var d1t = d0t + idx - 1, rl = d1t + 1; rollRows.push(rl);
+      rowsTH.push(hangMoi(rl, [['B', S(Rep(Txt('TH_ROLL'), 'tag', tagS(s6)))], ['C', S(Txt('TH_NFAIL'))], ['D', F('COUNTIF(N' + d0t + ':N' + d1t + ',"' + Txt('TXT_KDAT') + '")&" / "&' + (d1t - d0t + 1))],
+        ['L', F('MAX(L' + d0t + ':L' + d1t + ')')], ['M', F('MAX(M' + d0t + ':M' + d1t + ')')], ['N', F('IF(MAX(L' + rl + ',M' + rl + ')<1,"' + Txt('TXT_DAT') + '","' + Txt('TXT_KDAT') + '")')]], kRoll, ' ht="15" customHeight="1"'));
+      out = rl + 2;
+    }
+    var gv = ''; for (var s7 = nStage; s7 >= 1; s7--) gv += 'IF(L' + out + '=L' + rollRows[s7 - 1] + ',"' + tagS(s7) + '",';
+    rowsTH.push(hangMoi(out, [['B', S(Rep(Txt('TH_ALL'), 'n', String(nStage)))], ['C', S(Txt('TH_GOV'))], ['D', F(gv + '""' + new Array(nStage + 1).join(')'))],
+      ['L', F('MAX(' + rollRows.map(function (x) { return 'L' + x; }).join(',') + ')')], ['M', F('MAX(' + rollRows.map(function (x) { return 'M' + x; }).join(',') + ')')],
+      ['N', F('IF(MAX(L' + out + ',M' + out + ')<1,"' + Txt('TXT_DAT') + '","' + Txt('TXT_KDAT') + '")')]], kAll, ' ht="15" customHeight="1"'));
+    var lg = out + 2;
+    ['LEGEND1', 'LEGEND2', 'LEGEND3', 'LEGEND4', 'LEGEND5'].forEach(function (kx, i8) { rowsTH.push(hangMoi(lg + i8, [['A', S(Txt(kx))]], {}, '')); });
+    if (lg + 4 >= 400) throw new Error('Sheet tổng hợp quá dài (' + (lg + 4) + ' dòng) so với vùng dữ liệu biểu đồ của file mẫu.');
+    x3 = xoaDongBoCuoi(x3, 5, 399);
+    var vt3 = x3.indexOf('<row r="400"'); if (vt3 < 0) vt3 = x3.indexOf('</sheetData>');
+    x3 = x3.slice(0, vt3) + rowsTH.join('') + x3.slice(vt3);
+    x3 = datNhieu(x3, [['A2', S(Txt('TH_NOTE1'))], ['A3', S(Txt('TH_NOTE2'))]]);
+    zip.file('xl/worksheets/sheet3.xml', x3);
 
     // ---- gỡ thông tin dự án / đường dẫn máy của file mẫu, thay bằng thông tin dự án hiện tại ----
     var ss = await zip.file('xl/sharedStrings.xml').async('string'), du = s.duAn || {};
