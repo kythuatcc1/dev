@@ -2,6 +2,9 @@
 
 Cách ghi: `- <ngày> | <tình huống> | <bài học / cách đúng>`.
 
+- 2026-11-30 | Kingpost: rà soát Excel theo trí nhớ SNiP cũ đã nêu nhầm "thiếu γc = 3", "c ≥ 0,3 không có" | trước khi kết luận sai tiêu chuẩn, tra bản gốc: SP 16.13330.2017 và SP 24.13330 (RTF trên polus-user-doc.readthedocs.io, curl tải được); công thức nằm ở ảnh → `soffice --convert-to html` rồi `montage` ảnh để đọc.
+- 2026-11-30 | Kingpost: viết lại công thức Excel bằng Python độc lập trước, khớp 288/288 dòng rồi mới đo ảnh hưởng từng lỗi | cách này cho số liệu cụ thể khi báo lỗi và thành test ghim cho bản JS.
+- 2026-11-30 | Skill nằm trên nhánh khác (MongCauThap) nên không thấy khi bắt đầu | người dùng nhắc "xem skill trên GitHub": `git ls-remote` + đọc `.claude/skills` của mọi nhánh trước khi hỏi kiến trúc.
 - 2026-11-30 | Người dùng nói "bản này chỉ để test, không lưu phiên bản" | làm trong git worktree riêng, không commit / push; nói rõ các commit đã đẩy trước đó.
 - 2026-11-30 | Công cụ đọc web của subagent bị chặn nhiều host | thử curl từ Bash trước, thường tải được PDF tiêu chuẩn.
 - 2026-11-30 | Test Electron với máy chủ giả bị "race" (đổi trạng thái sau khi app đã mở) | đặt trạng thái máy chủ TRƯỚC khi mở app; cắt kết nối keep-alive khi giả lập mất mạng.

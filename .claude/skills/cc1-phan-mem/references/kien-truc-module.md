@@ -4,7 +4,8 @@
 | # | Module | Thư mục | Trạng thái |
 |---|---|---|---|
 | 1 | Móng cẩu tháp | `mong-cau-thap/` | xong (mẫu tham chiếu) |
-| 2… | (người dùng sẽ giao) | | |
+| 2 | Kingpost | `kingpost/` (namespace `KP`) | đang làm: lõi tính + test khớp Excel xong; cầu nối ETABS, nen-tang, giao diện, Word chưa – xem `references/kingpost.md` |
+| 3… | (người dùng sẽ giao) | | |
 
 ## Hiện trạng (module 1 đang là app độc lập)
 `mong-cau-thap/` chứa cả nền tảng lẫn module: `index.html` + `js/` (SPA, namespace `globalThis.MCT`), `desktop/` (Electron, cầu nối ETABS, giấy phép), `supabase/`, `tests/`, `docs/`. Khi làm module 2, **không copy cả thư mục**; tách nền tảng trước (xem lộ trình).

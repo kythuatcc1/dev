@@ -39,6 +39,7 @@ Mục đích: lần sau làm nhanh hơn, ít sai hơn – không chép nguyên l
 ## Tệp tham chiếu
 - `references/kien-truc-module.md` – hợp đồng module, nền tảng dùng chung, cách gộp thành một phần mềm.
 - `references/mong-cau-thap.md` – module số 1: bản đồ mã, tính toán, ETABS, thuyết minh, cạm bẫy.
+- `references/kingpost.md` – module số 2 (kingpost): bản đồ mã, quy ước đã chốt, cạm bẫy.
 - `references/quy-trinh-va-kiem-thu.md` – lệnh kiểm thử, so Word, đóng gói, git, gửi file.
 - `references/bao-mat-supabase.md` – đăng nhập, giấy phép ký số, mã hoá mã nguồn, quản trị.
 - `references/bai-hoc.md` – nhật ký bài học (tự cập nhật).

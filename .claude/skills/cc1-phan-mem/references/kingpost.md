@@ -1,0 +1,23 @@
+# Module 2 – Kingpost (`kingpost/`)
+
+Kiểm tra kingpost hố đào top-down theo TCVN 5575:2024 + TCVN 10304:2025 Phụ lục A, chuyển từ Excel kingpost CC1
+(file gốc KHÔNG trong Git – kho công khai, có thông tin dự án). Namespace `KP` (`globalThis.KP`).
+Chi tiết: `kingpost/docs/01-phan-tich-excel.md` (rà soát, nguồn tiêu chuẩn đã tra, quyết định đã chốt).
+
+## Bản đồ mã
+- `js/data/he-so-phi-e.js` bảng φe (D.3) trích từ Excel; `tests/excel-tham-chieu.json` (288 dòng ETABS + kết quả Excel).
+- `js/calc/on-dinh.js` φ, c, η, φe (nội suy như VBA Noi_suy), φb, cmax · `tiet-dien.js` H / 2H / 2H-canh / tay ·
+  `kiem-tra.js` một mặt cắt · `chieu-dai.js` giai đoạn, αε, lε, Ltt · `tinh-tat-ca.js` gộp + tổng hợp.
+- Chế độ `excel` (tái hiện file, ghim test) / `tcvn` (mặc định: β có căn, xmax/ymax từ W, α độ mảnh dùng φe, thêm cắt).
+
+## Quy ước đã chốt
+- Một mô hình ETABS cuối cho mọi giai đoạn: đoạn hở giai đoạn s = Story của sàn s (T1 → GĐ1, B1 → GĐ2…).
+- Kingpost chọn bằng Group ETABS **hoặc** cột đang chọn; mọi tổ hợp được chọn, mỗi mặt cắt dùng P, M2, M3 cùng tổ hợp.
+- Lệch tâm thi công m = 1 %: mặc định bao 2 TH (M2 / M3), M += m·L0·|P|, L0 = L + lε của giai đoạn.
+- Giai đoạn cuối: tuỳ chọn, mặc định lε = 0 (chân kingpost ngàm vào cọc nhồi). γM = 1,05; γc = 0,95.
+- αε không nhân γc = 3 (SP 24 sửa đổi: γcz = 1) – giống module móng cẩu tháp.
+
+## Cạm bẫy
+- Tên tiết diện Excel "H400" là 2H (hàng 27) trong khi ETABS `H400` là H đơn → luôn lấy kích thước thật từ ETABS.
+- Ô nhập khối A của file mẫu lệch với khối D/F/G đã dựng (B4 bị xoá, đào 0,6 vs 2,0 m): test dùng bộ cao độ lúc macro chạy.
+- Đừng "sửa" c ≥ 0,3, ψ dầm 2 điểm cố kết, αε không γc: đã tra SP 16 / SP 24, các chỗ này Excel đúng.
