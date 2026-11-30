@@ -29,6 +29,7 @@ namespace ETABSv1
     public enum eLoadPatternType { Dead = 1, SuperDead = 2, Live = 3, ReduceLive = 4, Quake = 5, Wind = 6, Snow = 7, Other = 8 }
     public enum eCNameType { LoadCase = 0, LoadCombo = 1 }
     public enum eItemTypeElm { ObjectElm = 0, Element = 1, GroupElm = 2, SelectionElm = 3 }
+    public enum eFramePropType { I = 1, Channel = 2, T = 3, Angle = 4, DblAngle = 5, Box = 6, Pipe = 7, Rectangular = 8, Circle = 9, General = 10, SD = 13 }
 
     public interface cHelper
     {
@@ -60,6 +61,9 @@ namespace ETABSv1
         cPointElm PointElm { get; }
         cPropPointSpring PropPointSpring { get; }
         cEditPoint EditPoint { get; }
+        cGroup GroupDef { get; }
+        cSelectObj SelectObj { get; }
+        cLoadCases LoadCases { get; }
         int SetPresentUnits(eUnits Units);
         int InitializeNewModel(eUnits Units = eUnits.kip_in_F);
         int GetVersion(ref string Version, ref double MyVersionNumber);
@@ -89,12 +93,21 @@ namespace ETABSv1
         int SetMaterial(string Name, eMatType MatType, int Color = -1, string Notes = "", string GUID = "");
         int SetMPIsotropic(string Name, double E, double U, double A, double Temp = 0);
         int SetWeightAndMass(string Name, int MyOption, double Value, double Temp = 0);
+        int GetMPIsotropic(string Name, ref double E, ref double U, ref double A, double Temp = 0);
+        int GetOSteel_1(string Name, ref double Fy, ref double Fu, ref double EFy, ref double EFu, ref int SSType, ref int SSHysType, ref double StrainAtHardening,
+                        ref double StrainAtMaxStress, ref double StrainAtRupture, ref double FinalSlope, double Temp = 0);
     }
     public interface cPropFrame
     {
         int SetCircle(string Name, string MatProp, double T3, int Color = -1, string Notes = "", string GUID = "");
         int SetRectangle(string Name, string MatProp, double T3, double T2, int Color = -1, string Notes = "", string GUID = "");
         int SetModifiers(string Name, ref double[] Value);
+        int GetTypeOAPI(string Name, ref eFramePropType PropType);
+        int GetISection(string Name, ref string FileName, ref string MatProp, ref double T3, ref double T2, ref double Tf, ref double Tw, ref double T2b, ref double Tfb,
+                        ref int Color, ref string Notes, ref string GUID);
+        int GetSectProps(string Name, ref double Area, ref double As2, ref double As3, ref double Torsion, ref double I22, ref double I33, ref double S22, ref double S33,
+                         ref double Z22, ref double Z33, ref double R22, ref double R33);
+        int GetMaterial(string Name, ref string MatProp);
     }
     public interface cPropArea
     {
@@ -126,11 +139,13 @@ namespace ETABSv1
     {
         int RunAnalysis();
         int SetRunCaseFlag(string Name, bool Run, bool All = false);
+        int GetCaseStatus(ref int NumberItems, ref string[] CaseName, ref int[] Status);
     }
     public interface cAnalysisResultsSetup
     {
         int DeselectAllCasesAndCombosForOutput();
         int SetComboSelectedForOutput(string Name, bool Selected = true);
+        int SetCaseSelectedForOutput(string Name, bool Selected = true);
     }
     public interface cAnalysisResults
     {
@@ -152,6 +167,9 @@ namespace ETABSv1
         int GetNameList(ref int NumberNames, ref string[] MyName);
         int Delete(string Name, eItemType ItemType = eItemType.Objects);
         int SetSection(string Name, string PropName, eItemType ItemType = eItemType.Objects, double SVarRelStartLoc = 0, double SVarTotalLength = 0);
+        int GetLabelFromName(string Name, ref string Label, ref string Story);
+        int GetSection(string Name, ref string PropName, ref string SAuto);
+        int GetLocalAxes(string Name, ref double Ang, ref bool Advanced);
     }
     public interface cAreaObj
     {
@@ -177,9 +195,16 @@ namespace ETABSv1
         int GetNameList(ref int NumberNames, ref string[] MyName);
     }
     public interface cView { int RefreshView(int Window = 0, bool Zoom = true); }
+    public interface cGroup
+    {
+        int GetNameList(ref int NumberNames, ref string[] MyName);
+        int GetAssignments(string Name, ref int NumberItems, ref int[] ObjectType, ref string[] ObjectName);
+    }
+    public interface cSelectObj { int GetSelected(ref int NumberItems, ref int[] ObjectType, ref string[] ObjectName); }
+    public interface cLoadCases { int GetNameList(ref int NumberNames, ref string[] MyName); }
 
     /// <summary>Trạng thái mô hình giả lập.</summary>
-    internal sealed class MoHinh
+    internal sealed partial class MoHinh
     {
         public bool DaMo = Environment.GetEnvironmentVariable("MCT_GIA_LAP") != "chua-mo";
         public string File = @"D:\Dự án\Móng cẩu tháp CT1.EDB";
@@ -285,6 +310,8 @@ namespace ETABSv1
         {
             if (TinhHuong == "treo") System.Threading.Thread.Sleep(600000);
             if (TinhHuong.StartsWith("boc-rong")) return new wOAPI(null);
+            string kp = Environment.GetEnvironmentVariable("MCT_GIA_LAP_KINGPOST");
+            if (!string.IsNullOrEmpty(kp)) return new wOAPI(MoHinh.NapKingpost(kp));
             string mo = Environment.GetEnvironmentVariable("MCT_GIA_LAP_MO");
             return new wOAPI(!string.IsNullOrEmpty(mo) && System.IO.File.Exists(mo) ? MoHinh.Nap(mo) : new MoHinh());
         }
@@ -300,8 +327,8 @@ namespace ETABSv1
         public double GetOAPIVersionNumber() => _goc == null ? throw new NullReferenceException() : 2.14;
     }
 
-    public class wSapModel : cSapModel, cFile, cStory, cPropMaterial, cPropFrame, cPropArea, cPointObj, cFrameObj, cAreaObj, cLoadPatterns, cCombo, cView,
-                             cAnalyze, cAnalysisResults, cAnalysisResultsSetup, cPointElm, cPropPointSpring, cEditPoint
+    public partial class wSapModel : cSapModel, cFile, cStory, cPropMaterial, cPropFrame, cPropArea, cPointObj, cFrameObj, cAreaObj, cLoadPatterns, cCombo, cView,
+                             cAnalyze, cAnalysisResults, cAnalysisResultsSetup, cPointElm, cPropPointSpring, cEditPoint, cGroup, cSelectObj, cLoadCases
     {
         private readonly MoHinh _goc;
         internal wSapModel(MoHinh goc) { _goc = goc; }
@@ -348,6 +375,7 @@ namespace ETABSv1
         // cAnalysisResultsSetup
         public int DeselectAllCasesAndCombosForOutput() { M.ToHopXuat.Clear(); return 0; }
         public int SetComboSelectedForOutput(string Name, bool Selected = true) { if (!M.ToHop.ContainsKey(Name)) return 1; if (Selected) M.ToHopXuat.Add(Name); return 0; }
+        public int SetCaseSelectedForOutput(string Name, bool Selected = true) { if (!M.Mau.Contains(Name)) return 1; if (Selected) M.ToHopXuat.Add(Name); return 0; }
 
         // cAnalysisResults – số liệu giả lập có quy luật để kiểm tra app:
         //   thanh "C{p}_{k}", tổ hợp thứ j: P = −(1000 + 100p + 10j + k) − 0,5·sta ; V2 = 10 + j ; M2 = 100 + 2j − k ; M3 = j
@@ -358,6 +386,8 @@ namespace ETABSv1
         public int FrameForce(string Name, eItemTypeElm ItemTypeElm, ref int NumberResults, ref string[] Obj, ref double[] ObjSta, ref string[] Elm, ref double[] ElmSta,
                               ref string[] LoadCase, ref string[] StepType, ref double[] StepNum, ref double[] P, ref double[] V2, ref double[] V3, ref double[] T, ref double[] M2, ref double[] M3)
         {
+            if (M.Kp != null) return KpFrameForce(Name, ItemTypeElm, ref NumberResults, ref Obj, ref ObjSta, ref Elm, ref ElmSta, ref LoadCase, ref StepType, ref StepNum,
+                                                  ref P, ref V2, ref V3, ref T, ref M2, ref M3);
             var t = M.Thanh.FirstOrDefault(x => x[0] == Name);
             if (!M.DaPhanTich || t == null || ItemTypeElm != eItemTypeElm.ObjectElm) return 1;
             double[] a = M.Diem[t[1]], b = M.Diem[t[2]];
@@ -514,7 +544,7 @@ namespace ETABSv1
             BaseElevation = M.CaoDoDay; NumberStories = n;
             StoryElevations = M.CaoTang.ToArray();
             StoryHeights = M.CaoTang.Select((z, i) => Math.Round(z - (i == 0 ? M.CaoDoDay : M.CaoTang[i - 1]), 6)).ToArray();
-            StoryNames = Enumerable.Range(1, n).Select(i => "Story" + i).ToArray();
+            StoryNames = M.TenTang != null && M.TenTang.Count == n ? M.TenTang.ToArray() : Enumerable.Range(1, n).Select(i => "Story" + i).ToArray();
             IsMasterStory = new bool[n]; SimilarToStory = new string[n]; SpliceAbove = new bool[n]; SpliceHeight = new double[n]; color = new int[n];
             return 0;
         }

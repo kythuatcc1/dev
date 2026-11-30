@@ -2,6 +2,8 @@
 
 Cách ghi: `- <ngày> | <tình huống> | <bài học / cách đúng>`.
 
+- 2026-11-30 | Kingpost: người dùng gửi PDF TCVN 5575:2024 | đọc từng bảng bằng Read (pages) và render ảnh khi ký hiệu Hy Lạp mất; ghim cả bảng tiêu chuẩn (D.1) vào test thay vì vài điểm – phát hiện thêm lệch nhỏ (giới hạn 7,6/λ̄² áp dụng cả tại 3,8).
+- 2026-11-30 | Kingpost: thêm lệnh cầu nối cho module mới | thêm file lệnh riêng + phần giả lập riêng (partial class), không sửa logic cũ; dựng ETABS giả lập từ chính số liệu Excel để thử đầu-cuối; luôn chạy lại thu-cau-noi.js của module cũ.
 - 2026-11-30 | Kingpost: rà soát Excel theo trí nhớ SNiP cũ đã nêu nhầm "thiếu γc = 3", "c ≥ 0,3 không có" | trước khi kết luận sai tiêu chuẩn, tra bản gốc: SP 16.13330.2017 và SP 24.13330 (RTF trên polus-user-doc.readthedocs.io, curl tải được); công thức nằm ở ảnh → `soffice --convert-to html` rồi `montage` ảnh để đọc.
 - 2026-11-30 | Kingpost: viết lại công thức Excel bằng Python độc lập trước, khớp 288/288 dòng rồi mới đo ảnh hưởng từng lỗi | cách này cho số liệu cụ thể khi báo lỗi và thành test ghim cho bản JS.
 - 2026-11-30 | Skill nằm trên nhánh khác (MongCauThap) nên không thấy khi bắt đầu | người dùng nhắc "xem skill trên GitHub": `git ls-remote` + đọc `.claude/skills` của mọi nhánh trước khi hỏi kiến trúc.

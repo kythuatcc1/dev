@@ -29,6 +29,7 @@ namespace MctEtabs
         private static int Main(string[] args)
         {
             string fileVao = null, fileRa = null;
+            fileGhiDayDu = null;
             var yc = new YeuCau();
             for (int i = 0; i < args.Length; i++)
             {
@@ -41,6 +42,11 @@ namespace MctEtabs
                     case "--etabs": yc.DuongDanEtabs = tiep; i++; break;
                     case "--thu-nghiem": yc.ThuNghiem = true; break;
                     case "--pid-gia-lap": if (int.TryParse(tiep, out int pid)) yc.PidGiaLap.Add(pid); i++; break;
+                    // chạy tay lệnh kingpost-doc: --group KINGPOST | --chon ; --to-hop Comb1,Comb2 ; --ghi ra.json (ghi kết quả đầy đủ)
+                    case "--group": (yc.DuLieu ??= new JsonObject())["group"] = tiep; yc.DuLieu["nguon"] = "group"; i++; break;
+                    case "--chon": (yc.DuLieu ??= new JsonObject())["nguon"] = "chon"; break;
+                    case "--to-hop": (yc.DuLieu ??= new JsonObject())["toHop"] = new JsonArray(tiep.Split(',').Select(x => (JsonNode)JsonValue.Create(x.Trim())).ToArray()); i++; break;
+                    case "--ghi": fileGhiDayDu = tiep; i++; break;
                 }
             }
 
@@ -67,6 +73,7 @@ namespace MctEtabs
                     case "cap-nhat-mo-hinh": LenhCapNhatMoHinh.Chay(kq, yc); break;
                     case "phan-tich": LenhPhanTich.Chay(kq, yc); break;
                     case "tu-chup": LenhTuChup.Chay(kq, yc); break;
+                    case "kingpost-doc": LenhKingpost.Chay(kq, yc); break;
                     case "go-dang-ky-giao-dien": LenhDangKy.Chay(kq, yc, true); break;
                     default: kq.Dung("doc-yeu-cau", "Lenh chua ho tro: " + yc.Lenh); break;
                 }
@@ -90,8 +97,11 @@ namespace MctEtabs
             yc.DuLieu = vao["duLieu"] as JsonObject;
         }
 
+        static string fileGhiDayDu;
+
         static int Xuat(KetQua kq, string fileRa)
         {
+            if (fileGhiDayDu != null) File.WriteAllText(fileGhiDayDu, kq.ThanhJson(), new UTF8Encoding(false));
             if (fileRa != null)
             {
                 File.WriteAllText(fileRa, kq.ThanhJson(), new UTF8Encoding(false));

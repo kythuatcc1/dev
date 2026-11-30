@@ -4,6 +4,7 @@
   "private": true,
   "description": "Module kiểm tra kingpost (TCVN 5575:2024, TCVN 10304:2025) – phần mềm tính toán CC1",
   "scripts": {
-    "test": "node --test tests/*.test.js"
+    "test": "node --test tests/*.test.js",
+    "thu-cau-noi": "node tools/thu-cau-noi-kingpost.js"
   }
 }

@@ -4,7 +4,7 @@
 | # | Module | Thư mục | Trạng thái |
 |---|---|---|---|
 | 1 | Móng cẩu tháp | `mong-cau-thap/` | xong (mẫu tham chiếu) |
-| 2 | Kingpost | `kingpost/` (namespace `KP`) | đang làm: lõi tính + test khớp Excel xong; cầu nối ETABS, nen-tang, giao diện, Word chưa – xem `references/kingpost.md` |
+| 2 | Kingpost | `kingpost/` (namespace `KP`) | đang làm: lõi tính theo TCVN 5575:2024 + test khớp Excel, lệnh cầu nối `kingpost-doc` (thử giả lập) xong; nen-tang, giao diện, Word chưa – xem `references/kingpost.md` |
 | 3… | (người dùng sẽ giao) | | |
 
 ## Hiện trạng (module 1 đang là app độc lập)
@@ -20,7 +20,7 @@
 | Lưu / mở dự án | `js/du-an.js` | `.mct.json` |
 | Bộ xuất Word | `js/bao-cao/thuyet-minh.js` (phần hạ tầng: tiêu đề, bảng, công thức, chân trang) | dựng .docx bằng thư viện docx |
 | Biểu đồ SVG | `js/bieu-do*.js` | vẽ SVG → PNG chèn Word |
-| Cầu nối ETABS | `desktop/etabs/` | kết nối ETABS v22/v23 qua API, tự chụp hình |
+| Cầu nối ETABS | `desktop/etabs/` | kết nối ETABS v22/v23 qua API, tự chụp hình; lệnh theo module: móng cẩu tháp (`dung-mo-hinh`, `cap-nhat-mo-hinh`, `phan-tich`, `tu-chup`), kingpost (`kingpost-doc`, file `LenhKingpost.cs`, giả lập `GiaLapKingpost.cs`) |
 
 ## Hợp đồng module (mỗi module cung cấp)
 ```
