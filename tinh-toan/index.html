@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CC1 Tính toán</title>
+<meta name="description" content="Phần mềm tính toán biện pháp thi công CC1: Móng cẩu tháp, Kingpost">
+<style>
+  :root { --accent:#106b3c; --ink:#1f2623; --muted:#5e6a63; --line:#e2e6e3; --bg:#f5f6f5; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 "Segoe UI", system-ui, sans-serif; color:var(--ink); background:var(--bg); min-height:100vh; }
+  header { display:flex; align-items:center; gap:16px; padding:14px 24px; background:#fff; border-bottom:3px solid var(--accent); }
+  header img { height:41px; }
+  header .ten { font-size:20px; font-weight:600; color:var(--accent); }
+  header .phu { color:var(--muted); font-size:13px; }
+  main { max-width:1000px; margin:0 auto; padding:28px 20px; }
+  h1 { font-size:22px; margin:0 0 6px; } .dan { color:var(--muted); margin:0 0 22px; }
+  .luoi { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:18px; }
+  a.mod { display:flex; flex-direction:column; gap:10px; background:#fff; border:1px solid var(--line); border-top:4px solid var(--accent); border-radius:8px; padding:18px 20px; color:inherit; text-decoration:none; transition:box-shadow .15s, transform .15s; }
+  a.mod:hover, a.mod:focus-visible { box-shadow:0 4px 16px rgba(16,107,60,.18); transform:translateY(-1px); outline:none; }
+  a.mod .ten { font-size:18px; font-weight:600; color:var(--accent); }
+  a.mod .mo { color:var(--muted); font-size:14px; }
+  a.mod .nut { margin-top:auto; align-self:flex-start; background:var(--accent); color:#fff; border-radius:4px; padding:6px 14px; font-size:14px; }
+  .luu-y { margin-top:26px; color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<header>
+  <img src="../nen-tang/css/img/cc1-logo.png" alt="CC1">
+  <div><div class="ten">CC1 Tính toán</div><div class="phu">Phần mềm tính toán biện pháp thi công – Tổng công ty Xây dựng số 1</div></div>
+</header>
+<main>
+  <h1>Chọn module tính toán</h1>
+  <p class="dan">Mỗi module lưu số liệu riêng trên trình duyệt này; dùng "Lưu dự án / Mở dự án" để chuyển sang máy khác.</p>
+  <div class="luoi">
+    <a class="mod" href="../mong-cau-thap/">
+      <div class="ten">Móng cẩu tháp</div>
+      <div class="mo">Thiết kế móng cọc cẩu tháp theo TCVN 10304:2025, TCVN 5574:2018: tải trọng, sức chịu tải cọc, xuyên thủng, thép đài, bulong.</div>
+      <span class="nut">Mở module</span>
+    </a>
+    <a class="mod" href="../kingpost/">
+      <div class="ten">Kingpost</div>
+      <div class="mo">Kiểm tra kingpost hố đào theo TCVN 5575:2024 (bền, ổn định, cắt, độ mảnh), chiều dài tính toán theo TCVN 10304:2025; xuất thuyết minh Word, bảng tính Excel.</div>
+      <span class="nut">Mở module</span>
+    </a>
+  </div>
+  <p class="luu-y">Bản trên trình duyệt không kết nối trực tiếp ETABS: dùng chương trình <strong>CC1TinhToan.exe</strong> để lấy nội lực từ ETABS (hoặc nhập file kết quả của cầu nối). Xuất Excel theo file mẫu trên trình duyệt: chọn file .xlsm mẫu khi được hỏi.</p>
+</main>
+</body>
+</html>
