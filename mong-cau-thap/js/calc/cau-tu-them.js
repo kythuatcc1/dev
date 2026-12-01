@@ -76,7 +76,8 @@
     else if (KY_TU_CAM.test(ten)) loi.push('Tên cẩu không được chứa các ký tự \\ / : * ? " < > |');
     else if (ten.length > 40) loi.push('Tên cẩu dài quá 40 ký tự.');
     else {
-      if ((MCT.data.cauThap || []).concat(MCT.data.cauThapNewData || []).some(function (c) { return khoa(c.ten) === khoa(ten); })) {
+      var ghiDeHopLe = !!d.ghiDe && khoa(ten) === khoa(d.tenGoc);   // tuỳ chỉnh chính cẩu có sẵn (giữ nguyên tên) – thay bản catalogue trong mọi phần tính
+      if (!ghiDeHopLe && (MCT.data.cauThap || []).concat(MCT.data.cauThapNewData || []).some(function (c) { return khoa(c.ten) === khoa(ten); })) {
         loi.push('Tên "' + ten + '" trùng một cẩu có sẵn trong catalogue (sheet Solieu / New data) – đặt tên khác (ví dụ thêm hãng hoặc đời cẩu).');
       }
       if ((dsTuThem || []).some(function (c) { return khoa(c.ten) === khoa(ten) && khoa(c.ten) !== khoa(d.tenGoc); })) {
@@ -152,6 +153,7 @@
     cotNhan.lv.forEach(function (k) { nhanLv[k] = nhan(k); });
     cotNhan.klv.forEach(function (k) { nhanKlv[k] = nhan(k); });
     var loai = LOAI[d.loai] ? d.loai : 'bang';
+    var laGhiDe = !!d.ghiDe && khoa(ten) === khoa(d.tenGoc) && !!d.tenGoc;
 
     if (loi.length) return { hopLe: false, loi: loi };
     return {
@@ -174,6 +176,7 @@
         duongKinhNhomBulong: D1, tongChieuDayBanThep: tBan,
         heSoAnToan: n,
         tuThem: true,
+        ghiDe: laGhiDe ? true : undefined,
         hang: hang
       }
     };
@@ -195,6 +198,7 @@
     return {
       cachNhap: laPhanLuc ? 'phan-luc' : 'noi-luc',
       tenGoc: saoChep ? '' : cau.ten,
+      ghiDe: !saoChep,   // sửa trực tiếp: cẩu có sẵn trong catalogue → bản tuỳ chỉnh cùng tên thay thế bản catalogue
       ten: saoChep ? '' : cau.ten,
       loai: /luffing/i.test(en) ? 'gat-gu' : /flat/i.test(en) ? 'dinh-bang' : 'bang',
       chieuDaiTayCan: so(cau.chieuDaiTayCan),
@@ -278,7 +282,7 @@
     ds.forEach(function (c, i) {
       if (!c || !Array.isArray(c.hang)) { loi.push('Cẩu thứ ' + (i + 1) + ': thiếu bảng tải.'); return; }
       var d = cauSangNhap(c);
-      d.tenGoc = '';
+      d.tenGoc = c.ghiDe ? c.ten : ''; d.ghiDe = !!c.ghiDe;   // file có cẩu tuỳ chỉnh của cẩu catalogue thì giữ nguyên là bản tuỳ chỉnh
       var kq = taoCauTuNhap(d, ra);
       if (kq.hopLe) ra.push(kq.cau);
       else loi.push('Cẩu "' + (c.ten || i + 1) + '": ' + kq.loi.join(' '));
@@ -286,6 +290,8 @@
     return { ds: ra, loi: loi };
   }
 
+  // Cẩu của catalogue có sẵn (sheet Solieu / New data), không kể bản tuỳ chỉnh
+  MCT.calc.cauCoSan = function (ten) { return (MCT.data.cauThap || []).concat(MCT.data.cauThapNewData || []).filter(function (c) { return khoa(c.ten) === khoa(ten); })[0] || null; };
   MCT.calc.khoaTenCau = khoa;
   MCT.calc.docSoNhap = docSo;
   MCT.calc.cotBangTai = cotBangTai;

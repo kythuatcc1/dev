@@ -21,7 +21,7 @@
     { nhom: 'Chung' },
     { id: 'du-an', ma: '', ten: 'Thông tin dự án' },
     { id: 'cau-moi', ma: '', ten: 'Thêm cẩu tháp' },
-    { nhom: 'Sheet Cau thap' },
+    { nhom: 'Tính theo Excel' },
     { id: 'cau', ma: 'A.1', ten: 'Cẩu tháp & tải trọng' },
     { id: 'dai', ma: 'A.3', ten: 'Vật liệu & kích thước đài' },
     { id: 'coc', ma: 'B', ten: 'Tải trọng lên cọc' },
@@ -290,7 +290,7 @@
   function dsCauTuThem() { return MCT.data.cauTuThem || []; }
 
   function nhomCau(c) {
-    return c.tuThem ? 'Cẩu tự thêm' : c.nguon === 'New data' ? 'Sheet New data (một chiều cao tự đứng)' : 'Catalogue sheet Solieu';
+    return c.ghiDe ? 'Catalogue – đã tuỳ chỉnh' : c.tuThem ? 'Cẩu tự thêm' : c.nguon === 'New data' ? 'Sheet New data (một chiều cao tự đứng)' : 'Catalogue sheet Solieu';
   }
 
   // Ghi chú nguồn số liệu của cẩu (sheet New data: một chiều cao, số liệu lấy mặc định, tải tối đa / bulong theo catalogue)
@@ -365,25 +365,29 @@
     nhap: function () {
       var d = state.cauNhap, ds = dsCauTuThem(), cot = MCT.calc.cotBangTai(d);
       // Danh sách cẩu đã thêm
-      var dsHtml = ds.length ? '<div class="table-wrap"><table class="tbl compact"><thead><tr><th>Tên cẩu</th><th>Loại</th>' +
+      var tatCa = MCT.calc.danhSachCau();
+      var dsHtml = '<div class="table-wrap"><table class="tbl compact"><thead><tr><th>Tên cẩu</th><th>Nguồn</th><th>Loại</th>' +
         '<th>Tay cần (m)</th><th>Chiều cao (m)</th><th>n</th><th></th></tr></thead><tbody>' +
-        ds.map(function (c) {
+        tatCa.map(function (c) {
           var dangDung = khoaCau(c.ten) === khoaCau(state.cau.ten);
+          var tuyChinh = !!c.ghiDe;
           return '<tr><td>' + esc(c.ten) + (dangDung ? ' <span class="badge badge-ok">móng đang dùng</span>' : '') + '</td>' +
+            '<td>' + esc(nhomCau(c)) + '</td>' +
             '<td>' + esc(String(c.loaiVI || '').replace(/[()]/g, '')) + '</td><td class="r">' + so(c.chieuDaiTayCan, 0) + '</td>' +
             '<td class="r">' + so(c.hang[0].h, 1) + ' – ' + so(c.hang[c.hang.length - 1].h, 1) + ' (' + c.hang.length + ' dòng)</td>' +
-            '<td class="r">' + so(c.heSoAnToan, 2) + '</td><td class="nut-dong">' +
+            '<td class="r">' + so(MCT.calc.heSoAnToan(c.ten, c), 2) + '</td><td class="nut-dong">' +
             (dangDung ? '' : '<button type="button" class="btn btn-ghost btn-nho" data-action="dung-cau" data-ten="' + esc(c.ten) + '">Dùng cho móng này</button>') +
-            '<button type="button" class="btn btn-ghost btn-nho" data-action="sua-cau" data-ten="' + esc(c.ten) + '">Sửa</button>' +
-            '<button type="button" class="btn-x" data-action="xoa-cau" data-ten="' + esc(c.ten) + '" aria-label="Xoá cẩu ' + esc(c.ten) + '">✕</button></td></tr>';
-        }).join('') + '</tbody></table></div>'
-        : '<p class="hint">Chưa có cẩu tự thêm trên máy này.</p>';
-      var html = '<section class="card"><h2>Cẩu đã thêm</h2>' + dsHtml +
+            '<button type="button" class="btn btn-ghost btn-nho" data-action="sua-cau" data-ten="' + esc(c.ten) + '" title="' +
+              (c.tuThem ? 'Sửa số liệu cẩu' : 'Tuỳ chỉnh số liệu cẩu trong thư viện (bản tuỳ chỉnh thay bản catalogue trên máy này)') + '">' + (c.tuThem ? 'Sửa' : 'Tuỳ chỉnh') + '</button>' +
+            (c.tuThem ? '<button type="button" class="' + (tuyChinh ? 'btn btn-ghost btn-nho' : 'btn-x') + '" data-action="xoa-cau" data-ten="' + esc(c.ten) + '" aria-label="' +
+              (tuyChinh ? 'Khôi phục mặc định ' : 'Xoá cẩu ') + esc(c.ten) + '">' + (tuyChinh ? 'Khôi phục mặc định' : '✕') + '</button>' : '') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+      var html = '<section class="card"><h2>Thư viện cẩu tháp</h2>' + dsHtml +
         '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="xuat-file-cau"' + (ds.length ? '' : ' disabled') + '>Xuất file cẩu (.json)</button>' +
         '<button type="button" class="btn btn-ghost" data-action="chon-file-cau">Nhập file cẩu…</button>' +
         '<input type="file" id="nhap-file-cau" accept=".json,application/json" hidden></p>' +
         '<p class="hint">Xuất file để chép cẩu sang máy khác hoặc gửi đồng nghiệp; bên nhận bấm "Nhập file cẩu…". ' +
-        'Móng dùng cẩu tự thêm cũng tự lưu kèm số liệu cẩu đó.</p></section>';
+        'Móng dùng cẩu tự thêm hoặc cẩu đã tuỳ chỉnh cũng tự lưu kèm số liệu cẩu đó. Bấm "Tuỳ chỉnh" ở một cẩu của catalogue để sửa số liệu cẩu đó (kích thước thân, bulong, hệ số n, bảng tải…); "Khôi phục mặc định" trả về số liệu catalogue.</p></section>';
 
       // Thông tin chung
       var nhomMau = null;
@@ -3153,22 +3157,23 @@
         break;
       }
       case 'sua-cau':
-        if (!cau || !cau.tuThem) return;
+        if (!cau) return;
         if (nhapCauCoNoiDung() && khoaCau(state.cauNhap.tenGoc) !== khoaCau(cau.ten) &&
           !window.confirm('Thay số liệu đang nhập bằng số liệu cẩu ' + cau.ten + ' để sửa?')) return;
         state.cauNhap = MCT.calc.cauSangNhap(cau);
+        if (!cau.tuThem) thongBao = 'Đang tuỳ chỉnh cẩu ' + cau.ten + ' của catalogue – sửa rồi bấm Lưu; bản tuỳ chỉnh thay bản catalogue trên máy này.';
         if (trangHienTai !== 'cau-moi') { luu(); chuyenTrang('cau-moi'); return; }
         break;
       case 'xoa-cau':
         if (!cau || !cau.tuThem) return;
-        if (khoaCau(cau.ten) === khoaCau(state.cau.ten)) {
+        if (!cau.ghiDe && khoaCau(cau.ten) === khoaCau(state.cau.ten)) {
           window.alert('Móng ' + state.duAn.tenMong + ' đang dùng cẩu ' + cau.ten + '. Chọn cẩu khác ở trang A.1 trước khi xoá.');
           return;
         }
-        if (!window.confirm('Xoá cẩu ' + cau.ten + ' khỏi danh sách cẩu tự thêm trên máy này?')) return;
+        if (!window.confirm((cau.ghiDe ? 'Khôi phục số liệu catalogue của cẩu ' : 'Xoá cẩu ') + cau.ten + (cau.ghiDe ? '? Bản tuỳ chỉnh sẽ bị bỏ.' : ' khỏi danh sách cẩu tự thêm trên máy này?'))) return;
         luuThuVienCau(ds.filter(function (c) { return khoaCau(c.ten) !== khoaCau(cau.ten); }));
         if (khoaCau(state.cauNhap.tenGoc) === khoaCau(cau.ten)) state.cauNhap.tenGoc = '';
-        thongBao = 'Đã xoá cẩu ' + cau.ten;
+        thongBao = (cau.ghiDe ? 'Đã khôi phục số liệu catalogue của cẩu ' : 'Đã xoá cẩu ') + cau.ten;
         break;
       case 'dung-cau':
         if (!cau) return;

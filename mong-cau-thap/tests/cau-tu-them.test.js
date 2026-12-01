@@ -260,3 +260,32 @@ test('Thuyết minh với cẩu nhập bằng phản lực: có đoạn quy đ�
   ['Catalogue cho phản lực chân đế F1 (nhổ) và F2 (nén)', 'N = 2·(F2 − F1)', 'Quy đổi phản lực chân đế sang nội lực – chiều cao 34.05 m', '2500.33', '3043.39', '73.50*', '105.00']
     .forEach((t) => assert.ok(chu.includes(t), 'thiếu: ' + t));
 });
+
+test('Tuỳ chỉnh cẩu trong thư viện: bản tuỳ chỉnh thay bản catalogue cùng tên, khôi phục trả lại bản gốc', () => {
+  const goc = C.timCau('MC175B');
+  const nGoc = C.heSoAnToan(goc.ten, goc), tong = C.danhSachCau().length;
+  const d = C.cauSangNhap(goc);                       // sửa trực tiếp: giữ tên, ghiDe = true
+  assert.equal(d.ten, 'MC175B'); assert.equal(d.ghiDe, true);
+  d.heSoAnToan = 1.5; d.beRongThan = 1.8;
+  const kq = C.taoCauTuNhap(d, []);
+  assert.equal(kq.hopLe, true, kq.loi.join('; '));
+  assert.equal(kq.cau.ghiDe, true);
+  C.datCauTuThem([kq.cau]);
+  try {
+    const moi = C.timCau('MC175B');
+    assert.equal(moi.heSoAnToan, 1.5); assert.equal(moi.beRongThan, 1.8);
+    assert.equal(C.danhSachCau().length, tong, 'không nhân đôi cẩu trong danh sách');
+    assert.equal(C.cauCoSan('MC175B').beRongThan, goc.beRongThan, 'bản catalogue vẫn nguyên');
+    // đổi tên khi đang tuỳ chỉnh = cẩu mới, không còn ghi đè
+    const d2 = C.cauSangNhap(moi); d2.ten = 'MC175B-sua';
+    const k2 = C.taoCauTuNhap(d2, [kq.cau]);
+    assert.equal(k2.hopLe, true); assert.notEqual(k2.cau.ghiDe, true);
+    // trùng tên catalogue khi KHÔNG phải sửa trực tiếp vẫn bị từ chối
+    const d3 = C.cauSangNhap(goc, true); d3.ten = 'MC175B';
+    assert.equal(C.taoCauTuNhap(d3, []).hopLe, false);
+    // file chia sẻ giữ nguyên là bản tuỳ chỉnh
+    const doc = C.docFileCau(JSON.stringify(C.taoFileCau([kq.cau])));
+    assert.equal(doc.loi.length, 0); assert.equal(doc.ds[0].ghiDe, true);
+  } finally { C.datCauTuThem([]); }
+  assert.equal(C.timCau('MC175B').beRongThan, goc.beRongThan, 'khôi phục mặc định');
+});

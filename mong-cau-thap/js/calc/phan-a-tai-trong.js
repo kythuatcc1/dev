@@ -9,7 +9,11 @@
 
   // Danh sách cẩu: catalogue sheet Solieu, sheet New data (mỗi cẩu một chiều cao), cẩu tự thêm (js/calc/cau-tu-them.js)
   function danhSachCau() {
-    return MCT.data.cauThap.concat(MCT.data.cauThapNewData || [], MCT.data.cauTuThem || []);
+    // Bản tuỳ chỉnh (ghiDe) của cẩu catalogue thay thế bản gốc cùng tên
+    var tu = MCT.data.cauTuThem || [], ghi = {};
+    tu.forEach(function (c) { if (c.ghiDe) ghi[String(c.ten).replace(/\s+/g, '').toLowerCase()] = true; });
+    var goc = MCT.data.cauThap.concat(MCT.data.cauThapNewData || []).filter(function (c) { return !ghi[String(c.ten).replace(/\s+/g, '').toLowerCase()]; });
+    return goc.concat(tu);
   }
 
   // Tìm theo tên, không phân biệt hoa thường, dấu cách
