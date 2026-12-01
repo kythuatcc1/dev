@@ -68,6 +68,14 @@ may.listen(0, '127.0.0.1', async () => {
     const ra = path.join(os.tmpdir(), dl.suggestedFilename());
     await dl.saveAs(ra);
     assert.ok(fs.statSync(ra).size > 10000, 'file thuyết minh');
+    // thêm một cốt sàn (giai đoạn) rồi xoá lại: số giai đoạn đổi theo, không có lỗi
+    await pg.click('[data-trang="giai-doan"]');
+    const g0 = await pg.evaluate(() => KP.app.kq.r.hinhHoc.giaiDoan.length);
+    await pg.click('[data-action="them-dong"][data-ds="hinhHoc.tang"]');
+    const g1 = await pg.evaluate(() => KP.app.kq.r.hinhHoc.giaiDoan.length);
+    assert.strictEqual(g1, g0 + 1, 'thêm cốt sàn phải thêm một giai đoạn');
+    await pg.click('[data-action="xoa-dong"][data-ds="hinhHoc.tang"][data-i="' + (g0 - 1) + '"]');
+    assert.strictEqual(await pg.evaluate(() => KP.app.kq.r.hinhHoc.giaiDoan.length), g0, 'xoá cốt sàn phải bớt một giai đoạn');
     await pg.click('[data-trang="ket-qua"]');
     const [dx] = await Promise.all([pg.waitForEvent('download', { timeout: 120000 }), pg.click('[data-action="xuat-excel"]')]);
     const rx = path.join(os.tmpdir(), dx.suggestedFilename());

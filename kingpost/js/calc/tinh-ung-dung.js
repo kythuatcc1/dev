@@ -90,7 +90,10 @@
         lop: lop, E: state.vatLieu.E * 1000, muBo: hh.muBo, lienKet: hh.lienKet, giaiDoanCuoi: hh.giaiDoanCuoi, gammaC: hh.gammaC },
       lechTam: state.tinhToan.lechTam, cheDo: state.tinhToan.cheDo
     });
-    return { coSo: true, nhap: nhap, dc: dc, lop: lop, r: r, loi: r.hopLe ? [] : r.loi };
+    var coNL = {}; nhap.noiLuc.forEach(function (x) { coNL[x.story] = true; });
+    var canhBao = [];
+    (r.hinhHoc ? r.hinhHoc.giaiDoan : []).forEach(function (g) { if (!coNL[g.story]) canhBao.push('Giai đoạn ' + g.giaiDoan + ' (Story ' + g.story + '): chưa có nội lực của Story này – chọn Story khác cho cốt sàn hoặc lấy lại số liệu từ ETABS.'); });
+    return { coSo: true, nhap: nhap, dc: dc, lop: lop, r: r, loi: r.hopLe ? [] : r.loi, canhBao: canhBao };
   }
 
   KP.macDinhUngDung = macDinhUngDung;

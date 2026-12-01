@@ -25,10 +25,17 @@
   function r(app) { return kqTinh(app).r; }
   function loiHtml(app) {
     var k = kqTinh(app);
-    return k.loi && k.loi.length ? U.canhBao('fail', k.loi.map(esc).join('<br>')) : '';
+    return (k.loi && k.loi.length ? U.canhBao('fail', k.loi.map(esc).join('<br>')) : '') + (k.canhBao && k.canhBao.length ? U.canhBao('warn', k.canhBao.map(esc).join('<br>')) : '');
   }
   function soO(v, d, nguong) {   // ô tỷ số: tô đỏ khi ≥ 1
     return '<span' + (typeof v === 'number' && v >= (nguong || 1) ? ' style="color:var(--fail-ink);font-weight:600"' : '') + '>' + so(v, d === undefined ? 3 : d) + '</span>';
+  }
+  // danh sách Story ETABS (theo mô hình đã lấy) để chọn cho từng cốt sàn
+  function dsStory(app, hienTai) {
+    var kq = app.state.etabs.ketQua || app.state.etabs.danhSach, ds = ((kq && kq.tang) || []).map(function (t) { return t.ten; });
+    if (kq && kq.cotDay !== undefined && ds.indexOf('Base') < 0) ds.push('Base');
+    if (hienTai && ds.indexOf(hienTai) < 0) ds.push(hienTai);
+    return ds.map(function (x) { return { v: x, t: x }; });
   }
   function moTaTH(th) { return { M2: 'lệch tâm theo M2', M3: 'lệch tâm theo M3', 'ca-hai': 'lệch tâm cả hai phương', khong: 'không lệch tâm' }[th] || th; }
 
@@ -216,7 +223,7 @@
       var hang = hh.tang.map(function (t, i) {
         var p = 'hinhHoc.tang.' + i + '.';
         var cuoi = i === n - 1;
-        return [i + 1 + '', esc(t.ten) + (cuoi ? ' <span class="muted">(đáy sàn cuối)</span>' : ''), esc(t.story), app.oSoBang(p + 'cote', 'Cao độ', 80),
+        return [i + 1 + '', app.oChuBang(p + 'ten', 'Tên cốt', 60) + (cuoi ? ' <span class="muted">(đáy sàn cuối)</span>' : ''), app.oChonBang(p + 'story', dsStory(app, t.story), 'Story ETABS'), app.oSoBang(p + 'cote', 'Cao độ', 80),
           cuoi ? '<span class="muted">–</span>' : app.oSoBang(p + 'hDam', 'h dầm', 60), i === 0 || cuoi ? '<span class="muted">–</span>' : app.oSoBang(p + 'daoThem', 'Đào sâu', 60),
           '<button type="button" class="btn-x" data-action="xoa-dong" data-ds="hinhHoc.tang" data-i="' + i + '"' + (n <= 2 ? ' disabled' : '') + ' aria-label="Xoá cốt ' + (i + 1) + '">✕</button>'];
       });
@@ -227,7 +234,9 @@
       return U.the('Cốt sàn (cao → thấp)', (n ? U.bang(['STT', 'Cốt', 'Story ETABS', 'Cao độ', 'h dầm', 'Đào sâu thêm'], hang, { donVi: ['', '', '', 'm', 'm', 'm', ''], lop: 'tbl-nhap', canhTrai: [1, 2] })
           : U.canhBao('warn', 'Chưa có cốt sàn – lấy số liệu ETABS trước (cốt lấy theo Story).')) +
         '<div class="params" style="margin-top:12px">' + app.oNhapSo('hinhHoc.hDam', 'h dầm mặc định khi lấy từ ETABS', '', 'm') + app.oNhapSo('hinhHoc.daoThem', 'Đào sâu mặc định', '', 'm') + '</div>' +
-        '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="tang-ap-dung">Áp h dầm / đào sâu mặc định cho mọi cốt</button></p>') +
+        '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="them-dong" data-ds="hinhHoc.tang">+ Thêm cốt sàn (thêm giai đoạn)</button>' +
+        '<button type="button" class="btn btn-ghost" data-action="tang-ap-dung">Áp h dầm / đào sâu mặc định cho mọi cốt</button></p>' +
+        '<p class="hint">Số giai đoạn = số cốt sàn − 1. Thêm / xoá cốt thì thuyết minh và file Excel xuất ra có đúng số giai đoạn đó. Mỗi cốt (trừ cốt cuối) cần một Story ETABS có nội lực; cốt cuối là đáy sàn cuối (Story Base).</p>') +
         U.the('Giai đoạn cuối – chiều dày đài (mỗi dòng một trường hợp)', U.bang(['STT', 'Chiều dày đài'], dai, { donVi: ['', 'm', ''], lop: 'tbl-nhap' }) +
           '<p><button type="button" class="btn btn-ghost" data-action="them-dong" data-ds="hinhHoc.dayDai">+ Thêm chiều dày đài</button></p>' +
           '<div class="params">' + app.oNhapSo('hinhHoc.betongLot', 'Bê tông lót', '', 'm') +
@@ -239,8 +248,9 @@
       var k = kqTinh(app);
       if (!k.r) return loiHtml(app);
       var td = Object.keys(k.r.hinhHocTheoTD || {});
+      var cb = loiHtml(app);
       var dsHH = td.length ? td.map(function (t) { return [t, k.r.hinhHocTheoTD[t]]; }) : [['', k.r.hinhHoc]];
-      return dsHH.map(function (x) {
+      return cb + dsHH.map(function (x) {
         var hh = x[1];
         var dao = U.bang(['Trường hợp', 'Đáy đào', 'k', 'α<sub>ε,x</sub>', 'α<sub>ε,y</sub>', 'l<sub>ε,x</sub>', 'l<sub>ε,y</sub>'], hh.truongHopDao.map(function (d) {
           return [esc(d.ten), so(d.caoDoDao, 2), so(d.k, 0), so(d.aX, 3), so(d.aY, 3), so(d.leX, 2), so(d.leY, 2)];
@@ -500,7 +510,17 @@
   var app = CC1.taoUngDung({
     module: 'kingpost', ten: 'Kingpost', phienBan: KP.macDinh.phienBan, khoaLuu: 'kingpost.du-lieu.v1', duoiFile: '.kp.json',
     macDinh: KP.macDinhUngDung, muc: MUC, trang: TRANG, trangDau: 'etabs', hanhDong: HANH_DONG,
-    dongMoi: { 'hinhHoc.dayDai': function (a) { var d = a.state.hinhHoc.dayDai; return d.length ? d[d.length - 1] + 1 : 1; },
+    dongMoi: { 'hinhHoc.tang': function (a) {
+        // thêm một cốt sàn ngay trước cốt cuối (đáy sàn cuối): Story kế tiếp chưa dùng trong ETABS (nếu có), cao độ thấp hơn cốt trên 3,5 m
+        var t = a.state.hinhHoc.tang, cuoi = t[t.length - 1], tren = t.length > 1 ? t[t.length - 2] : cuoi;
+        var dung = t.map(function (x) { return x.story; }), ds = dsStory(a, '').map(function (x) { return x.v; });
+        var story = ds.filter(function (x) { return dung.indexOf(x) < 0 && x !== 'Base'; })[0] || '';
+        var moi = { ten: story || 'B' + t.length, story: story, cote: Math.round(((Number(tren.cote) || 0) - 3.5) * 100) / 100, hDam: a.state.hinhHoc.hDam, daoThem: a.state.hinhHoc.daoThem, ghiChu: '' };
+        t.splice(t.length - 1, 0, moi);
+        if (Number(cuoi.cote) > moi.cote - 3.5) cuoi.cote = Math.round((moi.cote - 3.5) * 100) / 100;
+        return null;
+      },
+      'hinhHoc.dayDai': function (a) { var d = a.state.hinhHoc.dayDai; return d.length ? d[d.length - 1] + 1 : 1; },
       'diaChat.lop': function (a) { var l = a.state.diaChat.lop; var c = JSON.parse(JSON.stringify(l[l.length - 1])); c.ten = ''; c.caoDoDinh = (Number(c.caoDoDinh) || 0) - 2; return c; } },
     tinh: function (s) { return KP.calc.tinhUngDung(s); },
     phuDe: function (s) { return [s.duAn.ten, s.duAn.hangMuc].filter(Boolean).join(' · '); },

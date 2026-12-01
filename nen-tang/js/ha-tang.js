@@ -263,7 +263,8 @@
       'them-dong': function (el) {
         var ds = el.getAttribute('data-ds'), mang = app.layGiaTri(ds);
         var moi = cfg.dongMoi && cfg.dongMoi[ds] ? cfg.dongMoi[ds](app) : (mang.length ? sao(mang[mang.length - 1]) : {});
-        mang.push(moi); app.capNhat(true);
+        if (moi !== null) mang.push(moi);   // dongMoi trả null = đã tự chèn dòng
+        app.capNhat(true);
       },
       'dang-xuat': function () {
         if (globalThis.mctDesktop && globalThis.mctDesktop.dangXuat && window.confirm('Đăng xuất khỏi tài khoản trên máy này?')) globalThis.mctDesktop.dangXuat();
