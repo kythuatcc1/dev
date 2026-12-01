@@ -27,7 +27,8 @@
       tinhToan: { cheDo: md.cheDo, lechTam: md.lechTam, macTuEtabs: true },
       tietDien: { sd: {} },
       hinhHoc: { tang: [], dayDai: sao(md.hinhHoc.dayDai), betongLot: md.hinhHoc.betongLot, muBo: md.hinhHoc.muBo, lienKet: md.hinhHoc.lienKet,
-        giaiDoanCuoi: md.hinhHoc.giaiDoanCuoi, gammaC: md.hinhHoc.gammaC, hDam: md.hinhHoc.hDam, daoThem: md.hinhHoc.daoThem },
+        giaiDoanCuoi: md.hinhHoc.giaiDoanCuoi, gammaC: md.hinhHoc.gammaC, hDam: md.hinhHoc.hDam, daoThem: md.hinhHoc.daoThem,
+        daiMacDinh: '', daiCay: [] },
       diaChat: dc
     };
   }
@@ -45,6 +46,10 @@
       state.hinhHoc.tang = tangMoi;
       ghiChu.push('Đã lấy ' + tangMoi.length + ' cốt từ Story ETABS (h dầm ' + state.hinhHoc.hDam + ' m, đào sâu ' + state.hinhHoc.daoThem + ' m) – kiểm tra ở trang Cốt sàn & giai đoạn.');
     }
+    // danh sách cây kingpost để chọn đài giai đoạn cuối: giữ lựa chọn cũ theo nhãn, thêm cây mới (mặc định), bỏ cây không còn
+    var cu = {}; (state.hinhHoc.daiCay || []).forEach(function (x) { cu[x.label] = x.dai; });
+    var nhan = []; n.cot.forEach(function (c) { if (nhan.indexOf(c.label) < 0) nhan.push(c.label); });
+    state.hinhHoc.daiCay = nhan.map(function (l) { return { label: l, dai: cu[l] === undefined ? '' : cu[l] }; });
     Object.keys(n.tietDien).forEach(function (ten) {
       var s = n.tietDien[ten];
       if (s.chuaDu && !state.tietDien.sd[ten]) {
@@ -88,7 +93,9 @@
       vatLieu: state.vatLieu, tietDien: nhap.tietDien, ganTietDien: nhap.ganTietDien, noiLuc: nhap.noiLuc,
       hinhHoc: { tang: hh.tang, dayDai: (hh.dayDai || []).filter(function (v) { return typeof v === 'number' && v >= 0; }), betongLot: hh.betongLot,
         lop: lop, E: state.vatLieu.E * 1000, muBo: hh.muBo, lienKet: hh.lienKet, giaiDoanCuoi: hh.giaiDoanCuoi, gammaC: hh.gammaC },
-      lechTam: state.tinhToan.lechTam, cheDo: state.tinhToan.cheDo
+      lechTam: state.tinhToan.lechTam, cheDo: state.tinhToan.cheDo,
+      daiChon: { macDinh: hh.daiMacDinh === '' || hh.daiMacDinh == null ? null : Number(hh.daiMacDinh),
+        theoCay: (function () { var m = {}; (hh.daiCay || []).forEach(function (x) { if (x.dai !== '' && x.dai != null) m[x.label] = Number(x.dai); }); return m; })() }
     });
     var coNL = {}; nhap.noiLuc.forEach(function (x) { coNL[x.story] = true; });
     var canhBao = [];

@@ -66,6 +66,26 @@
     ketQua: function () { return ''; }
   };
 
+  // Chọn chiều dày đài cho từng kingpost ở giai đoạn cuối (mặc định: đài nhỏ nhất)
+  function theDaiCay(app) {
+    var hh = app.state.hinhHoc, dai = (hh.dayDai || []).filter(function (v) { return typeof v === 'number' && v >= 0; });
+    var kq = app.state.etabs.ketQua;
+    if ((!hh.daiCay || !hh.daiCay.length) && kq && kq.cot) { var seen = {}; hh.daiCay = []; kq.cot.forEach(function (c) { if (!seen[c.label]) { seen[c.label] = 1; hh.daiCay.push({ label: c.label, dai: '' }); } }); }
+    var min = dai.length ? Math.min.apply(null, dai) : null;
+    var opt = function (macDinh) { return [{ v: '', t: macDinh }].concat(dai.map(function (v) { return { v: String(v), t: 'Đài ' + so(v, 2).replace(',', ',') + ' m' }; })); };
+    var nTuyChinh = (hh.daiCay || []).filter(function (x) { return x.dai !== '' && x.dai != null; }).length;
+    var cay = (hh.daiCay || []).map(function (x, i) {
+      var ct = (app.state.etabs.ketQua && app.state.etabs.ketQua.cot || []).filter(function (c) { return c.label === x.label; })[0];
+      return [esc(x.label), ct ? esc(ct.tietDien) : '', app.oChonBang('hinhHoc.daiCay.' + i + '.dai', opt('Mặc định'), 'Đài kingpost ' + x.label, true)];
+    });
+    return '<p>Mỗi kingpost ở giai đoạn cuối ứng với một chiều dày đài. Mặc định lấy đài nhỏ nhất' + (min !== null ? ' (' + so(min, 2) + ' m)' : '') + '; có thể đổi cho tất cả hoặc riêng từng cây.</p>' +
+      '<div class="params">' + app.oChon('hinhHoc.daiMacDinh', opt('Đài nhỏ nhất (mặc định)'), 'Đài áp dụng mặc định', '', '', false, true) + '</div>' +
+      (cay.length ? '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="dai-dat-lai">Đặt lại mọi cây về mặc định</button> <span class="muted">' + nTuyChinh + ' cây chọn riêng</span></p>' +
+        '<details class="more"' + (nTuyChinh ? ' open' : '') + '><summary>Chọn riêng từng cây (' + cay.length + ' cây)</summary>' +
+        U.bang(['Cây', 'Tiết diện', 'Đài giai đoạn cuối'], cay, { lop: 'tbl-nhap', canhTrai: [0, 1] }) + '</details>'
+        : '<p class="hint">Lấy nội lực từ ETABS để có danh sách kingpost.</p>');
+  }
+
   var MUC_HINH = [{ v: 'mo-hinh', t: '3.1 Mô hình tính toán' }, { v: 'noi-luc', t: '3.2 Nội lực kingpost' }];
   TRANG['noi-dung'] = {
     tieuDe: 'Nội dung thuyết minh',
@@ -237,6 +257,7 @@
         '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="them-dong" data-ds="hinhHoc.tang">+ Thêm cốt sàn (thêm giai đoạn)</button>' +
         '<button type="button" class="btn btn-ghost" data-action="tang-ap-dung">Áp h dầm / đào sâu mặc định cho mọi cốt</button></p>' +
         '<p class="hint">Số giai đoạn = số cốt sàn − 1. Thêm / xoá cốt thì thuyết minh và file Excel xuất ra có đúng số giai đoạn đó. Mỗi cốt (trừ cốt cuối) cần một Story ETABS có nội lực; cốt cuối là đáy sàn cuối (Story Base).</p>') +
+        U.the('Giai đoạn cuối – đài ứng với từng kingpost', theDaiCay(app)) +
         U.the('Giai đoạn cuối – chiều dày đài (mỗi dòng một trường hợp)', U.bang(['STT', 'Chiều dày đài'], dai, { donVi: ['', 'm', ''], lop: 'tbl-nhap' }) +
           '<p><button type="button" class="btn btn-ghost" data-action="them-dong" data-ds="hinhHoc.dayDai">+ Thêm chiều dày đài</button></p>' +
           '<div class="params">' + app.oNhapSo('hinhHoc.betongLot', 'Bê tông lót', '', 'm') +
@@ -315,7 +336,7 @@
       var ds = R.tongHop.filter(function (t) { return (!loc || String(t.giaiDoan) === loc) && t.ktMax >= muc; })
         .sort(function (a, b) { return a.giaiDoan - b.giaiDoan || b.ktMax - a.ktMax; });
       var hang = ds.map(function (t) {
-        return ['GĐ' + t.giaiDoan, esc(t.label), esc(t.tietDien), so(t.Lx, 2), so(t.Ly, 2), so(t.P, 0), so(t.M2, 1), so(t.M3, 1), soO(t.ktBen), soO(t.ktOd), soO(t.ktCat), soO(t.ktDoManh),
+        return ['GĐ' + t.giaiDoan + (t.dai != null ? ' · đài ' + so(t.dai, 2) : ''), esc(t.label), esc(t.tietDien), so(t.Lx, 2), so(t.Ly, 2), so(t.P, 0), so(t.M2, 1), so(t.M3, 1), soO(t.ktBen), soO(t.ktOd), soO(t.ktCat), soO(t.ktDoManh),
           '<span title="' + esc(moTaTH(t.dongXau.thXauNhat)) + '">' + esc(t.dongXau.thXauNhat) + '</span> · ' + esc(t.dongXau.combo), U.nhanKl(t.dat)];
       });
       return loiHtml(app) + U.the('Tổng hợp', the + '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="xuat-excel-mau">Xuất Excel theo file mẫu (.xlsm)</button> <button type="button" class="btn btn-ghost" data-action="xuat-excel">Xuất Excel có công thức (.xlsx)</button></p>' +
@@ -498,6 +519,7 @@
         veLaiEtabs(app);
       });
     },
+    'dai-dat-lai': function (el, app) { (app.state.hinhHoc.daiCay || []).forEach(function (x) { x.dai = ''; }); app.capNhat(true); },
     'tang-ap-dung': function (el, app) {
       var hh = app.state.hinhHoc, n = hh.tang.length;
       hh.tang.forEach(function (t, i) { if (i < n - 1) t.hDam = hh.hDam; if (i > 0 && i < n - 1) t.daoThem = hh.daoThem; });

@@ -315,12 +315,21 @@
     return ra;
   }
 
+  function daiCauChu(s, w) {   // câu nêu đài áp dụng ở giai đoạn cuối
+    var hh = s.hinhHoc, dai = (hh.dayDai || []).filter(function (v) { return typeof v === 'number' && v >= 0; });
+    if (dai.length < 2) return [];
+    var md = hh.daiMacDinh === '' || hh.daiMacDinh == null ? Math.min.apply(null, dai) : Number(hh.daiMacDinh);
+    var rieng = (hh.daiCay || []).filter(function (x) { return x.dai !== '' && x.dai != null && Math.abs(Number(x.dai) - md) > 1e-9; });
+    return [w.doan('Giai đoạn cuối: mỗi kingpost ứng với một chiều dày đài; mặc định đài ' + w.f(md, 2) + ' m' + (rieng.length ? ', riêng ' + rieng.map(function (x) { return x.label + ' đài ' + w.f(Number(x.dai), 2) + ' m'; }).join('; ') : '') + '.')];
+  }
+
   function phan3b(s, k, dem) {
     var w = W(), r = k.r, tm = s.thuyetMinh || {};
     var soCay = Number(tm.soCayChinh) || 0;
     var cay = cayChinh(k, soCay);
     var tongCay = {}; r.tongHop.forEach(function (t) { tongCay[t.label] = 1; });
     return [].concat(w.tieuDeSo('3.3. Kết quả tính toán kingpost', 2))
+      .concat(daiCauChu(s, w))
       .concat(w.doan('Kết quả tính toán kiểm tra kingpost theo TCVN 5575:2024. Mỗi dòng là mặt cắt bất lợi nhất của một cây kingpost trong một giai đoạn (nội lực P, M2, M3 lấy ' +
         'từ ETABS, chưa kể lệch tâm thi công). ' + (soCay > 0 && soCay < Object.keys(tongCay).length
         ? 'Bảng chỉ nêu ' + soCay + ' cây bất lợi nhất trong ' + Object.keys(tongCay).length + ' cây; kết quả đầy đủ xem phụ lục.' : 'Bảng nêu toàn bộ các cây.')))

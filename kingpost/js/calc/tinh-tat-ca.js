@@ -73,6 +73,17 @@
     }
 
     var cacTH = lechTam === 'bao' ? ['M2', 'M3'] : [lechTam];
+    // Giai đoạn cuối: mỗi kingpost ứng với MỘT chiều dày đài (st.daiChon = { macDinh, theoCay: {nhãn: giá trị} }); mặc định đài nhỏ nhất.
+    // Không có st.daiChon (test đối chiếu Excel) thì lấy bao các chiều dày đài như file Excel gốc.
+    function chonDai(gd, label) {
+      if (!st.daiChon || !gd.cuoi || !gd.doan || !gd.doan.length) return gd;
+      var v = st.daiChon.theoCay && st.daiChon.theoCay[label];
+      if (v === undefined || v === null || v === '') v = st.daiChon.macDinh;
+      var ds = gd.doan, d = null;
+      if (v !== undefined && v !== null && v !== '') ds.forEach(function (x) { if (d === null && Math.abs(x.dai - Number(v)) < 1e-9) d = x; });
+      if (!d) d = ds.reduce(function (a, b) { return b.dai < a.dai ? b : a; });
+      return { giaiDoan: gd.giaiDoan, cuoi: true, dai: d.dai, LttX: d.LttX, LttY: d.LttY, L0X: d.L0X, L0Y: d.L0Y, doan: gd.doan };
+    }
     var dong = [];
     hhChung.giaiDoan.forEach(function (gdChung) {
       st.noiLuc.forEach(function (nl, iNL) {
@@ -80,7 +91,7 @@
         var tenTD = timTietDien(st, nl.story, nl.label);
         var s = tenTD && st.tietDien[tenTD];
         if (!s) { loi.push('Không có tiết diện cho ' + nl.story + '/' + nl.label + ' (' + tenTD + ')'); return; }
-        var gd = hinhHocCua(tenTD).giaiDoan[gdChung.giaiDoan - 1];
+        var gd = chonDai(hinhHocCua(tenTD).giaiDoan[gdChung.giaiDoan - 1], nl.label);
         var Lx = gd.LttX, Ly = gd.LttY;
         if (gd.cuoi && nhom[nl.label]) {
           if (nhom[nl.label].LttX !== '' && nhom[nl.label].LttX != null) Lx = Number(nhom[nl.label].LttX);
@@ -97,7 +108,7 @@
         var xau = theoTH.reduce(function (a, b) { return b.kq.kt_max > a.kq.kt_max ? b : a; });
         dong.push({
           iNoiLuc: iNL, giaiDoan: gd.giaiDoan, story: nl.story, label: nl.label, combo: nl.combo, station: nl.station,
-          tietDien: tenTD, Lx: Lx, Ly: Ly, L0X: gd.L0X, L0Y: gd.L0Y, theoTH: theoTH, thXauNhat: xau.th,
+          tietDien: tenTD, dai: gd.dai, Lx: Lx, Ly: Ly, L0X: gd.L0X, L0Y: gd.L0Y, theoTH: theoTH, thXauNhat: xau.th,
           P: nl.P, M2: xau.d.M2, M3: xau.d.M3,
           ktBen: Math.max.apply(null, theoTH.map(function (t) { return t.kq.ktBen; })),
           ktOd: Math.max.apply(null, theoTH.map(function (t) { return t.kq.ktOd; })),
@@ -113,7 +124,7 @@
       var key = r.giaiDoan + '|' + r.label;
       var t = map[key];
       if (!t) {
-        t = map[key] = { giaiDoan: r.giaiDoan, story: r.story, label: r.label, tietDien: r.tietDien, Lx: r.Lx, Ly: r.Ly,
+        t = map[key] = { giaiDoan: r.giaiDoan, story: r.story, label: r.label, tietDien: r.tietDien, dai: r.dai, Lx: r.Lx, Ly: r.Ly,
           P: 0, M2: 0, M3: 0, ktBen: 0, ktOd: 0, ktCat: 0, ktDoManh: 0, dongXau: null };
         tongHop.push(t);
       }

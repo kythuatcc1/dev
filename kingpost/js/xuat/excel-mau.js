@@ -354,6 +354,15 @@
       if (st < nStage) seg.push({ st: st, kind: 1, dRow: st, d: 0 });
       else for (var kk2 = 1; kk2 <= nDaiK; kk2++) seg.push({ st: st, kind: (hh.giaiDoanCuoi === 'trong-dat' ? 1 : 2), dRow: (nStage - 1) + kk2, d: dai[kk2 - 1] || 0 });
     }
+    var daiMacDinhX = (hh.daiMacDinh === '' || hh.daiMacDinh == null) ? null : Number(hh.daiMacDinh);
+    var daiCayX = {}; (hh.daiCay || []).forEach(function (x) { if (x.dai !== '' && x.dai != null) daiCayX[x.label] = Number(x.dai); });
+    var segCuoi = []; seg.forEach(function (sg3, i9) { if (sg3.st === nStage) segCuoi.push({ i: i9, d: sg3.d }); });
+    var segMin = segCuoi.reduce(function (a, b) { return !a || b.d < a.d ? b : a; }, null);
+    var chonSeg = function (label) {   // dòng khối F ứng với đài được chọn cho cây này (mặc định: đài nhỏ nhất)
+      var v = daiCayX[label] !== undefined ? daiCayX[label] : daiMacDinhX, kq3 = null;
+      if (v !== null) segCuoi.forEach(function (x) { if (kq3 === null && Math.abs(x.d - v) < 1e-9) kq3 = x; });
+      return kq3 || segMin;
+    };
     for (var jf = 0; jf < CAP.F; jf++) {
       var rf = rF + jf, of = [];
       if (jf < seg.length) {
@@ -388,7 +397,7 @@
         var cx = tenCot(1 + colLtt + 2 * (s4 - 1)), cy = tenCot(1 + colLtt + 2 * (s4 - 1) + 1), cl0x = tenCot(1 + colL0 + 2 * (s4 - 1)), cl0y = tenCot(1 + colL0 + 2 * (s4 - 1) + 1);
         altX.push(cx + rgg); altY.push(cy + rgg);
         var lx = [], ly = [], l0x = [], l0y = [];
-        seg.forEach(function (sg2, i5) { if (sg2.st === s4 && (jg + 1) === s4) { lx.push('$M$' + (rF + i5)); ly.push('$N$' + (rF + i5)); l0x.push('$I$' + (rF + i5)); l0y.push('$J$' + (rF + i5)); } });
+        seg.forEach(function (sg2, i5) { if (sg2.st === s4 && (jg + 1) === s4 && (s4 !== nStage || !segMin || segCuoi.length < 2 || i5 === chonSeg('').i)) { lx.push('$M$' + (rF + i5)); ly.push('$N$' + (rF + i5)); l0x.push('$I$' + (rF + i5)); l0y.push('$J$' + (rF + i5)); } });
         if (!lx.length) dsG.push([cx + rgg, N(0)], [cy + rgg, N(0)], [cl0x + rgg, N(0)], [cl0y + rgg, N(0)]);
         else dsG.push([cx + rgg, F('MAX(' + lx.join(',') + ')')], [cy + rgg, F('MAX(' + ly.join(',') + ')')], [cl0x + rgg, F('MAX(' + l0x.join(',') + ')')], [cl0y + rgg, F('MAX(' + l0y.join(',') + ')')]);
       }
@@ -431,7 +440,8 @@
         ds2.push(['D', F("ABS('Noi luc'!J" + nr + ')+IF(OR(MOM_SW="M2",MOM_SW="' + Txt('TXT_CAHAI') + '"),$N$12*IFERROR(VLOOKUP($A' + rr2 + ',' + gTblKT + ',' + (colL0 + 2 * (s5 - 1) + 2) + ',0),0)*ABS(C' + rr2 + '),0)')]);
         ds2.push(['E', F("ABS('Noi luc'!K" + nr + ')+IF(OR(MOM_SW="M3",MOM_SW="' + Txt('TXT_CAHAI') + '"),$N$12*IFERROR(VLOOKUP($A' + rr2 + ',' + gTblKT + ',' + (colL0 + 2 * (s5 - 1) + 1) + ',0),0)*ABS(C' + rr2 + '),0)')]);
         var defX = 'IFERROR(VLOOKUP($A' + rr2 + ',' + gTblKT + ',' + (colLtt + 2 * (s5 - 1) + 1) + ',0),"")', defY = 'IFERROR(VLOOKUP($A' + rr2 + ',' + gTblKT + ',' + (colLtt + 2 * (s5 - 1) + 2) + ',0),"")';
-        var jX = kemKM(s5 === nStage, rr2, 3, defX), jY = kemKM(s5 === nStage, rr2, 4, defY);
+        var jX = kemKM(s5 === nStage, rr2, 3, defX), jY = kemKM(s5 === nStage, rr2, 4, defY), sgc = s5 === nStage && segMin ? chonSeg(nlx.label) : null;
+        if (sgc) { var qf = TEN_TS + '$'; jX = qf + 'M$' + (rF + sgc.i); jY = qf + 'N$' + (rF + sgc.i); ds2[3][1] = F(ds2[3][1].f.replace(/IFERROR\(VLOOKUP\([^)]*\),0\)/, qf + 'J$' + (rF + sgc.i))); ds2[4][1] = F(ds2[4][1].f.replace(/IFERROR\(VLOOKUP\([^)]*\),0\)/, qf + 'I$' + (rF + sgc.i))); }
         for (var ci = 6; ci <= 53; ci++) {
           var cn = tenCot(ci), ft;
           if (cn === 'N') ft = jX; else if (cn === 'O') ft = jY; else { if (!cf103[cn]) throw new Error('Hàng mẫu CFG!103 thiếu công thức cột ' + cn + ' (có: ' + Object.keys(cf103).join(',') + ')'); ft = theoHang(cf103[cn], rr2); }
