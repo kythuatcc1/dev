@@ -1,0 +1,18 @@
+{
+  "name": "cc1-tinh-toan-desktop",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Vỏ chương trình Windows (.exe) dùng chung cho các module tính toán CC1: Móng cẩu tháp, Kingpost",
+  "main": "main.js",
+  "scripts": {
+    "chay": "electron .",
+    "dong-goi": "node dong-goi.js",
+    "dong-goi-linux": "node dong-goi.js --linux",
+    "thu-vo": "xvfb-run -a node thu-vo.js"
+  },
+  "devDependencies": {
+    "@electron/fuses": "^2.1.3",
+    "@electron/packager": "20.3.0",
+    "electron": "45.3.0"
+  }
+}

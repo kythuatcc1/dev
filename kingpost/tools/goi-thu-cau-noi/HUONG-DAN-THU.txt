@@ -1,0 +1,39 @@
+THỬ CẦU NỐI ETABS – MODULE KINGPOST (lệnh kingpost-doc)
+=====================================================
+Lệnh chỉ ĐỌC mô hình, không sửa mô hình (đổi tạm đơn vị sang kN, m rồi trả lại đơn vị cũ).
+
+CHUẨN BỊ
+1. Giải nén file zip ra một thư mục, ví dụ D:\CauNoiKingpost-thu (chuột phải file zip > Extract All).
+2. Mở ETABS 23 bình thường (KHÔNG "Run as administrator"), mở mô hình kingpost, chạy phân tích (F5) nếu chưa chạy.
+3. Tạo group kingpost: quét chọn các cột kingpost > menu Assign > Assign Objects to Group > đặt tên KINGPOST > OK.
+   (Hoặc chỉ cần để các cột kingpost đang được chọn và dùng cách C.)
+   Để ETABS mở trong suốt lúc chạy thử.
+
+CÁCH 1 – BẤM ĐÚP (dễ nhất)
+4. Bấm đúp file chay-thu.bat trong thư mục đã giải nén. Cửa sổ đen hiện ra và hỏi lần lượt:
+   - Chọn G (theo group) hoặc C (theo cột đang chọn) > Enter.
+   - Tên group (Enter nếu là KINGPOST).
+   - Chương trình đọc danh sách, in dòng "toHopCo = ..." là tên các tổ hợp trong mô hình.
+   - Gõ tên tổ hợp cần lấy (nhiều tổ hợp cách nhau dấu phẩy, KHÔNG dấu cách, đúng chữ hoa/thường) > Enter.
+5. Xong, thư mục tự mở. Chụp màn hình cửa sổ đen (Windows + Shift + S) và gửi lại cùng các file ket-qua-*.json.
+   Nếu Windows hỏi "Windows protected your PC": bấm More info > Run anyway.
+
+CÁCH 2 – GÕ LỆNH (nếu cách 1 không chạy)
+4. Mở thư mục đã giải nén, bấm vào thanh địa chỉ phía trên, gõ cmd rồi Enter -> cửa sổ dòng lệnh mở đúng thư mục.
+5. Dán từng lệnh (chuột phải vào cửa sổ để dán), Enter, chờ chạy xong mới dán lệnh tiếp:
+   a) "C:\Program Files\dotnet\dotnet.exe" MctEtabs.dll --lenh kingpost-doc --group KINGPOST --ghi ket-qua-1.json
+   b) "C:\Program Files\dotnet\dotnet.exe" MctEtabs.dll --lenh kingpost-doc --group KINGPOST --to-hop Comb1 --ghi ket-qua-2.json
+      (thay Comb1 bằng tên tổ hợp thật đọc được ở lệnh a)
+   c) "C:\Program Files\dotnet\dotnet.exe" MctEtabs.dll --lenh kingpost-doc --chon --to-hop Comb1 --ghi ket-qua-3.json
+      (tuỳ chọn – lấy theo cột đang chọn)
+
+KẾT QUẢ ĐÚNG: dòng cuối "KET QUA: KET NOI THANH CONG", có các dòng tang = ..., soCot = ..., tietDien = ..., soDongNoiLuc = ...
+
+NẾU BÁO LỖI
+- "ETABS chua mo" -> mở ETABS trước.
+- Lỗi E_NOINTERFACE / không lấy được mô hình -> chạy một lần
+  "C:\Program Files\Computers and Structures\ETABS 23\RegisterETABS.exe" bằng quyền Administrator, rồi mở lại ETABS bình thường.
+- "Khong co group" -> kiểm tra tên group.     - "Khong co to hop" -> kiểm tra tên tổ hợp (xem dòng toHopCo).
+- "Mo hinh chua chay phan tich" -> chạy phân tích trong ETABS rồi thử lại.
+- Không có "C:\Program Files\dotnet\dotnet.exe" -> cài ".NET 8 Desktop Runtime" của Microsoft.
+Mọi trường hợp: chụp màn hình và gửi lại, kể cả khi lỗi.
