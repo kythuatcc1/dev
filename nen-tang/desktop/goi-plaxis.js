@@ -52,20 +52,21 @@ async function goiPlaxis(yeuCau, tuyChon) {
     fs.writeFileSync(vao, JSON.stringify(yeuCau || {}), 'utf8');
     let lanCuoi = null;
     const daThu = [];
+    let thieuLib = null;   // kết quả của Python chạy được nhưng thiếu plxscripting
     for (const [lenh, dau] of ungVienPython(yeuCau)) {
       const r = await chay(lenh, dau.concat([script, '--yeu-cau', vao, '--ket-qua', ra]), env, thoiGian, tam);
       lanCuoi = { lenh: lenh, r: r };
       if (fs.existsSync(ra)) {
         const kq = JSON.parse(fs.readFileSync(ra, 'utf8').replace(/^\uFEFF/, ''));
         kq.python = lenh;
-        if (kq.goiY === 'thieu-plxscripting') { daThu.push(lenh); fs.rmSync(ra, { force: true }); lanCuoi.kq = kq; continue; }
+        if (kq.goiY === 'thieu-plxscripting') { daThu.push(lenh); fs.rmSync(ra, { force: true }); thieuLib = kq; continue; }
         if (daThu.length) kq.daThuPython = daThu;
         return kq;
       }
       if (r.loi && r.loi.code === 'ENOENT') continue;   // không có lệnh này: thử lệnh kế
       break;
     }
-    if (lanCuoi && lanCuoi.kq) { lanCuoi.kq.daThuPython = daThu; return lanCuoi.kq; }   // đã thử hết: mọi Python đều thiếu plxscripting
+    if (thieuLib) { thieuLib.daThuPython = daThu; return thieuLib; }   // đã thử hết: mọi Python đều thiếu plxscripting
     const r = lanCuoi && lanCuoi.r;
     if (!lanCuoi || (r.loi && r.loi.code === 'ENOENT')) {
       return { ok: false, buocLoi: 'python', goiY: 'thieu-python', buoc: [], loi: 'Không tìm thấy Python trên máy (cài Python 3 hoặc nhập đường dẫn python.exe kèm PLAXIS).' };
