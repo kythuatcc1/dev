@@ -162,14 +162,19 @@
     nhap: function (app) {
       var s = app.state.plaxis, kq = s.ketQua, ban = !!P.dangChay, dt = !!(globalThis.mctDesktop && globalThis.mctDesktop.plaxis);
       var nut = function (a, t, dang, lop) { return '<button type="button" class="btn' + (lop ? ' ' + lop : '') + '" data-action="' + a + '"' + (ban ? ' disabled' : '') + '>' + (P.dangChay === a ? dang : t) + '</button>'; };
-      var truc = dt ? U.the('1. Kết nối PLAXIS 2D Output', '<ol><li>Mở dự án trong PLAXIS, tính xong và mở <strong>Output</strong>.</li>' +
+      var truc = dt ? U.the('Cách 1: kết nối trực tiếp PLAXIS 2D Output (cần Python có plxscripting)', '<ol><li>Mở dự án trong PLAXIS, tính xong và mở <strong>Output</strong>.</li>' +
         '<li>Trong Output: <em>Expert → Configure remote scripting server</em>, bật máy chủ, ghi cổng và mật khẩu.</li><li>Nhập vào đây rồi bấm <strong>Đọc giai đoạn</strong>.</li></ol>' +
         '<div class="grid-2">' + app.oChu('plaxis.host', 'Máy chủ (thường là localhost)') + '</div><div class="params">' + app.oNhapSo('plaxis.cong', 'Cổng Output', '', '') +
         '</div><div class="grid-2">' + app.oChu('plaxis.matKhau', 'Mật khẩu máy chủ (nếu có)') + app.oChu('plaxis.python', 'Đường dẫn python.exe (để trống = tự tìm)') + '</div>' +
         '<p class="hang-nut">' + nut('plaxis-doc', 'Đọc giai đoạn và tấm', 'Đang đọc…', 'btn-ghost') + '</p>') :
-        U.the('Kết nối PLAXIS trực tiếp chỉ có trong chương trình Windows', '<p>Mở phần mềm bằng chương trình <strong>.exe</strong> trên máy có PLAXIS 2D CONNECT V22+ để lấy thẳng từ Output. Khi mở bằng trình duyệt, dùng nhập bảng bên dưới.</p>');
+        '';
+      var cach2 = U.the(dt ? 'Hoặc cách 2: chạy script trong PLAXIS (không cần Python)' : '1. Lấy từ PLAXIS bằng script (không cần Python)', '<ol><li>Bấm <strong>Tải script</strong> để lưu file <code>lay-noi-luc-plaxis.py</code>.</li>' +
+        '<li>Trong PLAXIS Output: <em>Expert → Run Python script…</em> → chọn file vừa tải. Script xuất mọi tấm, mọi giai đoạn ra <code>Documents\\plaxis-noi-luc.json</code>.</li>' +
+        '<li>Bấm <strong>Mở file kết quả PLAXIS</strong>, chọn file đó, rồi chọn tấm và giai đoạn bên dưới.</li></ol>' +
+        '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="plaxis-tai-script">Tải script (.py)</button>' +
+        '<button type="button" class="btn" data-action="plaxis-mo-json">Mở file kết quả PLAXIS (.json)…</button></p>');
       var chon = '';
-      if (dt && kq && kq.giaiDoan) {
+      if (kq && kq.giaiDoan && (dt || kq.tuFile)) {
         chon = U.the('2. Chọn tấm và giai đoạn', '<div class="params">' + app.oChon('plaxis.tam', kq.tam.map(function (t, i) { return { v: i, t: t.ten }; }), 'Tấm (Plate) tường vây', '', '', true, false) + '</div>' +
           '<div class="ds-tick">' + kq.giaiDoan.map(function (g) {
             return '<label class="tick"><input type="checkbox" data-action="plaxis-chon" data-ma="' + esc(g.ma) + '"' + (s.chon.indexOf(g.ma) >= 0 ? ' checked' : '') + '> ' + esc(g.ten) +
@@ -181,7 +186,7 @@
         app.oVan('plaxis.bangDan', 'Bảng dán từ PLAXIS', 6) + '<p class="hang-nut"><button type="button" class="btn" data-action="plaxis-ap-dung-bang">Áp dụng bảng dán</button>' +
         '<button type="button" class="btn btn-ghost" data-action="plaxis-mo-file">Mở file (.txt, .csv)…</button>' +
         '<button type="button" class="btn btn-ghost" data-action="plaxis-mau">Nạp số liệu mẫu MD3-1 (80 nút)</button></p>');
-      return truc + chon + dan;
+      return truc + cach2 + chon + dan;
     },
     ketQua: function (app) {
       var rows = app.state.soLieu.rows, html = P.loi ? U.the('Không lấy được từ PLAXIS', loiPlaxisHtml(P.loi)) : '';
@@ -364,7 +369,7 @@
   }
   var HANH_DONG = {
     'plaxis-doc': function (el, app) {
-      chayPlaxis(app, 'plaxis-doc', [], function (r) { app.state.plaxis.ketQua = r; app.state.plaxis.chon = r.giaiDoan.slice(1).map(function (g) { return g.ma; }); app.state.plaxis.tam = 0; app.luu(); });
+      chayPlaxis(app, 'plaxis-doc', [], function (r) { app.state.plaxis.tuFile = false; app.state.plaxis.ketQua = r; app.state.plaxis.chon = r.giaiDoan.slice(1).map(function (g) { return g.ma; }); app.state.plaxis.tam = 0; app.luu(); });
     },
     'plaxis-chon': function (el, app) {
       var ma = el.getAttribute('data-ma'), ds = app.state.plaxis.chon, i = ds.indexOf(ma);
@@ -372,9 +377,22 @@
       app.luu();
     },
     'plaxis-chon-het': function (el, app) { app.state.plaxis.chon = app.state.plaxis.ketQua.giaiDoan.map(function (g) { return g.ma; }); app.luu(); app.ve(); },
+    'plaxis-tai-script': function (el, app) { U.taiXuong(new Blob([TV.data.scriptPlaxis], { type: 'text/x-python' }), 'lay-noi-luc-plaxis.py'); app.datTrangThai('Đã tải script: chạy trong PLAXIS Output (Expert → Run Python script)'); },
+    'plaxis-mo-json': function (el, app) {
+      U.chonFile('.json,application/json').then(function (f) {
+        var d; try { d = JSON.parse(f.chuoi); } catch (e) { window.alert('File không đọc được: ' + e.message); return; }
+        if (!d || !d.giaiDoan || !d.tam || !d.luc) { window.alert('File ' + f.ten + ' không phải kết quả của script PLAXIS.'); return; }
+        var s = app.state.plaxis; s.ketQua = d; s.tuFile = true; s.tam = 0; s.chon = d.giaiDoan.map(function (g) { return g.ma; }).filter(function (ma) { return d.luc.some(function (l) { return d.giaiDoan[l.gd].ma === ma; }); });
+        P.loi = null; app.datTrangThai('Đã mở ' + f.ten + ': ' + d.giaiDoan.length + ' giai đoạn, ' + d.tam.length + ' tấm'); app.luu(); app.ve();
+      });
+    },
     'plaxis-lay': function (el, app) {
       var s = app.state.plaxis;
       if (!s.chon.length) { window.alert('Chọn ít nhất một giai đoạn.'); return; }
+      if (s.tuFile && s.ketQua && s.ketQua.luc) {   // dữ liệu từ file: tính tại chỗ
+        try { ketNapPlaxis(app, C.baoPlaxis(s.ketQua, s.chon, Number(s.tam) || 0), 'file PLAXIS – tấm ' + s.ketQua.tam[Number(s.tam) || 0].ten + ' – ' + s.chon.length + ' giai đoạn'); } catch (e) { window.alert(e.message); }
+        return;
+      }
       chayPlaxis(app, 'plaxis-lay', s.chon.slice(), function (r) {
         try {
           var rows = C.baoPlaxis(r, s.chon, Number(s.tam) || 0);

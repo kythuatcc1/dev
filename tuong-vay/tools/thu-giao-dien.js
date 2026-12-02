@@ -46,6 +46,19 @@ const url = 'file://' + path.join(__dirname, '..', 'index.html');
   await pg.click('[data-trang="vat-lieu"]');
   await pg.selectOption('#in-cheDo', 'tcvn');
 
+  // Cách 2: script PLAXIS → file JSON → mở trong phần mềm → chọn giai đoạn → lấy bao
+  const jsonPl = process.env.PLAXIS_JSON_THU;
+  if (jsonPl) {
+    await pg.click('[data-trang="plaxis"]');
+    const [fc] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('[data-action="plaxis-mo-json"]')]);
+    await fc.setFiles(jsonPl);
+    await pg.waitForSelector('[data-action="plaxis-lay"]');
+    await pg.click('[data-action="plaxis-lay"]');
+    await pg.waitForFunction(() => document.querySelector('#vung-ket-qua').textContent.includes('4 nút'));
+    await pg.click('[data-action="plaxis-mau"]');
+    await pg.waitForFunction(() => document.querySelector('#vung-ket-qua').textContent.includes('80 nút'));
+  }
+
   // xuất Word và Excel
   const [dl] = await Promise.all([pg.waitForEvent('download', { timeout: 60000 }), pg.click('[data-action="xuat-tm"]')]);
   const docx = path.join(ra, 'thuyet-minh.docx'); await dl.saveAs(docx);
