@@ -30,6 +30,7 @@ fs.mkdirSync(TAM, { recursive: true });
 const CHEP = {
   'nen-tang': ['css', 'js', 'vendor'],
   'kingpost': ['index.html', 'js'],
+  'tuong-vay': ['index.html', 'js'],
   'mong-cau-thap': ['index.html', 'css', 'js', 'vendor']
 };
 if (fs.existsSync(path.join(GOC, 'kingpost', 'mau-excel'))) CHEP.kingpost.push('mau-excel');   // file Excel mẫu (không có trong Git)
@@ -38,7 +39,7 @@ const khongBaoMat0 = process.argv.includes('--khong-bao-mat');
 Object.keys(CHEP).forEach(function (thuMuc) {
   CHEP[thuMuc].forEach(function (f) { fs.cpSync(path.join(GOC, thuMuc, f), path.join(khongBaoMat0 ? TAM : MA, thuMuc, f), { recursive: true }); });
 });
-for (const f of ['main.js', 'ma-hoa.js', 'preload.js', 'trang-chu.html', 'dang-nhap.html', 'preload-dang-nhap.js', 'giay-phep.js', 'huong-dan.html', 'preload-huong-dan.js', 'icon.png']) {
+for (const f of ['main.js', 'ma-hoa.js', 'preload.js', 'trang-chu.html', 'dang-nhap.html', 'preload-dang-nhap.js', 'giay-phep.js', 'goi-plaxis.js', 'huong-dan.html', 'preload-huong-dan.js', 'icon.png']) {
   const nguon = tep(f);
   if (!nguon) { console.error('Thiếu ' + f); process.exit(1); }
   fs.copyFileSync(nguon, path.join(TAM, f));
@@ -81,6 +82,10 @@ if (!khongBaoMat) {
   } catch (e) { console.error('Lỗi mã hoá mã nguồn: ' + e.message); process.exit(1); }
 }
 
+// cầu nối PLAXIS: thư mục chỉ có plaxis_doc.py (Python chạy ngoài asar)
+fs.rmSync(path.join(GOC, 'tuong-vay', 'desktop', 'plaxis', 'cau-noi-plaxis'), { recursive: true, force: true });
+fs.mkdirSync(path.join(GOC, 'tuong-vay', 'desktop', 'plaxis', 'cau-noi-plaxis'), { recursive: true });
+fs.copyFileSync(path.join(GOC, 'tuong-vay', 'desktop', 'plaxis', 'plaxis_doc.py'), path.join(GOC, 'tuong-vay', 'desktop', 'plaxis', 'cau-noi-plaxis', 'plaxis_doc.py'));
 const CAU_NOI = path.join(MCT_DESKTOP, 'etabs', 'cau-noi-etabs');
 if (!fs.existsSync(path.join(CAU_NOI, 'MctEtabs.dll'))) {
   console.error('Chưa biên dịch cầu nối ETABS: cd mong-cau-thap/desktop && npm run build-cau-noi (cần .NET SDK 8).');
@@ -92,7 +97,7 @@ packager({
   dir: TAM, out: RA, overwrite: true, platform: linux ? 'linux' : 'win32', arch: 'x64',
   electronVersion: require('electron/package.json').version, asar: true,
   name: 'CC1TinhToan', executableName: 'CC1TinhToan', icon: path.join(MCT_DESKTOP, 'icon.ico'),
-  extraResource: [CAU_NOI],   // → resources/cau-noi-etabs/
+  extraResource: [CAU_NOI, path.join(GOC, 'tuong-vay', 'desktop', 'plaxis', 'cau-noi-plaxis')],   // → resources/cau-noi-etabs/, resources/cau-noi-plaxis/
   appVersion: pkg.version, appCopyright: 'CC1',
   win32metadata: { CompanyName: 'CC1', FileDescription: 'CC1 Tính toán', ProductName: 'CC1 Tính toán', InternalName: 'CC1TinhToan', OriginalFilename: 'CC1TinhToan.exe' }
 }).then(async function (thuMuc) {

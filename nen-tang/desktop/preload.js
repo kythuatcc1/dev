@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('mctDesktop', {
   heDieuHanh: process.platform,
   // Gửi một lệnh cho ETABS (cầu nối MctEtabs), ví dụ { lenh: 'kiem-tra' } hoặc { lenh: 'kingpost-doc', duLieu } → Promise<kết quả JSON>
   etabs: function (yeuCau) { return ipcRenderer.invoke('etabs', yeuCau); },
+  // Lấy kết quả PLAXIS Output qua cầu nối Python (plaxis_doc.py): { cong, matKhau, giaiDoan: [...], python } → Promise<kết quả JSON>
+  plaxis: function (yeuCau) { return ipcRenderer.invoke('plaxis', yeuCau || {}); },
   chupEtabs: function (yc) { return ipcRenderer.invoke('chup-etabs', yc || {}); },
   anhClipboard: function () { return ipcRenderer.invoke('anh-clipboard'); },
   tuChupEtabs: function (yc) { return ipcRenderer.invoke('tu-chup-etabs', yc || {}); },

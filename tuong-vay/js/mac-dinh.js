@@ -19,8 +19,12 @@
     },
     tinh: { nVuotTai: 1, mDaiHan: 0.7, aNgan: 0.3, aDai: 0.2, beta: 1.3, phi2: 0.5, phi3: 1, phi1Dai: 1.4, epsRed: 0.0015,
       xetN: true, phuongPhapCat: 'nghieng', daoDauM: false },
-    plaxis: { cong: 10001, matKhau: '', python: '', giaiDoan: [], chon: [], ketQua: null, layLuc: '', nguon: '' },
-    etabs: { pier: '', rongPier: 1, toHop: [], ketQua: null, layLuc: '', deltaZ: 0, nguonN: 'bao' },
+    // số liệu đã nhận (dùng để tính): rows = nội lực Plaxis theo nút, etabsN = lực dọc ETABS theo cao độ (kN/m)
+    chiTiet: { mat: 'ngoai', i: -1 },
+    soLieu: { rows: [], etabsN: [], nguonPlaxis: '', nguonEtabs: '' },
+    plaxis: { host: 'localhost', cong: 10001, matKhau: '', python: '', tam: 0, chon: [], ketQua: null, layLuc: '', bangDan: '' },
+    etabs: { duongDan: '', danhSach: null, ketQua: null, layLuc: '', chonPier: [], cachToHop: 'tat-ca', chonToHop: [], rongPier: 1, chayPhanTich: true,
+      deltaZ: 0, nguonN: 'bao', bangDan: '', tangDan: '' },
     duAn: { ten: '', diaDiem: '', chuDauTu: '', nhaThau: 'TỔNG CÔNG TY XÂY DỰNG SỐ 1 - CTCP', hangMuc: 'Kiểm tra tường vây',
       tenTM: 'KIỂM TRA TƯỜNG VÂY', moTa: 'KIỂM TRA THÉP VÀ NỨT TƯỜNG VÂY', trangThai: 'HỒ SƠ THẨM TRA', tuVanGiamSat: '', donViThamTra: '', goiThau: '' },
     thuyetMinh: { tongQuan: '', coSo: '', ghiChuTai: '', phuLuc: true }

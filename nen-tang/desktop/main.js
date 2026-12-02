@@ -8,6 +8,7 @@ const path = require('path');
 const fs = require('fs');
 const os = require('os');
 const { execFile } = require('child_process');
+const { goiPlaxis } = require('./goi-plaxis.js');
 
 // Gốc chứa các thư mục module: bản đóng gói = thư mục app (cạnh main.js); khi phát triển = gốc kho mã
 const GOC = app.isPackaged ? __dirname : path.join(__dirname, '..', '..');
@@ -17,7 +18,9 @@ const MODULE = [
   { id: 'mong-cau-thap', ten: 'Móng cẩu tháp', trang: 'mong-cau-thap/index.html',
     moTa: 'Thiết kế móng cọc cẩu tháp theo TCVN 10304:2025, TCVN 5574:2018: tải trọng, sức chịu tải cọc, xuyên thủng, thép đài, bulong; dựng mô hình và phân tích bằng ETABS.' },
   { id: 'kingpost', ten: 'Kingpost', trang: 'kingpost/index.html',
-    moTa: 'Kiểm tra kingpost hố đào theo TCVN 5575:2024 (bền, ổn định, cắt, độ mảnh), chiều dài tính toán theo TCVN 10304:2025; lấy cột, tiết diện, nội lực thẳng từ ETABS.' }
+    moTa: 'Kiểm tra kingpost hố đào theo TCVN 5575:2024 (bền, ổn định, cắt, độ mảnh), chiều dài tính toán theo TCVN 10304:2025; lấy cột, tiết diện, nội lực thẳng từ ETABS.' },
+  { id: 'tuong-vay', ten: 'Tường vây', trang: 'tuong-vay/index.html',
+    moTa: 'Kiểm tra thép (mô men, lực cắt) và nứt tường vây theo TCVN 5574:2018; lấy nội lực từ PLAXIS 2D (Output) và lực dọc tường từ ETABS.' }
 ];
 
 function tep(ten) {
@@ -230,6 +233,15 @@ async function goiEtabs(yeuCau) {
   }
 }
 
+// ---------- Kết nối PLAXIS 2D (Python plxscripting, chạy plaxis_doc.py) ----------
+function duongScriptPlaxis() {
+  return app.isPackaged ? path.join(process.resourcesPath, 'cau-noi-plaxis', 'plaxis_doc.py') : path.join(GOC, 'tuong-vay', 'desktop', 'plaxis', 'plaxis_doc.py');
+}
+function goiPlaxisVo(yeuCau) {
+  const giaLap = process.env.CC1_PLAXIS_GIA_LAP_DIR;   // thư mục plxscripting giả lập – chỉ để thử
+  return goiPlaxis(yeuCau, { script: duongScriptPlaxis(), bienMoiTruong: giaLap ? { PYTHONPATH: giaLap } : {} });
+}
+
 // ---- Chụp ảnh từ ETABS cho thuyết minh (móng cẩu tháp) ----
 function doi(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
 async function chupEtabs(yc) {
@@ -391,6 +403,7 @@ if (!app.requestSingleInstanceLock()) {
     khoiTaoGoi(); dangKyGiaoThuc();
     taoMenu();
     ipcMain.handle('etabs', function (e, yeuCau) { return goiEtabs(yeuCau); });
+    ipcMain.handle('plaxis', function (e, yeuCau) { return goiPlaxisVo(yeuCau); });
     ipcMain.handle('chup-etabs', function (e, yc) { return chupEtabs(yc); });
     ipcMain.handle('tu-chup-etabs', function (e, yc) { return tuChupEtabs(yc); });
     ipcMain.handle('cua-so-app', function (e, yc) { return cuaSoApp(yc); });
@@ -430,7 +443,8 @@ if (!app.requestSingleInstanceLock()) {
       const ten = item.getFilename();
       const loai = /\.mct\.json$/i.test(ten) ? ['Lưu dự án móng cẩu tháp', 'Dự án móng cẩu tháp (.mct.json)', 'json']
         : /\.kp\.json$/i.test(ten) ? ['Lưu dự án kingpost', 'Dự án kingpost (.kp.json)', 'json']
-          : /\.json$/i.test(ten) ? ['Lưu file JSON', 'JSON', 'json'] : ['Lưu thuyết minh', 'Word', 'docx'];
+          : /\.tv\.json$/i.test(ten) ? ['Lưu dự án tường vây', 'Dự án tường vây (.tv.json)', 'json']
+          : /\.json$/i.test(ten) ? ['Lưu file JSON', 'JSON', 'json'] : /\.xlsx$/i.test(ten) ? ['Lưu bảng tính', 'Excel', 'xlsx'] : ['Lưu thuyết minh', 'Word', 'docx'];
       item.setSaveDialogOptions({ title: loai[0], defaultPath: path.join(app.getPath('documents'), ten), filters: [{ name: loai[1], extensions: [loai[2]] }] });
     });
     ipcMain.handle('dang-nhap', async function (e, email, matKhau) {
