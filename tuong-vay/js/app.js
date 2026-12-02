@@ -135,7 +135,8 @@
       'phien-ban': ['Tên kiểu kết quả khác với phiên bản PLAXIS đang dùng', 'Cầu nối thử Nx2D, Q2D, M2D (PLAXIS 2D CONNECT V22+). Gửi lại "Chi tiết kỹ thuật" để chỉnh theo phiên bản của bạn.'],
       'thieu-python': ['Không tìm thấy Python', 'Cài Python 3 (hoặc dùng Python kèm PLAXIS) và nhập đường dẫn python.exe vào ô bên trên.']
     }[r.goiY];
-    return '<div class="ket-luan-lon fail">' + esc(r.loi || 'Lỗi') + '</div>' + (g ? '<div class="ghi-chu-lech"><h3>' + g[0] + '</h3><p>' + g[1] + '</p></div>' : '') +
+    var them = r.goiY === 'thieu-plxscripting' ? '<p>Đã thử: <code>' + esc((r.daThuPython || [r.python]).join('</code>, <code>')) + '</code>.</p><p>Cách nhanh nhất: mở Command Prompt và chạy <code>"' + esc(r.python || 'py') + '" -m pip install plxscripting</code> (cần mạng), hoặc nhập đường dẫn <code>python.exe</code> kèm PLAXIS vào ô "Đường dẫn python.exe" (tìm bằng Everything / tìm file python.exe trong thư mục <code>C:\\ProgramData\\Bentley</code> hoặc thư mục cài PLAXIS).</p>' : '';
+    return '<div class="ket-luan-lon fail">' + esc(r.loi || 'Lỗi') + '</div>' + them + (g ? '<div class="ghi-chu-lech"><h3>' + g[0] + '</h3><p>' + g[1] + '</p></div>' : '') +
       '<details class="more"><summary>Chi tiết kỹ thuật (gửi lại khi cần hỗ trợ)</summary><textarea class="in wide" rows="8" readonly>' + esc(JSON.stringify(r, null, 2)) + '</textarea></details>';
   }
   function chayPlaxis(app, action, giaiDoan, xong) {

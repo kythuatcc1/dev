@@ -12,9 +12,19 @@ function ungVienPython(yeuCau) {
   if (yeuCau && yeuCau.python) ds.push([yeuCau.python, []]);
   if (process.env.CC1_PYTHON) ds.push([process.env.CC1_PYTHON, []]);
   if (process.platform === 'win32') {
+    // Python kèm PLAXIS (có sẵn plxscripting) ưu tiên trước Python hệ thống
     const goc = process.env.ProgramData || 'C:\\ProgramData';
-    ['PLAXIS Python Distribution V2', 'PLAXIS Python Distribution'].forEach(function (t) {
-      ds.push([path.join(goc, 'Bentley', 'Geotechnical', t, 'python', 'python.exe'), []]);
+    const quet = function (thuMuc, lop) {
+      try { fs.readdirSync(thuMuc).forEach(function (t) { if (/plaxis|geotechnical/i.test(t) || lop) lop ? lop(path.join(thuMuc, t)) : null; }); } catch (e) { /* không có thư mục */ }
+    };
+    [path.join(goc, 'Bentley', 'Geotechnical'), path.join(goc, 'Plaxis'), 'C:\\Program Files\\Bentley\\Geotechnical', 'C:\\Program Files\\Bentley'].forEach(function (g) {
+      quet(g, function (d) {
+        ['python', ''].forEach(function (sub) {
+          const exe = path.join(d, sub, 'python.exe');
+          if (fs.existsSync(exe)) ds.push([exe, []]);
+        });
+        try { fs.readdirSync(d).forEach(function (t) { const exe = path.join(d, t, 'python', 'python.exe'); if (/python/i.test(t) && fs.existsSync(path.join(d, t, 'python.exe'))) ds.push([path.join(d, t, 'python.exe'), []]); else if (fs.existsSync(exe)) ds.push([exe, []]); }); } catch (e) { /* bỏ qua */ }
+      });
     });
     ds.push(['py', ['-3']]);
     ds.push(['python', []]);
@@ -41,17 +51,21 @@ async function goiPlaxis(yeuCau, tuyChon) {
   try {
     fs.writeFileSync(vao, JSON.stringify(yeuCau || {}), 'utf8');
     let lanCuoi = null;
+    const daThu = [];
     for (const [lenh, dau] of ungVienPython(yeuCau)) {
       const r = await chay(lenh, dau.concat([script, '--yeu-cau', vao, '--ket-qua', ra]), env, thoiGian, tam);
       lanCuoi = { lenh: lenh, r: r };
       if (fs.existsSync(ra)) {
         const kq = JSON.parse(fs.readFileSync(ra, 'utf8').replace(/^\uFEFF/, ''));
         kq.python = lenh;
+        if (kq.goiY === 'thieu-plxscripting') { daThu.push(lenh); fs.rmSync(ra, { force: true }); lanCuoi.kq = kq; continue; }
+        if (daThu.length) kq.daThuPython = daThu;
         return kq;
       }
       if (r.loi && r.loi.code === 'ENOENT') continue;   // không có lệnh này: thử lệnh kế
       break;
     }
+    if (lanCuoi && lanCuoi.kq) { lanCuoi.kq.daThuPython = daThu; return lanCuoi.kq; }   // đã thử hết: mọi Python đều thiếu plxscripting
     const r = lanCuoi && lanCuoi.r;
     if (!lanCuoi || (r.loi && r.loi.code === 'ENOENT')) {
       return { ok: false, buocLoi: 'python', goiY: 'thieu-python', buoc: [], loi: 'Không tìm thấy Python trên máy (cài Python 3 hoặc nhập đường dẫn python.exe kèm PLAXIS).' };
