@@ -239,7 +239,8 @@ function duongScriptPlaxis() {
 }
 function goiPlaxisVo(yeuCau) {
   const giaLap = process.env.CC1_PLAXIS_GIA_LAP_DIR;   // thư mục plxscripting giả lập – chỉ để thử
-  return goiPlaxis(yeuCau, { script: duongScriptPlaxis(), bienMoiTruong: giaLap ? { PYTHONPATH: giaLap } : {} });
+  const nhung = app.isPackaged ? path.join(process.resourcesPath, 'python-nhung', 'python.exe') : path.join(GOC, 'tuong-vay', 'desktop', 'plaxis', 'python-nhung', 'python.exe');
+  return goiPlaxis(yeuCau, { script: duongScriptPlaxis(), pythonNhung: nhung, bienMoiTruong: giaLap ? { PYTHONPATH: giaLap } : {} });
 }
 
 // ---- Chụp ảnh từ ETABS cho thuyết minh (móng cẩu tháp) ----

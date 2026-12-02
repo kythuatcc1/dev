@@ -1,15 +1,16 @@
 // Gọi cầu nối PLAXIS (plaxis_doc.py) bằng Python – dùng trong vỏ Electron (nen-tang/desktop/main.js) và trong test.
 //   goiPlaxis(yeuCau, { script, python, bienMoiTruong }) → Promise<kết quả JSON của plaxis_doc.py>
-// Tìm Python: yeuCau.python → CC1_PYTHON → Python kèm PLAXIS CONNECT → py -3 / python3 / python.
+// Tìm Python: yeuCau.python → Python nhúng kèm phần mềm (tuyChon.pythonNhung) → CC1_PYTHON → Python kèm PLAXIS CONNECT → py -3 / python3 / python.
 'use strict';
 const { execFile } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-function ungVienPython(yeuCau) {
+function ungVienPython(yeuCau, pythonNhung) {
   const ds = [];
   if (yeuCau && yeuCau.python) ds.push([yeuCau.python, []]);
+  if (pythonNhung && fs.existsSync(pythonNhung)) ds.push([pythonNhung, []]);   // Python nhúng kèm phần mềm (đã có plxscripting)
   if (process.env.CC1_PYTHON) ds.push([process.env.CC1_PYTHON, []]);
   if (process.platform === 'win32') {
     // Python kèm PLAXIS (có sẵn plxscripting) ưu tiên trước Python hệ thống
@@ -53,7 +54,7 @@ async function goiPlaxis(yeuCau, tuyChon) {
     let lanCuoi = null;
     const daThu = [];
     let thieuLib = null;   // kết quả của Python chạy được nhưng thiếu plxscripting
-    for (const [lenh, dau] of ungVienPython(yeuCau)) {
+    for (const [lenh, dau] of ungVienPython(yeuCau, tuyChon.pythonNhung)) {
       const r = await chay(lenh, dau.concat([script, '--yeu-cau', vao, '--ket-qua', ra]), env, thoiGian, tam);
       lanCuoi = { lenh: lenh, r: r };
       if (fs.existsSync(ra)) {

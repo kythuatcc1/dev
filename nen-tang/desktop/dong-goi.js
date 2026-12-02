@@ -86,6 +86,9 @@ if (!khongBaoMat) {
 fs.rmSync(path.join(GOC, 'tuong-vay', 'desktop', 'plaxis', 'cau-noi-plaxis'), { recursive: true, force: true });
 fs.mkdirSync(path.join(GOC, 'tuong-vay', 'desktop', 'plaxis', 'cau-noi-plaxis'), { recursive: true });
 fs.copyFileSync(path.join(GOC, 'tuong-vay', 'desktop', 'plaxis', 'plaxis_doc.py'), path.join(GOC, 'tuong-vay', 'desktop', 'plaxis', 'cau-noi-plaxis', 'plaxis_doc.py'));
+// Python nhúng (kèm plxscripting) để kết nối PLAXIS tự động; dựng lần đầu cần mạng
+const PY_NHUNG = path.join(GOC, 'tuong-vay', 'desktop', 'plaxis', 'python-nhung');
+if (!fs.existsSync(path.join(PY_NHUNG, 'python.exe'))) execFileSync('node', [path.join(GOC, 'tuong-vay', 'desktop', 'plaxis', 'dung-python-nhung.js')], { stdio: 'inherit' });
 const CAU_NOI = path.join(MCT_DESKTOP, 'etabs', 'cau-noi-etabs');
 if (!fs.existsSync(path.join(CAU_NOI, 'MctEtabs.dll'))) {
   console.error('Chưa biên dịch cầu nối ETABS: cd mong-cau-thap/desktop && npm run build-cau-noi (cần .NET SDK 8).');
@@ -97,7 +100,7 @@ packager({
   dir: TAM, out: RA, overwrite: true, platform: linux ? 'linux' : 'win32', arch: 'x64',
   electronVersion: require('electron/package.json').version, asar: true,
   name: 'CC1TinhToan', executableName: 'CC1TinhToan', icon: path.join(MCT_DESKTOP, 'icon.ico'),
-  extraResource: [CAU_NOI, path.join(GOC, 'tuong-vay', 'desktop', 'plaxis', 'cau-noi-plaxis')],   // → resources/cau-noi-etabs/, resources/cau-noi-plaxis/
+  extraResource: [CAU_NOI, path.join(GOC, 'tuong-vay', 'desktop', 'plaxis', 'cau-noi-plaxis'), PY_NHUNG],   // → resources/cau-noi-etabs/, cau-noi-plaxis/, python-nhung/
   appVersion: pkg.version, appCopyright: 'CC1',
   win32metadata: { CompanyName: 'CC1', FileDescription: 'CC1 Tính toán', ProductName: 'CC1 Tính toán', InternalName: 'CC1TinhToan', OriginalFilename: 'CC1TinhToan.exe' }
 }).then(async function (thuMuc) {
