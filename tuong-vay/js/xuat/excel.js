@@ -34,25 +34,25 @@
     ['ngoai', 'trong'].forEach(function (mat) { kq.vung[mat].forEach(function (v) { b.getRow(rr++).values = [mat === 'ngoai' ? 'Ngoài' : 'Trong', v.z, v.l1 + (v.l2 ? ' + ' + v.l2 : ''), v.As / 100, v.a, v.h0, v.rho, v.M, v.Q]; }); });
 
     var c = wb.addWorksheet('Kết quả'); c.views = [{ state: 'frozen', ySplit: 2 }];
-    var cot = ['Cao độ (m)', 'M ngoài', 'M_Rd ngoài', 'M/M_Rd', 'M trong', 'M_Rd trong', 'M/M_Rd', 'Q', 'Q_Rd', 'Q/Q_Rd', 'Q/Q_max (88)', 'N (kN/m)', 'Mặt ngoài', 'acrc ngoài (mm)', 'Mặt trong', 'acrc trong (mm)', 'Kết luận nứt'];
+    var cot = ['Cao độ (m)', 'M ngoài', 'M_Rd ngoài', 'M/M_Rd', 'M trong', 'M_Rd trong', 'M/M_Rd', 'Q', 'Q_Rd', 'Q/Q_Rd', 'Q/Q_max (88)', 'N (kN/m)', 'Mặt ngoài', 'acrc ngắn hạn ngoài (mm)', 'acrc dài hạn ngoài (mm)', 'Mặt trong', 'acrc ngắn hạn trong (mm)', 'acrc dài hạn trong (mm)', 'Kết luận nứt'];
     c.columns = cot.map(function () { return { width: 14 }; });
     var cuoi = 2 + kq.dong.length, gh = t.aNgan;
     // thanh dữ liệu màu như file Excel gốc: cam (mặt ngoài), xanh (mặt trong), thang 0 … giới hạn vết nứt
-    [['N3:N' + cuoi, 'FFF4B084'], ['P3:P' + cuoi, 'FF9DC3E6']].forEach(function (x) {
-      c.addConditionalFormatting({ ref: x[0], rules: [{ type: 'dataBar', priority: 1, minLength: 0, maxLength: 100, gradient: true, cfvo: [{ type: 'num', value: 0 }, { type: 'num', value: gh }], color: { argb: x[1] } }] });
+    [['N3:N' + cuoi, 'FFF4B084', t.aNgan], ['O3:O' + cuoi, 'FFF4B084', t.aDai], ['Q3:Q' + cuoi, 'FF9DC3E6', t.aNgan], ['R3:R' + cuoi, 'FF9DC3E6', t.aDai]].forEach(function (x) {
+      c.addConditionalFormatting({ ref: x[0], rules: [{ type: 'dataBar', priority: 1, minLength: 0, maxLength: 100, gradient: true, cfvo: [{ type: 'num', value: 0 }, { type: 'num', value: x[2] }], color: { argb: x[1] } }] });
     });
     c.getRow(1).values = ['Kết quả kiểm tra tường vây – ' + (state.duAn.ten || '') + ' (' + (kq.cheDo === 'excel' ? 'như Excel cũ' : 'TCVN 5574:2018') + ')']; c.getRow(1).font = { bold: true, size: 13 };
     tieuDe(c, cot, 2);
     var dsx = kq.dong.map(function (o, i) { return [o, i]; }).sort(function (a, b) { return b[0].z - a[0].z || a[1] - b[1]; }).map(function (x) { return x[0]; });
     dsx.forEach(function (o, i) {
       var r = c.getRow(3 + i), nn = o.nutNgoai, nt = o.nutTrong;
-      r.values = [o.z, o.MuNgoai, o.MRngoai, o.tyUonNgoai, o.MuTrong, o.MRtrong, o.tyUonTrong, o.Qu, o.QR, o.tyCat, o.tyDaiNen, o.N, !nn ? '' : nn.khongNut ? 'Không nứt' : 'Nứt', nn && !nn.khongNut ? nn.aNgan : null, !nt ? '' : nt.khongNut ? 'Không nứt' : 'Nứt', nt && !nt.khongNut ? nt.aNgan : null,
+      r.values = [o.z, o.MuNgoai, o.MRngoai, o.tyUonNgoai, o.MuTrong, o.MRtrong, o.tyUonTrong, o.Qu, o.QR, o.tyCat, o.tyDaiNen, o.N, !nn ? '' : nn.khongNut ? 'Không nứt' : 'Nứt', nn && !nn.khongNut ? nn.aNgan : null, nn && !nn.khongNut ? nn.aDai : null, !nt ? '' : nt.khongNut ? 'Không nứt' : 'Nứt', nt && !nt.khongNut ? nt.aNgan : null, nt && !nt.khongNut ? nt.aDai : null,
         (nn && nn.ketLuan === 'NOT OK') || (nt && nt.ketLuan === 'NOT OK') ? 'NOT OK' : 'OK'];
       [4, 7, 10, 11].forEach(function (k) { if (r.getCell(k).value > 1) r.getCell(k).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: DO } }; });
-      [17].forEach(function (k) { if (r.getCell(k).value === 'NOT OK') r.getCell(k).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: DO } }; });
+      [19].forEach(function (k) { if (r.getCell(k).value === 'NOT OK') r.getCell(k).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: DO } }; });
       [2, 3, 5, 6, 8, 9, 12].forEach(function (k) { r.getCell(k).numFmt = '0.0'; });
       [4, 7, 10, 11].forEach(function (k) { r.getCell(k).numFmt = '0.000'; });
-      [14, 16].forEach(function (k) { r.getCell(k).numFmt = '0.000'; });
+      [14, 15, 17, 18].forEach(function (k) { r.getCell(k).numFmt = '0.000'; });
     });
     return wb.xlsx.writeBuffer().then(function (buf) {
       // ExcelJS ghi thêm extLst rỗng (x14:id) cho thanh dữ liệu – Excel có thể báo sửa file: bỏ phần đó

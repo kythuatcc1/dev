@@ -151,15 +151,15 @@
 
   function phuLuc(s, k, dem) {
     var w = W(), f = w.f, gh = s.tinh.aNgan;
-    var nut = function (n) { return !n ? '-' : n.khongNut ? 'Không nứt' : 'Nứt ' + f(n.aNgan, 3); };
+    var nut = function (n, g) { return !n ? '-' : n.khongNut ? 'Không nứt' : f(g, 3); };
     var hang = k.dong.map(function (o, i) { return [o, i]; }).sort(function (a, b) { return b[0].z - a[0].z || a[1] - b[1]; }).map(function (e) { return e[0]; }).map(function (o) {
-      return [f(o.z, 3), f(o.MuNgoai, 1), f(o.MRngoai, 0), f(o.tyUonNgoai, 2), f(o.MuTrong, 1), f(o.MRtrong, 0), f(o.tyUonTrong, 2), f(o.Qu, 0), f(o.QR, 0), f(o.tyCat, 2), f(o.N, 0), nut(o.nutNgoai), nut(o.nutTrong),
+      return [f(o.z, 3), f(o.MuNgoai, 1), f(o.MRngoai, 0), f(o.tyUonNgoai, 2), f(o.MuTrong, 1), f(o.MRtrong, 0), f(o.tyUonTrong, 2), f(o.Qu, 0), f(o.QR, 0), f(o.tyCat, 2), f(o.N, 0), nut(o.nutNgoai, o.nutNgoai && o.nutNgoai.aNgan), nut(o.nutNgoai, o.nutNgoai && o.nutNgoai.aDai), nut(o.nutTrong, o.nutTrong && o.nutTrong.aNgan), nut(o.nutTrong, o.nutTrong && o.nutTrong.aDai),
         ((o.tyUonNgoai > 1) || (o.tyUonTrong > 1) || (o.tyCat > 1) || (o.tyDaiNen > 1) || (o.nutNgoai && o.nutNgoai.ketLuan === 'NOT OK') || (o.nutTrong && o.nutTrong.ketLuan === 'NOT OK')) ? 'FAIL' : 'OK'];
     });
     void gh;
     return [].concat(w.tieuDeSo('PHỤ LỤC TÍNH TOÁN', 1)).concat(w.doan('Kết quả kiểm tra tại từng cao độ (acrc ngắn hạn, mm; giới hạn ' + f(s.tinh.aNgan, 2) + ' mm).')).concat(capBang(dem('Bảng', 'PL') + ' Kết quả kiểm tra theo cao độ'))
-      .concat([w.bangDayDu(['Cao độ (m)', 'M_{ngoài} (kN.m/m)', 'M_{Rd} (kN.m/m)', 'M/M_{Rd}', 'M_{trong} (kN.m/m)', 'M_{Rd} (kN.m/m)', 'M/M_{Rd}', 'Q (kN/m)', 'Q_{Rd} (kN/m)', 'Q/Q_{Rd}', 'N (kN/m)', 'Mặt ngoài: a_{crc} (mm)', 'Mặt trong: a_{crc} (mm)', 'KL'],
-        hang, cotChia([1, 1.1, 1.1, 0.9, 1.1, 1.1, 0.9, 1, 1, 0.9, 1, 1.1, 1.1, 0.8], 14796), { co: 18, giuChung: false, dongDam: function (i) { return hang[i][13] === 'FAIL'; } })]);
+      .concat([w.bangDayDu(['Cao độ (m)', 'M_{ngoài} (kN.m/m)', 'M_{Rd} (kN.m/m)', 'M/M_{Rd}', 'M_{trong} (kN.m/m)', 'M_{Rd} (kN.m/m)', 'M/M_{Rd}', 'Q (kN/m)', 'Q_{Rd} (kN/m)', 'Q/Q_{Rd}', 'N (kN/m)', 'Ngoài: a_{crc,ngắn} (mm)', 'Ngoài: a_{crc,dài} (mm)', 'Trong: a_{crc,ngắn} (mm)', 'Trong: a_{crc,dài} (mm)', 'KL'],
+        hang, cotChia([1, 1.1, 1.1, 0.9, 1.1, 1.1, 0.9, 1, 1, 0.9, 1, 1.1, 1.1, 1.1, 1.1, 0.8], 14796), { co: 18, giuChung: false, dongDam: function (i) { return hang[i][15] === 'FAIL'; } })]);
   }
 
   function taoThuyetMinh(s, k, tuyChon) {

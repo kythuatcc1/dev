@@ -278,23 +278,24 @@
       var khongDat = function (o) {
         return (o.tyUonNgoai > 1) || (o.tyUonTrong > 1) || (o.tyCat > 1) || (o.tyDaiNen > 1) || (o.nutNgoai && o.nutNgoai.ketLuan === 'NOT OK') || (o.nutTrong && o.nutTrong.ketLuan === 'NOT OK');
       };
-      var ds = k.dong.map(function (o, i) { return [o, i]; }).sort(function (a, b) { return b[0].z - a[0].z || a[1] - b[1]; }).map(function (e) { return e[0]; })
-        .filter(function (o) { return !hienKhongDat || khongDat(o); });
-      var thanh = function (n, mau) {   // ô bề rộng vết nứt có thanh màu tỷ lệ với acrc / [a] (như file Excel)
+      var thanh = function (n, gt, gioiHan, mau) {   // ô bề rộng vết nứt có thanh màu tỷ lệ với acrc / [a] (như file Excel)
         if (!n || n.khongNut) return '<span class="muted">–</span>';
-        var tl = Math.min(100, n.aNgan / gh * 100);
-        return '<div class="thanh' + (n.aNgan > gh ? ' vuot' : '') + '" style="--w:' + tl.toFixed(0) + '%;--mau:' + mau + '"><span>' + so(n.aNgan, 3) + '</span></div>';
+        var tl = Math.min(100, gt / gioiHan * 100);
+        return '<div class="thanh' + (gt > gioiHan ? ' vuot' : '') + '" style="--w:' + tl.toFixed(0) + '%;--mau:' + mau + '"><span>' + so(gt, 3) + '</span></div>';
       };
       var tt = function (n) { return !n ? '–' : n.khongNut ? '<span class="muted">Không nứt</span>' : '<strong class="' + (n.ketLuan === 'NOT OK' ? 'vuot-chu' : '') + '">Nứt</strong>'; };
+      var gd = app.state.tinh.aDai, CAM = 'rgba(237,125,49,.55)', XANH = 'rgba(91,155,213,.55)';
+      var ds = k.dong.map(function (o, i) { return [o, i]; }).sort(function (a, b) { return b[0].z - a[0].z || a[1] - b[1]; }).map(function (e) { return e[0]; })
+        .filter(function (o) { return !hienKhongDat || khongDat(o); });
       var hang = ds.map(function (o) {
         var nn = o.nutNgoai, nt = o.nutTrong;
-        return [so(o.z, 3), so(o.MuNgoai, 1), so(o.MRngoai, 0), soO(o.tyUonNgoai, 2), so(o.MuTrong, 1), so(o.MRtrong, 0), soO(o.tyUonTrong, 2), so(o.Qu, 0), so(o.QR, 0), soO(o.tyCat, 2), soO(o.tyDaiNen, 2), so(o.N, 0),
-          tt(nn), thanh(nn, 'rgba(237,125,49,.55)'), tt(nt), thanh(nt, 'rgba(91,155,213,.55)'), U.nhanKl(!khongDat(o))];
+        return [so(o.z, 3), so(o.MuNgoai, 1), so(o.MRngoai, 0), soO(o.tyUonNgoai, 2), so(o.MuTrong, 1), so(o.MRtrong, 0), soO(o.tyUonTrong, 2), so(o.Qu, 0), so(o.QR, 0), soO(o.tyCat, 2), so(o.N, 0),
+          tt(nn), thanh(nn, nn && nn.aNgan, gh, CAM), thanh(nn, nn && nn.aDai, gd, CAM), tt(nt), thanh(nt, nt && nt.aNgan, gh, XANH), thanh(nt, nt && nt.aDai, gd, XANH), U.nhanKl(!khongDat(o))];
       });
       return loiHtml(k) + kl + cacThe + U.the('Biểu đồ', hinh) + U.the('Kết quả theo cao độ (' + ds.length + ' / ' + k.dong.length + ' nút)', U.bang(
-        ['Cao độ', 'M<sub>ngoài</sub>', 'M<sub>Rd</sub>', 'M/ M<sub>Rd</sub>', 'M<sub>trong</sub>', 'M<sub>Rd</sub>', 'M/ M<sub>Rd</sub>', 'Q', 'Q<sub>Rd</sub>', 'Q/ Q<sub>Rd</sub>', 'Q/ Q<sub>max</sub>', 'N', 'Mặt ngoài', 'a<sub>crc</sub> ngoài', 'Mặt trong', 'a<sub>crc</sub> trong', 'KL'],
-        hang, { lop: 'tbl-kq', donVi: ['(m)', 'kN.m/m', 'kN.m/m', '', 'kN.m/m', 'kN.m/m', '', 'kN/m', 'kN/m', '', '', 'kN/m', '', '(mm)', '', '(mm)', ''], canhTrai: [12, 14] }) +
-        '<p class="hint">Thanh màu trong ô a<sub>crc</sub>: độ dài tỷ lệ với a<sub>crc</sub> / giới hạn ' + so(gh, 2) + ' mm (cam: mặt ngoài, xanh: mặt trong; thanh đầy và chữ đỏ khi vượt giới hạn).</p>');
+        ['Cao độ', 'M<sub>ngoài</sub>', 'M<sub>Rd</sub>', 'M/ M<sub>Rd</sub>', 'M<sub>trong</sub>', 'M<sub>Rd</sub>', 'M/ M<sub>Rd</sub>', 'Q', 'Q<sub>Rd</sub>', 'Q/ Q<sub>Rd</sub>', 'N', 'Mặt ngoài', 'a<sub>crc</sub> ngắn', 'a<sub>crc</sub> dài', 'Mặt trong', 'a<sub>crc</sub> ngắn', 'a<sub>crc</sub> dài', 'KL'],
+        hang, { lop: 'tbl-kq', donVi: ['(m)', 'kN.m/m', 'kN.m/m', '', 'kN.m/m', 'kN.m/m', '', 'kN/m', 'kN/m', '', 'kN/m', '', '(mm)', '(mm)', '', '(mm)', '(mm)', ''], canhTrai: [11, 14] }) +
+        '<p class="hint">Thanh màu trong ô a<sub>crc</sub>: độ dài tỷ lệ với a<sub>crc</sub> / giới hạn (ngắn hạn ' + so(gh, 2) + ' mm, dài hạn ' + so(gd, 2) + ' mm) (cam: mặt ngoài, xanh: mặt trong; thanh đầy và chữ đỏ khi vượt giới hạn).</p>');
     }
   };
 
