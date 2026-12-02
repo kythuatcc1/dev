@@ -278,15 +278,23 @@
       var khongDat = function (o) {
         return (o.tyUonNgoai > 1) || (o.tyUonTrong > 1) || (o.tyCat > 1) || (o.tyDaiNen > 1) || (o.nutNgoai && o.nutNgoai.ketLuan === 'NOT OK') || (o.nutTrong && o.nutTrong.ketLuan === 'NOT OK');
       };
-      var ds = k.dong.filter(function (o) { return !hienKhongDat || khongDat(o); });
+      var ds = k.dong.map(function (o, i) { return [o, i]; }).sort(function (a, b) { return b[0].z - a[0].z || a[1] - b[1]; }).map(function (e) { return e[0]; })
+        .filter(function (o) { return !hienKhongDat || khongDat(o); });
+      var thanh = function (n, mau) {   // ô bề rộng vết nứt có thanh màu tỷ lệ với acrc / [a] (như file Excel)
+        if (!n || n.khongNut) return '<span class="muted">–</span>';
+        var tl = Math.min(100, n.aNgan / gh * 100);
+        return '<div class="thanh' + (n.aNgan > gh ? ' vuot' : '') + '" style="--w:' + tl.toFixed(0) + '%;--mau:' + mau + '"><span>' + so(n.aNgan, 3) + '</span></div>';
+      };
+      var tt = function (n) { return !n ? '–' : n.khongNut ? '<span class="muted">Không nứt</span>' : '<strong class="' + (n.ketLuan === 'NOT OK' ? 'vuot-chu' : '') + '">Nứt</strong>'; };
       var hang = ds.map(function (o) {
-        var nn = o.nutNgoai, nt = o.nutTrong, nut = function (n) { return !n ? '–' : n.khongNut ? '<span class="muted">không nứt</span>' : soO(n.aNgan / gh, 2) + ' <span class="muted">(' + so(n.aNgan, 3) + ')</span>'; };
-        return [so(o.z, 3), so(o.MuNgoai, 1), so(o.MRngoai, 0), soO(o.tyUonNgoai, 2), so(o.MuTrong, 1), so(o.MRtrong, 0), soO(o.tyUonTrong, 2), so(o.Qu, 0), so(o.QR, 0), soO(o.tyCat, 2), soO(o.tyDaiNen, 2), so(o.N, 0), nut(nn), nut(nt),
-          U.nhanKl(!khongDat(o))];
+        var nn = o.nutNgoai, nt = o.nutTrong;
+        return [so(o.z, 3), so(o.MuNgoai, 1), so(o.MRngoai, 0), soO(o.tyUonNgoai, 2), so(o.MuTrong, 1), so(o.MRtrong, 0), soO(o.tyUonTrong, 2), so(o.Qu, 0), so(o.QR, 0), soO(o.tyCat, 2), soO(o.tyDaiNen, 2), so(o.N, 0),
+          tt(nn), thanh(nn, 'rgba(237,125,49,.55)'), tt(nt), thanh(nt, 'rgba(91,155,213,.55)'), U.nhanKl(!khongDat(o))];
       });
       return loiHtml(k) + kl + cacThe + U.the('Biểu đồ', hinh) + U.the('Kết quả theo cao độ (' + ds.length + ' / ' + k.dong.length + ' nút)', U.bang(
-        ['Cao độ (m)', 'M<sub>ngoài</sub>', 'M<sub>Rd</sub>', 'M/M<sub>Rd</sub>', 'M<sub>trong</sub>', 'M<sub>Rd</sub>', 'M/M<sub>Rd</sub>', 'Q', 'Q<sub>Rd</sub>', 'Q/Q<sub>Rd</sub>', 'Q/Q<sub>max</sub>', 'N', 'acrc/[a] ngoài', 'acrc/[a] trong', 'KL'],
-        hang, { lop: 'tbl-kq', donVi: ['', 'kN.m/m', 'kN.m/m', '', 'kN.m/m', 'kN.m/m', '', 'kN/m', 'kN/m', '', '', 'kN/m', '(mm)', '(mm)', ''] }));
+        ['Cao độ', 'M<sub>ngoài</sub>', 'M<sub>Rd</sub>', 'M/ M<sub>Rd</sub>', 'M<sub>trong</sub>', 'M<sub>Rd</sub>', 'M/ M<sub>Rd</sub>', 'Q', 'Q<sub>Rd</sub>', 'Q/ Q<sub>Rd</sub>', 'Q/ Q<sub>max</sub>', 'N', 'Mặt ngoài', 'a<sub>crc</sub> ngoài', 'Mặt trong', 'a<sub>crc</sub> trong', 'KL'],
+        hang, { lop: 'tbl-kq', donVi: ['(m)', 'kN.m/m', 'kN.m/m', '', 'kN.m/m', 'kN.m/m', '', 'kN/m', 'kN/m', '', '', 'kN/m', '', '(mm)', '', '(mm)', ''], canhTrai: [12, 14] }) +
+        '<p class="hint">Thanh màu trong ô a<sub>crc</sub>: độ dài tỷ lệ với a<sub>crc</sub> / giới hạn ' + so(gh, 2) + ' mm (cam: mặt ngoài, xanh: mặt trong; thanh đầy và chữ đỏ khi vượt giới hạn).</p>');
     }
   };
 
@@ -469,7 +477,7 @@
       if (!k.dong || !k.dong.length) { window.alert('Chưa có kết quả tính toán.'); return; }
       if (CC1.giayPhep && CC1.giayPhep.khoaTinhToan) { app.datTrangThai('Giấy phép đã hết hạn: chỉ xem dự án, không xuất file.'); return; }
       app.datTrangThai('Đang tạo file Excel…');
-      (globalThis.ExcelJS ? Promise.resolve() : U.napScript('../nen-tang/vendor/exceljs-4.4.0.min.js')).then(function () { return TV.xuat.excel(app.state, k); }).then(function (b) {
+      (globalThis.ExcelJS ? Promise.resolve() : U.napScript('../nen-tang/vendor/exceljs-4.4.0.min.js')).then(function () { return globalThis.JSZip ? null : U.napScript('../nen-tang/vendor/jszip-3.10.1.min.js'); }).then(function () { return TV.xuat.excel(app.state, k); }).then(function (b) {
         U.taiXuong(new Blob([b], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), TV.xuat.tenFile(app.state));
         app.datTrangThai('Đã xuất ' + TV.xuat.tenFile(app.state));
       }).catch(function (e) { app.datTrangThai('Lỗi xuất Excel: ' + e.message); window.alert('Không xuất được Excel: ' + e.message); });

@@ -34,20 +34,39 @@
     ['ngoai', 'trong'].forEach(function (mat) { kq.vung[mat].forEach(function (v) { b.getRow(rr++).values = [mat === 'ngoai' ? 'Ngoài' : 'Trong', v.z, v.l1 + (v.l2 ? ' + ' + v.l2 : ''), v.As / 100, v.a, v.h0, v.rho, v.M, v.Q]; }); });
 
     var c = wb.addWorksheet('Kết quả'); c.views = [{ state: 'frozen', ySplit: 2 }];
-    var cot = ['Cao độ (m)', 'M ngoài', 'M_Rd ngoài', 'M/M_Rd', 'M trong', 'M_Rd trong', 'M/M_Rd', 'Q', 'Q_Rd', 'Q/Q_Rd', 'Q/Q_max (88)', 'N (kN/m)', 'acrc ngoài (mm)', 'Kết luận nứt ngoài', 'acrc trong (mm)', 'Kết luận nứt trong'];
+    var cot = ['Cao độ (m)', 'M ngoài', 'M_Rd ngoài', 'M/M_Rd', 'M trong', 'M_Rd trong', 'M/M_Rd', 'Q', 'Q_Rd', 'Q/Q_Rd', 'Q/Q_max (88)', 'N (kN/m)', 'Mặt ngoài', 'acrc ngoài (mm)', 'Mặt trong', 'acrc trong (mm)', 'Kết luận nứt'];
     c.columns = cot.map(function () { return { width: 14 }; });
+    var cuoi = 2 + kq.dong.length, gh = t.aNgan;
+    // thanh dữ liệu màu như file Excel gốc: cam (mặt ngoài), xanh (mặt trong), thang 0 … giới hạn vết nứt
+    [['N3:N' + cuoi, 'FFF4B084'], ['P3:P' + cuoi, 'FF9DC3E6']].forEach(function (x) {
+      c.addConditionalFormatting({ ref: x[0], rules: [{ type: 'dataBar', priority: 1, minLength: 0, maxLength: 100, gradient: true, cfvo: [{ type: 'num', value: 0 }, { type: 'num', value: gh }], color: { argb: x[1] } }] });
+    });
     c.getRow(1).values = ['Kết quả kiểm tra tường vây – ' + (state.duAn.ten || '') + ' (' + (kq.cheDo === 'excel' ? 'như Excel cũ' : 'TCVN 5574:2018') + ')']; c.getRow(1).font = { bold: true, size: 13 };
     tieuDe(c, cot, 2);
-    kq.dong.forEach(function (o, i) {
+    var dsx = kq.dong.map(function (o, i) { return [o, i]; }).sort(function (a, b) { return b[0].z - a[0].z || a[1] - b[1]; }).map(function (x) { return x[0]; });
+    dsx.forEach(function (o, i) {
       var r = c.getRow(3 + i), nn = o.nutNgoai, nt = o.nutTrong;
-      r.values = [o.z, o.MuNgoai, o.MRngoai, o.tyUonNgoai, o.MuTrong, o.MRtrong, o.tyUonTrong, o.Qu, o.QR, o.tyCat, o.tyDaiNen, o.N, nn ? nn.aNgan : null, nn ? nn.ketLuan : '', nt ? nt.aNgan : null, nt ? nt.ketLuan : ''];
+      r.values = [o.z, o.MuNgoai, o.MRngoai, o.tyUonNgoai, o.MuTrong, o.MRtrong, o.tyUonTrong, o.Qu, o.QR, o.tyCat, o.tyDaiNen, o.N, !nn ? '' : nn.khongNut ? 'Không nứt' : 'Nứt', nn && !nn.khongNut ? nn.aNgan : null, !nt ? '' : nt.khongNut ? 'Không nứt' : 'Nứt', nt && !nt.khongNut ? nt.aNgan : null,
+        (nn && nn.ketLuan === 'NOT OK') || (nt && nt.ketLuan === 'NOT OK') ? 'NOT OK' : 'OK'];
       [4, 7, 10, 11].forEach(function (k) { if (r.getCell(k).value > 1) r.getCell(k).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: DO } }; });
-      [14, 16].forEach(function (k) { if (r.getCell(k).value === 'NOT OK') r.getCell(k).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: DO } }; });
+      [17].forEach(function (k) { if (r.getCell(k).value === 'NOT OK') r.getCell(k).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: DO } }; });
       [2, 3, 5, 6, 8, 9, 12].forEach(function (k) { r.getCell(k).numFmt = '0.0'; });
       [4, 7, 10, 11].forEach(function (k) { r.getCell(k).numFmt = '0.000'; });
-      [13, 15].forEach(function (k) { r.getCell(k).numFmt = '0.0000'; });
+      [14, 16].forEach(function (k) { r.getCell(k).numFmt = '0.000'; });
     });
-    return wb.xlsx.writeBuffer();
+    return wb.xlsx.writeBuffer().then(function (buf) {
+      // ExcelJS ghi thêm extLst rỗng (x14:id) cho thanh dữ liệu – Excel có thể báo sửa file: bỏ phần đó
+      if (!globalThis.JSZip) return buf;
+      return globalThis.JSZip.loadAsync(buf).then(function (z) {
+        var tenSheet = Object.keys(z.files).filter(function (n) { return /^xl\/worksheets\/sheet\d+\.xml$/.test(n); });
+        return Promise.all(tenSheet.map(function (n) {
+          return z.file(n).async('string').then(function (x) {
+            var moi = x.replace(/<extLst><ext uri="\{B025F937[^]*?<\/ext><\/extLst>/g, '');
+            if (moi !== x) z.file(n, moi);
+          });
+        })).then(function () { return z.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' }); });
+      });
+    });
   }
 
   function tenFile(s) { return CC1.word.tenFileAn(['Ket_qua_tuong_vay', s.duAn.ten].filter(Boolean).join('_')) + '.xlsx'; }

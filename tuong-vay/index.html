@@ -14,8 +14,21 @@
   .the-so .gt.fail { color: var(--fail-ink); }
   .the-so .nhan { color: var(--muted); font-size: 13px; }
   .ds-tick { columns: 3 200px; }
+  .tbl-kq { table-layout: fixed; width: 100%; font-size: 12px; border-collapse: collapse; }
+  .tbl-kq th, .tbl-kq td { padding: 3px 3px; border: 1px solid var(--line); overflow: hidden; text-overflow: clip; }
+  .tbl-kq th { font-size: 11.5px; line-height: 1.2; vertical-align: middle; text-align: center; }
   .tbl-kq td, .tbl-kq .badge { white-space: nowrap; }
-  .tbl-kq td { padding-top: 3px; padding-bottom: 3px; font-size: 13px; }
+  .tbl-kq .badge { padding: 1px 4px; font-size: 10.5px; }
+  .tbl-kq td:nth-child(1) { font-weight: 600; }
+  .tbl-kq td:nth-child(13), .tbl-kq td:nth-child(15) { text-align: center; }
+  .tbl-kq th:nth-child(13), .tbl-kq th:nth-child(15) { width: 74px; }
+  .tbl-kq th:nth-child(14), .tbl-kq th:nth-child(16) { width: 64px; }
+  .tbl-kq th:nth-child(17) { width: 70px; }
+  .thanh { position: relative; padding: 1px 2px; text-align: right; }
+  .thanh::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--w); background: var(--mau); }
+  .thanh span { position: relative; }
+  .thanh.vuot::before { background: rgba(192,57,43,.55); }
+  .thanh.vuot span, .vuot-chu { color: var(--fail-ink); font-weight: 700; }
   .luoi-hinh { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; }
   .luoi-hinh .hinh { border: 1px solid var(--line); border-radius: var(--radius); background: #fff; padding: 6px; overflow: auto; }
   .luoi-hinh svg { max-width: 100%; height: auto; }
