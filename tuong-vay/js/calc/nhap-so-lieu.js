@@ -23,9 +23,12 @@
     for (var i = 0; i < n; i++) {
       var o = { z: tron(t.y[i], 4), x: tron(t.x[i], 4), Nmin: Infinity, Nmax: -Infinity, Qmin: Infinity, Qmax: -Infinity, Mmin: Infinity, Mmax: -Infinity };
       luc.forEach(function (l) {
-        o.Nmin = Math.min(o.Nmin, l.N[i]); o.Nmax = Math.max(o.Nmax, l.N[i]);
-        o.Qmin = Math.min(o.Qmin, l.Q[i]); o.Qmax = Math.max(o.Qmax, l.Q[i]);
-        o.Mmin = Math.min(o.Mmin, l.M[i]); o.Mmax = Math.max(o.Mmax, l.M[i]);
+        // có bao min / max do PLAXIS tính (Nx2Dmin…) thì dùng cùng giá trị từng giai đoạn
+        var v = function (mang, k) { return mang && mang[k] !== undefined ? mang[k][i] : undefined; };
+        var cuc = function (a, b, c) { return [a, b, c].filter(function (x) { return typeof x === 'number'; }); };
+        o.Nmin = Math.min.apply(null, [o.Nmin].concat(cuc(l.N[i], v(l, 'Nmn'), undefined))); o.Nmax = Math.max.apply(null, [o.Nmax].concat(cuc(l.N[i], v(l, 'Nmx'), undefined)));
+        o.Qmin = Math.min.apply(null, [o.Qmin].concat(cuc(l.Q[i], v(l, 'Qmn'), undefined))); o.Qmax = Math.max.apply(null, [o.Qmax].concat(cuc(l.Q[i], v(l, 'Qmx'), undefined)));
+        o.Mmin = Math.min.apply(null, [o.Mmin].concat(cuc(l.M[i], v(l, 'Mmn'), undefined))); o.Mmax = Math.max.apply(null, [o.Mmax].concat(cuc(l.M[i], v(l, 'Mmx'), undefined)));
       });
       ra.push(o);
     }

@@ -62,3 +62,11 @@ test('Bảng Pier Forces xuất từ ETABS', () => {
   assert.equal(r.N[2].Nmin, -1200);
   assert.throws(() => TV.calc.docBangEtabs('a\tb', { tang: TANG }), /tiêu đề/);
 });
+
+test('Bao min / max do PLAXIS tính (Mmn, Mmx) được dùng cùng giá trị từng giai đoạn', () => {
+  const kq = { giaiDoan: [{ ma: 'P1' }], tam: [{ ten: 'T', x: [0, 0], y: [0, -1] }],
+    luc: [{ gd: 0, tam: 0, N: [-1, -2], Q: [1, 2], M: [10, 20], Mmn: [5, -30], Mmx: [12, 40] }] };
+  const r = TV.calc.baoPlaxis(kq, ['P1']);
+  assert.equal(r[1].Mmin, -30); assert.equal(r[1].Mmax, 40); assert.equal(r[0].Mmin, 5); assert.equal(r[0].Mmax, 12);
+  assert.equal(r[1].Nmin, -2); assert.equal(r[1].Nmax, -2);
+});

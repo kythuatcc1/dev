@@ -32,6 +32,7 @@ class _RT:
     def __init__(self):
         p = _Nhom()
         p.Y, p.X, p.Nx2D, p.Q2D, p.M2D = "Y", "X", "Nx2D", "Q2D", "M2D"
+        p.M2Dmin, p.M2Dmax = "M2Dmin", "M2Dmax"
         if os.environ.get("CC1_PLAXIS_GIA_LAP") == "thieu-n":
             del p.Nx2D
         self.Plate = p
@@ -42,6 +43,7 @@ class _G:
         self.ResultTypes = _RT()
         self.Phases = [] if os.environ.get("CC1_PLAXIS_GIA_LAP") == "khong-phase" else [_Obj("Phase_1", "Initial phase"), _Obj("Phase_2", "Dao 1"), _Obj("Phase_3", "Dao 2")]
         self.Plates = [_Obj("Plate_1")]
+        self.CurrentPhase = self.Phases[1] if self.Phases and os.environ.get("CC1_PLAXIS_GIA_LAP") != "khong-hien-tai" else None
 
     def getresults(self, plate, phase, kieu, vi_tri):
         assert vi_tri == "node"
@@ -50,6 +52,10 @@ class _G:
         if kieu == "X":
             return list(X)
         N, Q, M = DATA[phase.Name.value]
+        if kieu == "M2Dmin":
+            return [m - 25.0 for m in M]
+        if kieu == "M2Dmax":
+            return [m + 40.0 for m in M]
         return list({"Nx2D": N, "Q2D": Q, "M2D": M}[kieu])
 
 

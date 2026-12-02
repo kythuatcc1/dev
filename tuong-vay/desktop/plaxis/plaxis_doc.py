@@ -79,6 +79,38 @@ def ds_so(v):
     return [float(x) for x in list(v)]
 
 
+def phase_hien_tai(g_o, phases):
+    """Giai đoạn đang chọn trong PLAXIS Output (CurrentPhase); không đọc được thì trả None."""
+    for k in ("CurrentPhase", "CurrentPhaseObject"):
+        try:
+            v = getattr(g_o, k)
+            if v is not None:
+                ma = ten_doi_tuong(v)
+                if ma in [ten_doi_tuong(p) for p in phases]:
+                    return ma
+        except Exception:  # noqa: BLE001
+            pass
+    return None
+
+
+ENV = (("Nmn", "Nx2Dmin", "Nx2DMin"), ("Nmx", "Nx2Dmax", "Nx2DMax"), ("Qmn", "Q2Dmin", "Q2DMin"), ("Qmx", "Q2Dmax", "Q2DMax"),
+       ("Mmn", "M2Dmin", "M2DMin"), ("Mmx", "M2Dmax", "M2DMax"))
+
+
+def doc_bao(g_o, plate, phase, n_nut, nhan):
+    """Bao min / max do PLAXIS tính (nếu phiên bản có): trả dict các khóa Nmn, Nmx, Qmn, Qmx, Mmn, Mmx đọc được."""
+    ra = {}
+    for khoa, *ten in ENV:
+        for t in ten:
+            if not hasattr(g_o.ResultTypes.Plate, t):
+                continue
+            v = thu("%s %s" % (t, nhan), lambda: ds_so(g_o.getresults(plate, phase, getattr(g_o.ResultTypes.Plate, t), "node")))
+            if v is not None and len(v) == n_nut:
+                ra[khoa] = v
+                break
+    return ra
+
+
 def chay(yc):
     kq = {"ok": False, "buoc": buoc, "thuHam": thu_ham}
     host = yc.get("host") or "localhost"
@@ -112,6 +144,7 @@ def chay(yc):
         kq.update(buocLoi="giai-doan", goiY="chua-mo-output", loi="Du an chua co giai doan tinh toan nao.")
         return kq
     kq["giaiDoan"] = [{"ma": ten_doi_tuong(p), "ten": ten_hien_thi(p)} for p in phases]
+    kq["hienTai"] = phase_hien_tai(g_o, phases)
     ghi_buoc("giai-doan", True, "%d giai doan" % len(phases))
     try:
         plates = list(g_o.Plates)
@@ -125,6 +158,14 @@ def chay(yc):
         return kq
     ghi_buoc("tam", True, "%d tam: %s" % (len(plates), ", ".join(ten_doi_tuong(p) for p in plates)))
     chon = list(yc.get("giaiDoan") or [])
+    if "@hien-tai" in chon:
+        chon = [c for c in chon if c != "@hien-tai"]
+        if not kq["hienTai"]:
+            ghi_buoc("phase-hien-tai", False, "Khong doc duoc phase dang chon")
+            kq.update(buocLoi="phase-hien-tai", loi="Khong doc duoc giai doan dang chon trong PLAXIS Output (hay chon giai doan thu cong).")
+            return kq
+        chon.append(kq["hienTai"])
+        ghi_buoc("phase-hien-tai", True, "Giai doan dang chon: " + kq["hienTai"])
     # danh sách để người dùng chọn (kể cả khi chưa chọn giai đoạn)
     tam_ra = []
     for p in plates:
@@ -171,7 +212,9 @@ def chay(yc):
                 ghi_buoc("noi-luc", False, "%s – %s: khong du N, Q, M" % (tam_ra[ti]["ten"], ma))
                 kq.update(buocLoi="noi-luc", loi="Khong doc duoc N, Q, M cua tam %s o giai doan %s (giai doan an toan / khong co ket qua?)." % (tam_ra[ti]["ten"], ma))
                 return kq
-            luc.append({"gd": ma_gd.index(ma), "tam": ti, "N": N, "Q": Q, "M": M})
+            muc = {"gd": ma_gd.index(ma), "tam": ti, "N": N, "Q": Q, "M": M}
+            muc.update(doc_bao(g_o, p, ph, len(ys), "%s %s" % (tam_ra[ti]["ten"], ma)))
+            luc.append(muc)
     ghi_buoc("noi-luc", True, "%d giai doan x %d tam" % (len(chon), len(plates)))
     kq["luc"] = luc
     kq["ok"] = True

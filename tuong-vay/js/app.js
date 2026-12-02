@@ -166,7 +166,8 @@
         '<li>Trong Output: <em>Expert → Configure remote scripting server</em>, bật máy chủ, ghi cổng và mật khẩu.</li><li>Nhập vào đây rồi bấm <strong>Đọc giai đoạn</strong>.</li></ol>' +
         '<div class="grid-2">' + app.oChu('plaxis.host', 'Máy chủ (thường là localhost)') + '</div><div class="params">' + app.oNhapSo('plaxis.cong', 'Cổng Output', '', '') +
         '</div><div class="grid-2">' + app.oChu('plaxis.matKhau', 'Mật khẩu máy chủ (nếu có)') + app.oChu('plaxis.python', 'Đường dẫn python.exe (để trống = tự tìm)') + '</div>' +
-        '<p class="hang-nut">' + nut('plaxis-doc', 'Đọc giai đoạn và tấm', 'Đang đọc…', 'btn-ghost') + '</p>') :
+        '<p class="hang-nut">' + nut('plaxis-doc', 'Đọc giai đoạn và tấm', 'Đang đọc…', 'btn-ghost') + nut('plaxis-lay-hien-tai', 'Lấy bao của giai đoạn đang chọn trong Output', 'Đang lấy…') + '</p>' +
+        '<p class="hint">"Giai đoạn đang chọn" là phase đang hiển thị trong PLAXIS Output; lấy N, Q, M cùng bao min / max PLAXIS tính cho phase đó (tấm đầu tiên – đổi tấm ở bước 2).</p>') :
         '';
       var cach2 = U.the(dt ? 'Hoặc cách 2: chạy script trong PLAXIS (không cần Python)' : '1. Lấy từ PLAXIS bằng script (không cần Python)', '<ol><li>Bấm <strong>Tải script</strong> để lưu file <code>lay-noi-luc-plaxis.py</code>.</li>' +
         '<li>Trong PLAXIS Output: <em>Expert → Run Python script…</em> → chọn file vừa tải. Script xuất mọi tấm, mọi giai đoạn ra <code>Documents\\plaxis-noi-luc.json</code>.</li>' +
@@ -385,6 +386,20 @@
         var s = app.state.plaxis; s.ketQua = d; s.tuFile = true; s.tam = 0; s.chon = d.giaiDoan.map(function (g) { return g.ma; }).filter(function (ma) { return d.luc.some(function (l) { return d.giaiDoan[l.gd].ma === ma; }); });
         P.loi = null; app.datTrangThai('Đã mở ' + f.ten + ': ' + d.giaiDoan.length + ' giai đoạn, ' + d.tam.length + ' tấm'); app.luu(); app.ve();
       });
+    },
+    'plaxis-lay-hien-tai': function (el, app) {
+      var s = app.state.plaxis;
+      chayPlaxis(app, 'plaxis-lay-hien-tai', ['@hien-tai'], function (r) {
+        try {
+          s.ketQua = r; s.tuFile = false; s.tam = Number(s.tam) || 0; s.chon = [r.hienTai]; s.layLuc = new Date().toISOString();
+          ketNapPlaxis(app, C.baoPlaxis(r, [r.hienTai], s.tam), 'PLAXIS – tấm ' + r.tam[s.tam].ten + ' – giai đoạn đang chọn ' + r.hienTai + ' (bao min / max)');
+        } catch (e) { P.loi = { ok: false, loi: e.message }; }
+      });
+    },
+    'plaxis-chon-hien-tai': function (el, app) {
+      var s = app.state.plaxis;
+      if (!s.ketQua || !s.ketQua.hienTai) { window.alert('Không biết giai đoạn đang chọn (file / PLAXIS không báo).'); return; }
+      s.chon = [s.ketQua.hienTai]; app.luu(); HANH_DONG['plaxis-lay'](el, app);
     },
     'plaxis-lay': function (el, app) {
       var s = app.state.plaxis;
