@@ -80,6 +80,7 @@ namespace MctEtabs
                     case "phan-tich": LenhPhanTich.Chay(kq, yc); break;
                     case "tu-chup": LenhTuChup.Chay(kq, yc); break;
                     case "kingpost-doc": LenhKingpost.Chay(kq, yc); break;
+                    case "tuong-vay-doc": LenhTuongVay.Chay(kq, yc); break;
                     case "go-dang-ky-giao-dien": LenhDangKy.Chay(kq, yc, true); break;
                     default: kq.Dung("doc-yeu-cau", "Lenh chua ho tro: " + yc.Lenh); break;
                 }

@@ -64,6 +64,7 @@ namespace ETABSv1
         cGroup GroupDef { get; }
         cSelect SelectObj { get; }
         cLoadCases LoadCases { get; }
+        cPierLabel PierLabel { get; }
         int SetPresentUnits(eUnits Units);
         int InitializeNewModel(eUnits Units = eUnits.kip_in_F);
         int GetVersion(ref string Version, ref double MyVersionNumber);
@@ -150,6 +151,8 @@ namespace ETABSv1
     public interface cAnalysisResults
     {
         cAnalysisResultsSetup Setup { get; }
+        int PierForce(ref int NumberResults, ref string[] StoryName, ref string[] PierName, ref string[] LoadCase, ref string[] Location, ref double[] P, ref double[] V2,
+                      ref double[] V3, ref double[] T, ref double[] M2, ref double[] M3);
         int FrameForce(string Name, eItemTypeElm ItemTypeElm, ref int NumberResults, ref string[] Obj, ref double[] ObjSta, ref string[] Elm, ref double[] ElmSta,
                        ref string[] LoadCase, ref string[] StepType, ref double[] StepNum, ref double[] P, ref double[] V2, ref double[] V3, ref double[] T, ref double[] M2, ref double[] M3);
         int JointDispl(string Name, eItemTypeElm ItemTypeElm, ref int NumberResults, ref string[] Obj, ref string[] Elm, ref string[] LoadCase, ref string[] StepType,
@@ -202,6 +205,7 @@ namespace ETABSv1
     }
     public interface cSelect { int GetSelected(ref int NumberItems, ref int[] ObjectType, ref string[] ObjectName); }
     public interface cLoadCases { int GetNameList(ref int NumberNames, ref string[] MyName); }
+    public interface cPierLabel { int GetNameList(ref int NumberNames, ref string[] MyName); }
 
     /// <summary>Trạng thái mô hình giả lập.</summary>
     internal sealed partial class MoHinh
@@ -310,6 +314,8 @@ namespace ETABSv1
         {
             if (TinhHuong == "treo") System.Threading.Thread.Sleep(600000);
             if (TinhHuong.StartsWith("boc-rong")) return new wOAPI(null);
+            string tv = Environment.GetEnvironmentVariable("MCT_GIA_LAP_TUONG");
+            if (!string.IsNullOrEmpty(tv)) return new wOAPI(MoHinh.NapTuongVay(tv));
             string kp = Environment.GetEnvironmentVariable("MCT_GIA_LAP_KINGPOST");
             if (!string.IsNullOrEmpty(kp)) return new wOAPI(MoHinh.NapKingpost(kp));
             string mo = Environment.GetEnvironmentVariable("MCT_GIA_LAP_MO");
@@ -328,7 +334,7 @@ namespace ETABSv1
     }
 
     public partial class wSapModel : cSapModel, cFile, cStory, cPropMaterial, cPropFrame, cPropArea, cPointObj, cFrameObj, cAreaObj, cLoadPatterns, cCombo, cView,
-                             cAnalyze, cAnalysisResults, cAnalysisResultsSetup, cPointElm, cPropPointSpring, cEditPoint, cGroup, cSelect, cLoadCases
+                             cAnalyze, cAnalysisResults, cAnalysisResultsSetup, cPointElm, cPropPointSpring, cEditPoint, cGroup, cSelect, cLoadCases, cPierLabel
     {
         private readonly MoHinh _goc;
         internal wSapModel(MoHinh goc) { _goc = goc; }
