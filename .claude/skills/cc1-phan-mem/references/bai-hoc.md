@@ -2,6 +2,9 @@
 
 Cách ghi: `- <ngày> | <tình huống> | <bài học / cách đúng>`.
 
+- 2026-12-02 | Kiểm tra Excel tường vây theo TCVN 5574:2018 | tải bản gốc (curl PDF → pdftotext) rồi đối chiếu từng công thức; so công thức theo CỘT giữa các dòng (openpyxl, thay số dòng bằng #) – tìm ra dòng 99+ còn công thức cũ; LibreOffice tính lại để loại trừ cache cũ. Module mới: `tuong-vay/` (module 3), kho ở nhánh Kingpost (nhánh được giao có thể không chứa mã – kiểm tra `git branch -a` trước khi hỏi người dùng).
+- 2026-12-02 | Cầu nối mới | dotnet cài bằng dotnet-install.sh vào thư mục tạm; biên dịch + thử với ETABS giả (thêm cPierLabel, PierForce vào gia-lap); PLAXIS: Python plxscripting (Nx2D, Q2D, M2D, getresults(..., 'node')) thử bằng plxscripting giả; chưa thử PLAXIS / ETABS thật.
+
 - 2026-11-30 | Kingpost bước 3: tách nền tảng | tạo nen-tang/ cho module mới trước, CHƯA chuyển module 1 (đổi đường dẫn = đổi cả cách đóng gói / vỏ Electron) – làm cùng bước vỏ Electron chung với so Word từng byte; hàm Word chép NGUYÊN để sau này thay được.
 - 2026-11-30 | Kingpost: xem thuyết minh / giao diện bằng ảnh trước khi báo | lần đầu luôn có lỗi trình bày (bìa lặp chữ, bảng xuống dòng, cột hẹp, nhãn ✓ lặp do CSS ::before) – render PDF/ảnh và sửa trước khi gửi.
 - 2026-11-30 | Kingpost: cầu nối chạy được trên ETABS thật nhưng lõi tính lỗi khi đưa số liệu thật vào (chế độ tcvn đòi tdAlpha mà test luôn truyền sẵn) | sau mỗi lần người dùng gửi số liệu thật: chạy TOÀN BỘ chuỗi tính với số liệu đó (giữ ngoài Git nếu có thông tin cá nhân), thêm test cho đúng đường đi đó.
@@ -24,4 +27,4 @@ Cách ghi: `- <ngày> | <tình huống> | <bài học / cách đúng>`.
 - 2026-11-30 | Kingpost: vỏ chung + thuyết minh theo mẫu thẩm tra | vỏ Electron chung ở nen-tang/desktop (chọn module, cầu nối + giấy phép dùng lại của mong-cau-thap/desktop); đóng gói: `cd nen-tang/desktop && npm i && node dong-goi.js` (supabase-config.json lấy anon key qua Management API, đã gitignore); thử bằng `npm run thu-vo` (Electron + ETABS giả). Nút ETABS dùng CC1.etabs (nen-tang/js/etabs-ui.js), toHop ['*'] = mọi tổ hợp. Thuyết minh kingpost theo mẫu MD3-1: đề mục đánh số 1./1.1., phần khổ ngang, hình lưu IndexedDB (KP.hinh); word.js thêm tieuDeSo, cacPhan, moTa (không đổi đường mặc định).
 - 2026-11-30 | Kingpost: xuất Excel có công thức | kingpost/js/xuat/excel.js (ExcelJS vendor ở nen-tang/vendor) – toàn bộ kiểm tra TCVN là công thức sống (tên vùng TD_*, KT_*, GDS_*); hàm mới phải ghi `_xlfn.MAXIFS` (không thì LibreOffice/Excel báo #NAME?). Kiểm chứng: mở bằng `soffice --convert-to xlsx` rồi so 4066 dòng với JS (sai số 1e-15). Chỉ xuất theo phương pháp tcvn.
 
-Phiên bản skill: 2026-11-30
+Phiên bản skill: 2026-12-02
