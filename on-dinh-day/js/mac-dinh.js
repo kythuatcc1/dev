@@ -7,12 +7,13 @@
   OD.macDinh = {
     phienBan: 1,
     cheDo: 'hieu-chinh',
-    chung: { gammaW: 10, heSoDst: 1.35, heSoStb: 0.9 }
+    thongSo: { gammaW: 10, heSoDst: 1.35, heSoStb: 0.9 }
   };
 
-  OD.matCatMoi = function (ten) {
+  // tuyChon.dungChung = true: lấy cao độ / đất từ dữ liệu chung của dự án hầm (khi chạy trong phần mềm CC1 Hầm)
+  OD.matCatMoi = function (ten, tuyChon) {
     return {
-      ten: ten || 'Mặt cắt 1', giaiDoan: 'Giai đoạn đào xuống đáy hố', ghiChu: '',
+      ten: ten || 'Mặt cắt 1', giaiDoan: 'Giai đoạn đào xuống đáy hố', ghiChu: '', dungChung: !!(tuyChon && tuyChon.dungChung),
       hinhHoc: { chanTuong: -13, daiHo: -8.3, mnnNgoai: -4, mnnTrong: -9.3, bienThamNgoai: '', bienKhongTham: -20, beRongDay: 24 },
       dat: { ten: 'Cát xốp', gamma: 20.2, Gs: 2.67, e: 0.57 },
       fs: { gradient: 2, terzaghi: 1.5, bungNen: 1.2, xoiNgam: 1.4 },

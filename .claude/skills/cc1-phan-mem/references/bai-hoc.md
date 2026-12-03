@@ -29,4 +29,6 @@ Cách ghi: `- <ngày> | <tình huống> | <bài học / cách đúng>`.
 - 2026-12-03 | Module ổn định đáy hố đào từ Excel SAND_BOILING (xls, nhiều sheet ẩn) | đọc .xls bằng `soffice --convert-to xlsx` + openpyxl (liệt kê CẢ sheet ẩn – bộ tính cả dự án nằm trong đó); trích đúng ô, ghim vào `tests/excel-tham-chieu.json`; ảnh người dùng gửi cũng là ca test (F = 1,135). Người dùng cho phép sửa lỗi Excel (ô D45) → giữ chế độ `excel` để đối chiếu.
 - 2026-12-03 | Xem ảnh chụp mới thấy sơ đồ ở trang nhập không vẽ lại khi gõ; nhãn SVG chồng nhau; bảng thông số Word bẻ "FAIL" | luôn tự chụp UI sau khi NHẬP số (không chỉ trạng thái mặc định) và dựng Word → PDF → ảnh trước khi báo xong; hình phụ thuộc số liệu đặt ở vùng ketQua.
 
+- 2026-12-03: người dùng sửa hướng: không làm module lẻ mà một phần mềm nhiều bài theo biện pháp (CC1 Hầm). Bài học: khi yêu cầu có vẻ "thêm module", hỏi lại luồng tổng thể trước; module mới nên tách lõi + UI + Word + Excel dùng lại được để cắm vào host. Xem `references/ham.md`.
+
 Phiên bản skill: 2026-12-03

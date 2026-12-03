@@ -1,7 +1,8 @@
 // Trạng thái giao diện ↔ lõi tính (hàm thuần, dùng cho app.js, thuyết minh và test).
 //   macDinhUngDung()       : trạng thái app mới
-//   tinhMatCat(state, mc)  : kết quả một mặt cắt  → { dongTham, cat soi…, bang: [dòng tổng hợp], loi, canhBao, dat }
-//   tinhUngDung(state)     : mọi mặt cắt          → { matCat: [...], soKiemTra, soKhongDat, loi }
+//   mcHieuLuc(mc, chung)   : mặt cắt sau khi lấy số liệu chung (nếu mc.dungChung) – chung = { hinhHoc, dat }
+//   tinhMatCat(state, mc, chung) : kết quả một mặt cắt  → { dongTham, cat soi…, bang: [dòng tổng hợp], loi, canhBao, dat }
+//   tinhUngDung(state, chung) : mọi mặt cắt          → { matCat: [...], soKiemTra, soKhongDat, loi }
 (function (OD) {
   'use strict';
   OD.calc = OD.calc || {};
@@ -19,7 +20,7 @@
         chuDauTu: '', tuVanGiamSat: '', nhaThau: 'TỔNG CÔNG TY XÂY DỰNG SỐ 1 - CTCP', donViThamTra: '' },
       thuyetMinh: { tongQuan: '', trinhTu: '', coSo: '', nhanXet: '' },
       cheDo: md.cheDo,
-      chung: sao(md.chung),
+      thongSo: sao(md.thongSo),
       chon: 0,
       matCat: [OD.matCatMoi('Mặt cắt 1')]
     };
@@ -27,9 +28,19 @@
 
   function thieu(obj, ds) { return ds.filter(function (k) { return !coGiaTri(obj[k]); }); }
 
-  function tinhMatCat(state, mc) {
-    var t = T(), gw = state.chung.gammaW, loi = [], canhBao = [], bang = [];
-    var h = mc.hinhHoc, kq = { ten: mc.ten, loi: loi, canhBao: canhBao, bang: bang };
+  // Mặt cắt dùng số liệu chung: ô số của dữ liệu chung (khác rỗng) thay ô của mặt cắt
+  function mcHieuLuc(mc, chung) {
+    if (!mc.dungChung || !chung) return mc;
+    var c = sao(mc);
+    Object.keys(chung.hinhHoc || {}).forEach(function (k) { if (coGiaTri(chung.hinhHoc[k])) c.hinhHoc[k] = chung.hinhHoc[k]; else if (k !== 'bienThamNgoai') c.hinhHoc[k] = ''; });
+    Object.keys(chung.dat || {}).forEach(function (k) { if (k === 'ten' ? chung.dat.ten : coGiaTri(chung.dat[k])) c.dat[k] = chung.dat[k]; else if (k !== 'ten') c.dat[k] = ''; });
+    return c;
+  }
+
+  function tinhMatCat(state, mc0, chung) {
+    var mc = mcHieuLuc(mc0, chung);
+    var t = T(), gw = state.thongSo.gammaW, loi = [], canhBao = [], bang = [];
+    var h = mc.hinhHoc, kq = { ten: mc.ten, mc: mc, loi: loi, canhBao: canhBao, bang: bang };
     var hh = { chanTuong: h.chanTuong, daiHo: h.daiHo, mnnNgoai: h.mnnNgoai, mnnTrong: h.mnnTrong, bienThamNgoai: coGiaTri(h.bienThamNgoai) ? h.bienThamNgoai : h.mnnNgoai };
     var tc = thieu(hh, ['chanTuong', 'daiHo', 'mnnNgoai']);
     if (tc.length) { loi.push('Thiếu cao độ chân tường / đáy hố / MNN ngoài tường.'); kq.dat = null; return kq; }
@@ -44,7 +55,7 @@
         var dat = { gamma: mc.dat.gamma, Gs: mc.dat.Gs, e: mc.dat.e };
         if (!dt.loi.length) {
           if (coGiaTri(dat.gamma)) {
-            var ec7 = kq.catSoiEC7 = t.catSoiEC7(hh, dt, dat, { dst: state.chung.heSoDst, stb: state.chung.heSoStb }, state.cheDo, gw);
+            var ec7 = kq.catSoiEC7 = t.catSoiEC7(hh, dt, dat, { dst: state.thongSo.heSoDst, stb: state.thongSo.heSoStb }, state.cheDo, gw);
             ec7.canhBao.forEach(function (x) { canhBao.push(x); });
             bang.push({ ma: '3.1', ten: 'Cát sôi – Eurocode 7 (EN 1997-1, HYD)', fs: ec7.fs, fsYc: ec7.fsYc, dat: ec7.dat });
           } else loi.push('Thiếu dung trọng γ của đất đáy hố.');
@@ -92,16 +103,17 @@
     return kq;
   }
 
-  function tinhUngDung(state) {
+  function tinhUngDung(state, chung) {
     var loi = [];
     if (!state.matCat || !state.matCat.length) loi.push('Chưa có mặt cắt nào.');
-    var ds = (state.matCat || []).map(function (mc) { return tinhMatCat(state, mc); });
+    var ds = (state.matCat || []).map(function (mc) { return tinhMatCat(state, mc, chung); });
     var soKT = 0, soKD = 0;
     ds.forEach(function (m) { m.bang.forEach(function (b) { soKT++; if (!b.dat) soKD++; }); });
     return { matCat: ds, soKiemTra: soKT, soKhongDat: soKD, loi: loi };
   }
 
   OD.macDinhUngDung = macDinhUngDung;
+  OD.calc.mcHieuLuc = mcHieuLuc;
   OD.calc.tinhMatCat = tinhMatCat;
   OD.calc.tinhUngDung = tinhUngDung;
 })(globalThis.OD = globalThis.OD || {});

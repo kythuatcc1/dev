@@ -7,6 +7,7 @@
 | 2 | Kingpost | `kingpost/` (namespace `KP`) | lõi tính TCVN 5575:2024 (khớp Excel), cầu nối `kingpost-doc` (chạy trên ETABS 23 thật), giao diện + thuyết minh Word trên nen-tang xong; chờ vỏ Electron chung – xem `references/kingpost.md` |
 | 3 | Tường vây | `tuong-vay/` (namespace `TV`) | nối PLAXIS, kiểm tra thép / cắt / nứt – xem README |
 | 4 | Ổn định đáy hố đào | `on-dinh-day/` (namespace `OD`) | lõi tính khớp Excel, giao diện, thuyết minh Word xong; chờ vỏ Electron chung + đối chiếu TCVN – xem `references/on-dinh-day.md` |
+| 5 | CC1 Hầm (host nhiều bài theo biện pháp) | `ham/` (namespace `HAM`) | khung + bottom-up (bài gộp: ổn định đáy hố); xem `references/ham.md` |
 | 5… | (người dùng sẽ giao: top-down, chống ngang/neo…) | | |
 
 ## Hiện trạng
