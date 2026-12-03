@@ -26,5 +26,7 @@ Cách ghi: `- <ngày> | <tình huống> | <bài học / cách đúng>`.
 
 - 2026-11-30 | Kingpost: vỏ chung + thuyết minh theo mẫu thẩm tra | vỏ Electron chung ở nen-tang/desktop (chọn module, cầu nối + giấy phép dùng lại của mong-cau-thap/desktop); đóng gói: `cd nen-tang/desktop && npm i && node dong-goi.js` (supabase-config.json lấy anon key qua Management API, đã gitignore); thử bằng `npm run thu-vo` (Electron + ETABS giả). Nút ETABS dùng CC1.etabs (nen-tang/js/etabs-ui.js), toHop ['*'] = mọi tổ hợp. Thuyết minh kingpost theo mẫu MD3-1: đề mục đánh số 1./1.1., phần khổ ngang, hình lưu IndexedDB (KP.hinh); word.js thêm tieuDeSo, cacPhan, moTa (không đổi đường mặc định).
 - 2026-11-30 | Kingpost: xuất Excel có công thức | kingpost/js/xuat/excel.js (ExcelJS vendor ở nen-tang/vendor) – toàn bộ kiểm tra TCVN là công thức sống (tên vùng TD_*, KT_*, GDS_*); hàm mới phải ghi `_xlfn.MAXIFS` (không thì LibreOffice/Excel báo #NAME?). Kiểm chứng: mở bằng `soffice --convert-to xlsx` rồi so 4066 dòng với JS (sai số 1e-15). Chỉ xuất theo phương pháp tcvn.
+- 2026-12-03 | Module ổn định đáy hố đào từ Excel SAND_BOILING (xls, nhiều sheet ẩn) | đọc .xls bằng `soffice --convert-to xlsx` + openpyxl (liệt kê CẢ sheet ẩn – bộ tính cả dự án nằm trong đó); trích đúng ô, ghim vào `tests/excel-tham-chieu.json`; ảnh người dùng gửi cũng là ca test (F = 1,135). Người dùng cho phép sửa lỗi Excel (ô D45) → giữ chế độ `excel` để đối chiếu.
+- 2026-12-03 | Xem ảnh chụp mới thấy sơ đồ ở trang nhập không vẽ lại khi gõ; nhãn SVG chồng nhau; bảng thông số Word bẻ "FAIL" | luôn tự chụp UI sau khi NHẬP số (không chỉ trạng thái mặc định) và dựng Word → PDF → ảnh trước khi báo xong; hình phụ thuộc số liệu đặt ở vùng ketQua.
 
-Phiên bản skill: 2026-12-02
+Phiên bản skill: 2026-12-03

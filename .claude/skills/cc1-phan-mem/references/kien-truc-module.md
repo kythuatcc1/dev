@@ -5,7 +5,9 @@
 |---|---|---|---|
 | 1 | Móng cẩu tháp | `mong-cau-thap/` | xong (mẫu tham chiếu) |
 | 2 | Kingpost | `kingpost/` (namespace `KP`) | lõi tính TCVN 5575:2024 (khớp Excel), cầu nối `kingpost-doc` (chạy trên ETABS 23 thật), giao diện + thuyết minh Word trên nen-tang xong; chờ vỏ Electron chung – xem `references/kingpost.md` |
-| 3… | (người dùng sẽ giao) | | |
+| 3 | Tường vây | `tuong-vay/` (namespace `TV`) | nối PLAXIS, kiểm tra thép / cắt / nứt – xem README |
+| 4 | Ổn định đáy hố đào | `on-dinh-day/` (namespace `OD`) | lõi tính khớp Excel, giao diện, thuyết minh Word xong; chờ vỏ Electron chung + đối chiếu TCVN – xem `references/on-dinh-day.md` |
+| 5… | (người dùng sẽ giao: top-down, chống ngang/neo…) | | |
 
 ## Hiện trạng
 - **`nen-tang/` đã tạo (30/11/2026)**: `css/` + logo, `vendor/docx`, `js/ha-tang.js` (`CC1.taoUngDung`, `CC1.ui`), `js/word.js` (`CC1.word`, hàm lấy nguyên từ thuyết minh móng cẩu tháp). Xem `nen-tang/README.md`.

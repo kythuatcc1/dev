@@ -1,0 +1,27 @@
+{
+  "_nguon": "File SAND_BOILING.xls (CC1) – giá trị tính sẵn trong ô; ô đầu vào giữ nguyên, cao độ âm dưới mặt đất",
+  "catSoi": {
+    "1-1": { "h": { "chanTuong": -13, "daiHo": -8.3, "mnnNgoai": -4, "mnnTrong": -9.3, "bienThamNgoai": -4 }, "dat": { "gamma": 20.2, "Gs": 2.67, "e": 0.57 },
+      "dh": 5.3, "L": 12.7, "i": 0.417322834645669, "ec7": { "dstF": 20.8452755905512, "stbF": 43.146, "fs": 3.10473227944926, "dat": true },
+      "icr": 1.06369426751592, "kGrad": 2.54885230140608, "terzaghi": 1.80905660377358 },
+    "2-2": { "h": { "chanTuong": -15, "daiHo": -9.3, "mnnNgoai": -4, "mnnTrong": -10.3, "bienThamNgoai": -4 }, "dat": { "gamma": 20.2, "Gs": 2.67, "e": 0.57 },
+      "dh": 6.3, "L": 15.7, "i": 0.401273885350319, "ec7": { "dstF": 25.4608280254777, "stbF": 52.326, "fs": 3.08273556231003, "dat": true },
+      "icr": 1.06369426751592, "kGrad": 2.65079365079365, "terzaghi": 1.84571428571429 },
+    "2-3": { "h": { "chanTuong": -18, "daiHo": -9.3, "mnnNgoai": -2, "mnnTrong": -12.3, "bienThamNgoai": -2 }, "dat": { "gamma": 19.1, "Gs": 2.69, "e": 0.75 },
+      "dh": 10.3, "L": 21.7, "i": 0.474654377880184, "terzaghi": 1.53728155339806, "terzaghiDat": true },
+    "L18": { "h": { "chanTuong": -18, "daiHo": -11.3, "mnnNgoai": -2, "mnnTrong": -12.3, "bienThamNgoai": -2 }, "dat": { "gamma": 19.1, "Gs": 2.69, "e": 0.75 },
+      "dh": 10.3, "L": 21.7, "i": 0.474654377880184, "terzaghi": 1.18388349514563, "terzaghiDat": false }
+  },
+  "bungNen": {
+    "sheetUpheaval": { "h": { "daiHo": -8.9, "mnnNgoai": -3.5 }, "b": { "dayLop": -14.5, "lop": [ { "ten": "Lớp 3-4", "cotDay": -14.5, "gamma": 19.5 } ] },
+      "fsYc": 1.2, "hw": 11, "tong": 109.2, "F": 0.992727272727273, "dat": false },
+    "anh": { "h": { "daiHo": -12.7, "mnnNgoai": -0.8 }, "b": { "dayLop": -29.7, "lop": [ { "ten": "Lớp 2", "cotDay": -18.9, "gamma": 19.3 }, { "ten": "Lớp 3", "cotDay": -23.4, "gamma": 20 }, { "ten": "Lớp 4", "cotDay": -29.7, "gamma": 18.8 } ] },
+      "hw": 28.9, "hi": [6.2, 4.5, 6.3], "F": 1.135294117647059 }
+  },
+  "xoiNgam": {
+    "h": { "chanTuong": -22, "daiHo": -13, "mnnNgoai": -3.5 },
+    "x": { "Nf": 5, "Ne": 9, "n": 4, "k": 7.2e-6, "gammaP": 9.95, "haMNN": -13.5, "bienKhongTham": -37 },
+    "kq": { "dh": 10, "q": 4e-5, "qGio": 0.144, "HAB": 33.5, "dH0": 1.11111111111111, "dHD": 4.44444444444445, "hD": 14.0555555555556,
+      "dhD": 5.55555555555556, "uD": 55.5555555555556, "D": 8.5, "W": 84.575, "F": 1.52235, "Ks": 1.6915 }
+  }
+}
