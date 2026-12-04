@@ -67,3 +67,12 @@ test('Excel chung: có sheet tổng hợp, dữ liệu chung, bài; công thức
   let ct = 0; wb.getWorksheet('Day ho 1').eachRow((r) => r.eachCell((c) => { if (c.value && c.value.formula) ct++; }));
   assert.ok(ct >= 20, 'số công thức ' + ct);
 });
+
+test('semi top-down: đủ 9 bước theo trình tự ETABS → PLAXIS → ETABS → TTGH, đều có hướng dẫn, trộn bài ổn định đáy', () => {
+  const b = HAM.bienPhap['semi-top-down'].buoc.map((x) => x.id);
+  assert.deepEqual(b, ['du-lieu', 'etabs-do-cung', 'plaxis', 'tuong-vay', 'on-dinh-day', 'etabs-ket-cau', 'ttgh', 'kingpost', 'tong-hop']);
+  assert.ok(HAM.bienPhap['semi-top-down'].buoc.every((x) => x.huongDan));
+  const s = trangThai(); s.bienPhap = 'semi-top-down';
+  const k = HAM.tinhTatCa(s);
+  assert.equal(k.buoc.length, 9); assert.equal(k.buoc.find((x) => x.id === 'on-dinh-day').trangThai, true);
+});

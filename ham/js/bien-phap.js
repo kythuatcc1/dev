@@ -65,6 +65,44 @@
     ]
   };
 
+  function buocBU(id) { return BOTTOM_UP.buoc.filter(function (b) { return b.id === id; })[0]; }
+  // Semi top-down: trình tự do kỹ sư CC1 đưa ra (ETABS lấy độ cứng sàn → PLAXIS → ETABS kết cấu có lỗ mở → kiểm tra TTGH1, TTGH2);
+  // số liệu mẫu và công thức rút từ thuyết minh MD3-1 và báo cáo thẩm tra của dự án đó.
+  var SEMI_TOP_DOWN = {
+    id: 'semi-top-down', ten: 'Semi top-down',
+    moTa: 'Dùng dầm sàn các tầng hầm trên làm hệ chống tường vây; phần hầm dưới đào và thi công theo bottom-up. Trình tự: ETABS lấy độ cứng sàn → PLAXIS tính tường vây, nội lực sàn, ổn định → ETABS kết cấu có lỗ mở → kiểm tra TTGH1, TTGH2. Các bài tính ngoài phần mềm hiện ghi kết quả thủ công.',
+    buoc: [BUOC_DU_LIEU,
+      { id: 'etabs-do-cung', ten: 'ETABS – độ cứng sàn làm chống (EA tương đương)', bai: null, module: null, huongDan: {
+        mucDich: 'Dựng mô hình ETABS của sàn từng tầng (có lỗ mở thi công, gia cường lỗ mở) chịu một áp lực ngang giả định, đọc chuyển vị để suy ra độ cứng EA nhập vào PLAXIS (phần tử anchor / chống).',
+        soLieu: ['Mặt bằng sàn từng tầng (T1, B1, B2…) với lỗ mở thi công và biện pháp gia cường lỗ mở', 'Bê tông: Rb, Eb (ví dụ B35: Eb = 34 500 MPa); chiều dày sàn, dầm', 'Áp lực ngang giả định q (kN/m) đặt lên mép tường vây; chiều dài tương đương L của sàn'],
+        cacBuoc: ['Dựng sàn (shell) và dầm theo bản vẽ, kể cả lỗ mở; gối tại vị trí cột / vách (nếu có).', 'Đặt áp lực đơn vị / giả định q lên hai mép tường, chạy mô hình, đọc chuyển vị ngang Δ (Δ = Δ1 + Δ2 nếu hai phía).', 'Tính EA = N·L / Δ (N = q × bề rộng, L = chiều dài tương đương).', 'Nhân hệ số giảm độ cứng do bê tông chưa đạt cường độ: γ·EA (mẫu MD3-1: T1 bê tông R28 đạt 80% → γ = 0,8; B1, B2 bê tông R7 đạt 90% → γ = 0,9).', 'Nhập γ·EA cho từng tầng vào PLAXIS (khoảng cách dọc công trình L_spacing = 1 m).'],
+        tieuChuan: ['TCVN 5574:2018 – mô đun đàn hồi bê tông', 'Công thức Δ = N·L/EA → EA = N·L/Δ'],
+        luuY: ['Thử mẫu MD3-1: T1 N = 204, L = 51,5, Δ = 8,35 mm → EA = 1 258 204; γEA = 1 006 563 kN/m.', 'Áp lực đất giả định lấy sát kết quả PLAXIS để độ cứng phù hợp; có thể lặp lại 2 vòng.', 'Chưa có bài tính trong phần mềm: ghi kết quả EA từng tầng vào ô bên dưới.'] } },
+      { id: 'plaxis', ten: 'PLAXIS – tường vây, nội lực vào sàn, ổn định tổng thể', bai: null, module: null, huongDan: {
+        mucDich: 'Mô hình bài toán phẳng PLAXIS 2D theo từng giai đoạn đào – thi công sàn để lấy nội lực tường vây, lực tác dụng lên từng sàn, chuyển vị tường và hệ số ổn định tổng thể.',
+        soLieu: ['Địa chất theo lớp: mô hình đất (HS / Mohr-Coulomb), drained / undrained, γ, c, φ, E50, Eoed, Eur, m, hệ số thấm', 'Tường vây (bề dày, chiều dài, EA, EI) và độ cứng sàn từ bước ETABS', 'Phụ tải ngoài công trình lân cận, tải thi công', 'Các giai đoạn đào và cao độ từng đợt'],
+        cacBuoc: ['Khai báo địa chất, mực nước ngầm, tường vây (plate) và các sàn (anchor với EA của bước trước).', 'Mô phỏng từng phase: đào đợt 1 → thi công sàn T1 → đào đợt 2 → sàn B1 → đào đợt 3 → sàn B2 → đào tới đáy móng.', 'Đọc nội lực tường (M, Q, N lớn nhất), chuyển vị ngang lớn nhất, lực ngang lên từng sàn (nhập sang ETABS ở bước sau).', 'Kiểm tra chuyển vị ngang lớn nhất ≤ [Δ] = H/200 (mẫu MD3-1: 58,75 mm < 70 mm).', 'Tính ổn định tổng thể bằng phân tích giảm c–φ: ΣMsf phải lớn hơn hệ số yêu cầu (mẫu MD3-1: 2,270 > 1,4).', 'Lập bảng ngưỡng chuyển vị tường theo giai đoạn đào cho quan trắc: cảnh báo / tạm dừng thi công.'],
+        tieuChuan: ['TCVN 9362:2012; TCVN 10304:2025 (tường vây, ổn định hố đào); [Δ] = H/200 theo thuyết minh mẫu', 'Hệ số ổn định tổng thể yêu cầu: do dự án quy định (mẫu 1,4) – chưa kiểm chứng theo điều khoản TCVN'],
+        luuY: ['Phần mềm không kết nối PLAXIS: nhập tay giá trị lớn nhất vào ô kết quả bên dưới.', 'Lực ngang lên sàn (mẫu MD3-1: T1 178 kN, B1 305 kN, B2 500 kN) dùng ở bước ETABS kết cấu.'] } },
+      buocBU('tuong-vay'),
+      buocBU('on-dinh-day'),
+      { id: 'etabs-ket-cau', ten: 'ETABS – kết cấu sàn có lỗ mở, tải thi công, tổ hợp', bai: null, module: null, huongDan: {
+        mucDich: 'Dựng mô hình ETABS kết cấu thật của sàn / dầm từng tầng (có lỗ mở), gán áp lực đất từ PLAXIS và tải thi công, chạy các tổ hợp để lấy nội lực kiểm tra.',
+        soLieu: ['Lực ngang do đất từ PLAXIS lên từng sàn', 'Tải thi công: xe đào, xe chở đất, xe trộn bê tông, xe chở thép, cẩu (trọng lượng, kích thước, hệ số vượt tải)', 'Hoạt tải người thi công trên sàn hầm (mẫu 2,5 kN/m²)', 'Hệ số vượt tải: tĩnh tải, hoạt tải (mẫu 1,1 và 1,2)'],
+        cacBuoc: ['Quy đổi tải xe thành tải phân bố đều: q = (W_xe + W_hàng)·γQ / S, S = L × B (mẫu: xe đào 0,9 m³ q = 10,90 kN/m²; cẩu Kato q = 19,22 kN/m²).', 'Chọn hoạt tải thi công cho sàn T1 (mẫu 20 kN/m²; vùng hạn chế 5 kN/m²) và lót thép tấm tại vị trí máy đào.', 'Gán lực ngang của đất lên sàn (Earth), tải thi công và trọng lượng bản thân (Self weight × 1,0).', 'Lập tổ hợp: Combo 1 = 1,1TT + 1,2HT; Combo 2 = 1,1TT + 1,2HT + 1,2Earth.', 'Chạy mô hình; xuất M, Q, chuyển vị dầm / sàn; xuất phản lực lên kingpost cho bước kingpost.'],
+        tieuChuan: ['TCVN 2737:2023 – tải trọng và tác động', 'Hệ số vượt tải theo quy định dự án (mẫu 1,1 và 1,2)'],
+        luuY: ['Kiểm tra giai đoạn bê tông chưa đạt cường độ: T1 theo R28 đạt 80%; B1, B2 theo R7 đạt 90% (mẫu MD3-1).', 'Chưa có bài tính trong phần mềm: ghi tóm tắt tải và tổ hợp vào ô bên dưới.'] } },
+      { id: 'ttgh', ten: 'Kiểm tra TTGH1, TTGH2: dầm, sàn, nứt, võng, xuyên thủng', bai: null, module: null, huongDan: {
+        mucDich: 'Từ nội lực ETABS, kiểm tra khả năng chịu lực (TTGH1) và nứt, độ võng (TTGH2) của dầm, sàn, sàn mũ nấm; kiểm tra xuyên thủng tại kingpost.',
+        soLieu: ['M, Q của dầm và dải sàn (M22, M33, S22 trong ETABS)', 'Tiết diện, cốt thép bố trí, vật liệu (B35, CB500-V, CB400-V…)', 'Lực dọc kingpost và kích thước mũ nấm tại cột'],
+        cacBuoc: ['TTGH1: kiểm tra khả năng chịu uốn, chịu cắt dầm và sàn; bố trí thép gia cường nếu thiếu.', 'TTGH2: kiểm tra bề rộng vết nứt và độ võng theo tổ hợp tiêu chuẩn.', 'Xuyên thủng sàn mũ nấm tại kingpost: lực P ≤ Rbt·um·h0 (mẫu MD3-1: 1 124 kN < 2 955,7 kN).', 'Kiểm tra sức chịu tải cọc đỡ kingpost bổ sung (mẫu: N = 2 964 kN < Rd = 5 676 kN).', 'Kiểm tra kingpost: bền, ổn định, liên kết với sàn và cọc (module Kingpost).'],
+        tieuChuan: ['TCVN 5574:2018 – kết cấu bê tông và bê tông cốt thép', 'TCVN 5575:2024 – kết cấu thép (kingpost)', 'TCVN 10304:2025 – cọc'],
+        luuY: ['Chưa gộp bài tính: dùng bảng Excel kiểm tra dầm sàn / xuyên thủng của CC1 rồi ghi kết quả vào ô bên dưới.', 'Điều khoản chi tiết TCVN 5574:2018 cho nứt, võng: cần anh gửi PDF để đối chiếu.'] } },
+      buocBU('kingpost'),
+      BUOC_TONG_HOP
+    ]
+  };
+
   function dangSoan(id, ten, moTa, tenBuoc) {
     return { id: id, ten: ten, dangSoan: true, moTa: moTa,
       buoc: [BUOC_DU_LIEU].concat(tenBuoc.map(function (t, i) { return { id: 'ds-' + id + '-' + i, ten: t, bai: null, module: null, huongDan: null }; })).concat([BUOC_TONG_HOP]) };
@@ -72,9 +110,7 @@
 
   HAM.bienPhap = {
     'bottom-up': BOTTOM_UP,
-    'semi-top-down': dangSoan('semi-top-down', 'Semi top-down',
-      'Sàn các tầng hầm trên làm kết cấu chống tường vây; phần hầm dưới đào và thi công theo bottom-up. Đang soạn: danh sách bước dưới đây là dự kiến.',
-      ['Tường vây', 'Sàn hầm làm chống, lỗ mở, tải thi công', 'Kingpost và cọc / barrette đỡ kingpost', 'Hệ chống phần hầm dưới', 'Ổn định đáy hố đào', 'Sàn thao tác']),
+    'semi-top-down': SEMI_TOP_DOWN,
     'top-down': dangSoan('top-down', 'Top-down',
       'Thi công sàn hầm từ trên xuống, sàn làm chống tường vây; kingpost đỡ sàn trong lúc đào. Đang soạn: danh sách bước dưới đây là dự kiến.',
       ['Tường vây', 'Sàn hầm làm chống, lỗ mở, tải thi công', 'Kingpost và cọc / barrette đỡ kingpost', 'Nút kingpost – sàn', 'Ổn định đáy hố đào', 'Sàn thao tác'])
