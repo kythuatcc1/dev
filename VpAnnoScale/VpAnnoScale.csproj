@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Build:
+      AutoCAD 2018-2024 :  dotnet build -c Release -f net48
+      AutoCAD 2025+     :  dotnet build -c Release -f net8.0-windows
+    Mặc định build với gói AutoCAD.NET 2018 (net48) và 2025 (net8). Muốn build sát đúng
+    phiên bản đang dùng, truyền:  -p:AcadNet=24.3.0   (2024), 24.2.0 (2023), 24.1.51000 (2022),
+    24.0.0 (2021), 23.1.0 (2020), 23.0.0 (2019), 22.0.0 (2018)
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net48;net8.0-windows</TargetFrameworks>
+    <AssemblyName>VpAnnoScale</AssemblyName>
+    <RootNamespace>VpAnnoScale</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net48'">
+    <AcadNet Condition="'$(AcadNet)' == ''">22.0.0</AcadNet>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net8.0-windows'">
+    <AcadNet Condition="'$(AcadNet)' == ''">25.0.1</AcadNet>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="AutoCAD.NET" Version="$(AcadNet)" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" Condition="'$(TargetFramework)' == 'net48'" />
+  </ItemGroup>
+
+</Project>
