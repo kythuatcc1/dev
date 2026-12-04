@@ -18,6 +18,7 @@ namespace ETABSv1
         public Dictionary<string, string[]> TietDien = new Dictionary<string, string[]>();      // tên → các trường TD
         public Dictionary<string, double[]> VatLieu = new Dictionary<string, double[]>();       // tên → E, Fy, Fu
         public Dictionary<string, List<string>> Group = new Dictionary<string, List<string>>();
+        public Dictionary<string, List<string>> DiemGroup = new Dictionary<string, List<string>>();   // group → các điểm (GP|group|p1,p2)
         public List<string> Chon = new List<string>();
         public Dictionary<string, List<double[]>> NoiLuc = new Dictionary<string, List<double[]>>();  // thanh → [chỉ số tổ hợp, trạm, P, V2, V3, T, M2, M3]
         public List<string> TenToHop = new List<string>();
@@ -47,6 +48,7 @@ namespace ETABSv1
                     case "TD": m.Kp.TietDien[x[1]] = x.Skip(2).ToArray(); break;
                     case "VL": m.Kp.VatLieu[x[1]] = new[] { so(x[2]), so(x[3]), so(x[4]) }; m.VatLieu.Add(x[1]); break;
                     case "G": m.Kp.Group[x[1]] = x[2].Split(',').ToList(); break;
+                    case "GP": m.Kp.DiemGroup[x[1]] = x[2].Split(',').ToList(); if (!m.Kp.Group.ContainsKey(x[1])) m.Kp.Group[x[1]] = new List<string>(); break;
                     case "CHON": m.Kp.Chon = x[1].Split(',').ToList(); break;
                     case "TH": m.ToHop[x[1]] = new List<string>(); m.Kp.TenToHop.Add(x[1]); break;
                     case "LC": m.Mau.Add(x[1]); m.Kp.TenToHop.Add(x[1]); break;
@@ -76,8 +78,9 @@ namespace ETABSv1
             if (khoa == null) return 1;
             // trả kèm vài điểm (ObjectType 1) như ETABS thật – cầu nối phải lọc chỉ lấy thanh (2)
             var ten = KP.Group[khoa];
-            ObjectName = ten.Concat(new[] { "P_LE" }).ToArray();
-            ObjectType = ten.Select(_ => 2).Concat(new[] { 1 }).ToArray();
+            var diemG = KP.DiemGroup.TryGetValue(khoa, out var dg) ? dg : new List<string>();
+            ObjectName = ten.Concat(new[] { "P_LE" }).Concat(diemG).ToArray();
+            ObjectType = ten.Select(_ => 2).Concat(new[] { 1 }).Concat(diemG.Select(_ => 1)).ToArray();
             NumberItems = ObjectName.Length;
             return 0;
         }
@@ -128,6 +131,18 @@ namespace ETABSv1
             Area = so(8, 2); As2 = so(9, 2); As3 = so(10, 2); Torsion = so(11, 4); I22 = so(12, 4); I33 = so(13, 4);
             S22 = so(14, 3); S33 = so(15, 3); Z22 = so(16, 3); Z33 = so(17, 3); R22 = so(18, 1); R33 = so(19, 1);
             return 0;
+        }
+        public int GetRectangle(string Name, ref string FileName, ref string MatProp, ref double T3, ref double T2, ref int Color, ref string Notes, ref string GUID)
+        {
+            if (!KP.TietDien.TryGetValue(Name, out string[] t) || t[0] != "Rectangular") return 1;
+            double so(int i) => DV(double.Parse(t[i], CultureInfo.InvariantCulture), 1);
+            FileName = ""; MatProp = t[1]; T3 = so(2); T2 = so(3); Color = 0; Notes = ""; GUID = ""; return 0;
+        }
+        public int GetOConcrete_1(string Name, ref double Fc, ref bool IsLightweight, ref double FcsFactor, ref int SSType, ref int SSHysType, ref double StrainAtFc,
+                                  ref double StrainUltimate, ref double FinalSlope, ref double FrictionAngle, ref double DilatationalAngle, double Temp = 0)
+        {   // giả lập: cột Fy của dòng VL chứa fc (kN/m²)
+            if (!KP.VatLieu.TryGetValue(Name, out double[] v)) return 1;
+            Fc = DV(v[1], -2); IsLightweight = false; FcsFactor = 1; SSType = 1; SSHysType = 1; StrainAtFc = 0.002; StrainUltimate = 0.005; FinalSlope = -0.1; FrictionAngle = 0; DilatationalAngle = 0; return 0;
         }
         public int GetMaterial(string Name, ref string MatProp)
         {

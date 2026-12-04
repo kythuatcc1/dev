@@ -95,6 +95,8 @@ namespace ETABSv1
         int SetMPIsotropic(string Name, double E, double U, double A, double Temp = 0);
         int SetWeightAndMass(string Name, int MyOption, double Value, double Temp = 0);
         int GetMPIsotropic(string Name, ref double E, ref double U, ref double A, double Temp = 0);
+        int GetOConcrete_1(string Name, ref double Fc, ref bool IsLightweight, ref double FcsFactor, ref int SSType, ref int SSHysType, ref double StrainAtFc,
+                           ref double StrainUltimate, ref double FinalSlope, ref double FrictionAngle, ref double DilatationalAngle, double Temp = 0);
         int GetOSteel_1(string Name, ref double Fy, ref double Fu, ref double EFy, ref double EFu, ref int SSType, ref int SSHysType, ref double StrainAtHardening,
                         ref double StrainAtMaxStress, ref double StrainAtRupture, ref double FinalSlope, double Temp = 0);
     }
@@ -109,6 +111,7 @@ namespace ETABSv1
         int GetSectProps(string Name, ref double Area, ref double As2, ref double As3, ref double Torsion, ref double I22, ref double I33, ref double S22, ref double S33,
                          ref double Z22, ref double Z33, ref double R22, ref double R33);
         int GetMaterial(string Name, ref string MatProp);
+        int GetRectangle(string Name, ref string FileName, ref string MatProp, ref double T3, ref double T2, ref int Color, ref string Notes, ref string GUID);
     }
     public interface cPropArea
     {
