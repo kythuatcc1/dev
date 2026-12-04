@@ -90,7 +90,20 @@ namespace CC1Scaffold.Acad
                 if (pkr.Status == PromptStatus.Cancel) return;
                 var mode = pkr.Status == PromptStatus.OK && pkr.StringResult == "Chigiang" ? EndMode.LedgerOnly : EndMode.Auto;
 
-                var opt = new PlanOptions { AngleDeg = angle, AllowedPitches = allowed, EdgeOffset = edge, EndMode = mode };
+                // 7) diem bat dau rai
+                var pks = new PromptKeywordOptions("\nBat dau rai [Goc/Giua/Diem] <Goc> (Goc: tu mep trai-duoi; Giua: doi xung; Diem: tu mot diem chon): ", "Goc Giua Diem") { AllowNone = true };
+                var pkrs = ed.GetKeywords(pks);
+                if (pkrs.Status == PromptStatus.Cancel) return;
+                var start = StartMode.Corner; Pt? startPt = null;
+                if (pkrs.Status == PromptStatus.OK && pkrs.StringResult == "Giua") start = StartMode.Center;
+                else if (pkrs.Status == PromptStatus.OK && pkrs.StringResult == "Diem")
+                {
+                    var ppr = ed.GetPoint("\nChon diem dat cay chong dau tien: ");
+                    if (ppr.Status != PromptStatus.OK) return;
+                    start = StartMode.Point; startPt = new Pt(ppr.Value.X, ppr.Value.Y);
+                }
+
+                var opt = new PlanOptions { AngleDeg = angle, AllowedPitches = allowed, EdgeOffset = edge, EndMode = mode, StartMode = start, StartPoint = startPt };
                 var res = RinglockPlanner.Plan(boundary, exclusions, opt);
                 if (res.Placements.Count == 0) { ed.WriteMessage("\nKhong rai duoc cau kien nao."); return; }
 

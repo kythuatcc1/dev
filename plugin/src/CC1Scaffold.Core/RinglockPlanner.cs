@@ -10,6 +10,8 @@ public record PlanOptions
     public int? TypicalY { get; init; }
     public double EdgeOffset { get; init; } = 300;             // cay chong dau/cuoi cach mep
     public EndMode EndMode { get; init; } = EndMode.Auto;
+    public StartMode StartMode { get; init; } = StartMode.Corner;
+    public Pt? StartPoint { get; init; }                       // toa do the gioi (dung khi StartMode = Point)
     public string LayerNode { get; init; } = "!CC1 RL COT";
     public string LayerLedger { get; init; } = "!CC1 RL NGANG";
 }
@@ -55,12 +57,25 @@ public static class RinglockPlanner
         double minX = b.Min(p => p.X), maxX = b.Max(p => p.X), minY = b.Min(p => p.Y), maxY = b.Max(p => p.Y);
 
         int maxP = o.AllowedPitches.Max();
-        var ax = PitchPlanner.PlanAxis(maxX - minX, o.TypicalX ?? maxP, o.AllowedPitches, o.EdgeOffset, o.EndMode);
-        var ay = PitchPlanner.PlanAxis(maxY - minY, o.TypicalY ?? maxP, o.AllowedPitches, o.EdgeOffset, o.EndMode);
+        double? sx = null, sy = null;
+        if (o.StartMode == StartMode.Point && o.StartPoint is Pt sp)
+        {
+            var q = sp.Rotate(-o.AngleDeg); sx = q.X - minX; sy = q.Y - minY;
+            if (sx < o.EdgeOffset - 1 || sx > maxX - minX - o.EdgeOffset + 1 || sy < o.EdgeOffset - 1 || sy > maxY - minY - o.EdgeOffset + 1)
+                res.Warnings.Add("Diem bat dau nam gan mep hon khoang cach cay chong-mep, da dich vao trong.");
+        }
+        var ax = PitchPlanner.PlanAxis(maxX - minX, o.TypicalX ?? maxP, o.AllowedPitches, o.EdgeOffset, o.EndMode, o.StartMode, sx);
+        var ay = PitchPlanner.PlanAxis(maxY - minY, o.TypicalY ?? maxP, o.AllowedPitches, o.EdgeOffset, o.EndMode, o.StartMode, sy);
         res.BaysX = ax.Bays; res.BaysY = ay.Bays; res.RemainderX = ax.Remainder; res.RemainderY = ay.Remainder;
         res.Info.Add("Phuong X: " + ax.Note); res.Info.Add("Phuong Y: " + ay.Note);
         if (ax.Remainder > 1) res.Warnings.Add($"Phuong X con du {ax.Remainder:0} mm khong xu ly duoc bang giang/bo giang.");
         if (ay.Remainder > 1) res.Warnings.Add($"Phuong Y con du {ay.Remainder:0} mm khong xu ly duoc bang giang/bo giang.");
+
+        if (o.StartMode == StartMode.Point)
+        {
+            if (ax.Bays.Count(b => !b.Ledger) > 1) res.Warnings.Add("Phuong X: diem chon lam ca hai phia deu phai bo giang. Nen chon diem cach mep bang boi so cua 300 (cong 300) de tranh bo giang.");
+            if (ay.Bays.Count(b => !b.Ledger) > 1) res.Warnings.Add("Phuong Y: diem chon lam ca hai phia deu phai bo giang. Nen chon diem cach mep bang boi so cua 300 (cong 300) de tranh bo giang.");
+        }
 
         double ox = minX + ax.Start, oy = minY + ay.Start;
         var xs = new double[ax.Bays.Count + 1]; var ys = new double[ay.Bays.Count + 1];

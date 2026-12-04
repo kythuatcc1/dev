@@ -25,6 +25,12 @@
 Ví dụ bề rộng 5000, điển hình 1200: cây chống ở 300 và 4700, các bước 1200, 1200, **bỏ giằng 1100**, rồi giằng 900.
 Vùng rất hẹp chỉ chứa được một giằng (ví dụ 2150) thì giằng đặt ở đầu cuối, khoảng bỏ giằng nằm ở đầu đầu.
 
+## Điểm bắt đầu rải
+Lệnh hỏi `Bat dau rai [Goc/Giua/Diem]`:
+- **Goc** (mặc định): từ mép trái-dưới, bước điển hình trước, phần xử lý ở đầu cuối.
+- **Giua**: đối xứng. Bước điển hình nằm giữa, các bước nhỏ và khoảng bỏ giằng chia ra hai đầu (bước nhỏ nhất nằm ngoài cùng). Cây chống vẫn cách mép 300 ở hai đầu.
+- **Diem**: chọn một điểm trên bản vẽ. Cây chống đầu tiên đặt đúng điểm đó, lưới rải ra hai phía từ điểm. Mỗi phía tự xử lý bước cuối, nên điểm chọn tuỳ ý có thể làm cả hai phía phải bỏ giằng (lệnh sẽ cảnh báo). Chọn điểm cách mép bằng bội số của 300 (cộng 300) để tránh.
+
 ## Giới hạn hiện tại
 - Chỉ Ringlock, chỉ mặt bằng, chưa có chéo, ván, xà gồ, thống kê vào bảng.
 - Quy tắc "cách mép 300" tính theo khung bao của vùng. Với vùng không chữ nhật (chữ L...), các cạnh nằm trong khung bao chưa được bảo đảm cách mép 300.

@@ -4,6 +4,9 @@ public record Bay(double Length, bool Ledger);
 
 public enum EndMode { Auto, LedgerOnly }
 
+/// <summary>Kieu bat dau rai: tu goc vung, doi xung o giua, hoac tu mot diem nguoi dung chon.</summary>
+public enum StartMode { Corner, Center, Point }
+
 public record AxisPlan(List<Bay> Bays, double Start, double Remainder, string Note);
 
 public static class PitchPlanner
@@ -61,20 +64,45 @@ public static class PitchPlanner
     /// Phan giua dung buoc dien hinh (<paramref name="typical"/>), cac buoc cuoi dung giang NHO HON buoc dien hinh cho khop.
     /// Neu khong khop duoc (Auto) thi bo mot tay giang o cac buoc cuoi: hai cay chong van co nhung khong co giang,
     /// khoang bo nho hon buoc dien hinh. Cay chong ngoai cung LUON co giang noi voi cay ke ben (khoang bo lui vao mot buoc).
+    /// start: Corner = tu mep dau; Center = doi xung (buoc dien hinh o giua, buoc cuoi chia 2 dau);
+    ///        Point  = cay chong dat dung tai <paramref name="point"/> (khoang cach tu mep dau), rai ra hai phia.
     /// </summary>
-    public static AxisPlan PlanAxis(double width, int typical, IEnumerable<int> pieces, double edge, EndMode mode)
+    public static AxisPlan PlanAxis(double width, int typical, IEnumerable<int> pieces, double edge, EndMode mode,
+                                    StartMode start = StartMode.Corner, double? point = null)
     {
         var pcs = pieces.Where(p => p <= typical).Concat(new[] { typical }).Distinct().ToList();
         double U = width - 2 * edge;
         if (U < Geo.Eps) return new AxisPlan(new List<Bay>(), Math.Max(width / 2, 0), 0, "Vung hep: chi dat mot hang cay chong o giua.");
 
+        if (start == StartMode.Point && point.HasValue)
+        {
+            double p = Math.Clamp(point.Value, edge, width - edge);
+            var r = Segment(width - edge - p, typical, pcs, mode);          // phia sau diem
+            var l = Segment(p - edge, typical, pcs, mode);                  // phia truoc diem
+            var bays = Enumerable.Reverse(l.Bays).Concat(r.Bays).ToList();
+            double first = p - l.Bays.Sum(x => x.Length);
+            string note = $"tu diem {p:0}: [truoc] {l.Note} | [sau] {r.Note}";
+            return new AxisPlan(bays, first, l.Remainder + r.Remainder, note);
+        }
+
+        var seg = Segment(U, typical, pcs, mode);
+        var res = seg.Bays;
+        if (start == StartMode.Center) res = Symmetric(res, typical);
+        return new AxisPlan(res, edge, seg.Remainder, seg.Note + (start == StartMode.Center ? " (doi xung)" : ""));
+    }
+
+    sealed record Seg(List<Bay> Bays, double Remainder, string Note);
+
+    /// <summary>Lap day doan dai U: buoc dien hinh truoc, giang nho hon sau; neu khong khit thi bo 1 tay giang.</summary>
+    static Seg Segment(double U, int typical, List<int> pcs, EndMode mode)
+    {
+        if (U < Geo.Eps) return new Seg(new List<Bay>(), 0, "-");
         var (fill, rem) = Fill(U, pcs);
         if (rem <= Geo.Eps)
-            return new AxisPlan(fill.Select(x => new Bay(x, true)).ToList(), edge, 0, Describe(fill, 0));
+            return new Seg(fill.Select(x => new Bay(x, true)).ToList(), 0, Describe(fill, 0));
 
         if (mode == EndMode.Auto)
         {
-            // khoang bo giang s: nho hon buoc dien hinh, U - s phai lap day vua khit bang cac giang con lai
             double m = U - Unit * Math.Floor((U + Geo.Eps) / Unit);                // du khi chia cho 300
             double s = m + Unit * Math.Floor((typical - m - 1e-6) / Unit);          // s lon nhat < typical
             // luot 1: can ca 2 dau mut deu co giang (it nhat 2 giang) va khoang bo >= 300; luot 2: chi can dau cuoi co giang
@@ -86,11 +114,31 @@ public static class PitchPlanner
                     if (r2 > Geo.Eps || f2.Count < (pass == 1 ? 2 : 1)) continue;
                     var bays = f2.Select(x => new Bay(x, true)).ToList();
                     bays.Insert(bays.Count - 1, new Bay(g, false));    // khoang bo lui vao 1 buoc: cay chong cuoi luon co giang
-                    return new AxisPlan(bays, edge, 0, Describe(f2, g));
+                    return new Seg(bays, 0, Describe(f2, g));
                 }
         }
-        // khong xu ly duoc tron ven: giu phan lap duoc, bao du
-        return new AxisPlan(fill.Select(x => new Bay(x, true)).ToList(), edge, rem, Describe(fill, 0) + $" (con du {rem:0} mm)");
+        return new Seg(fill.Select(x => new Bay(x, true)).ToList(), rem, Describe(fill, 0) + $" (con du {rem:0} mm)");
+    }
+
+    /// <summary>Doi xung: buoc dien hinh o giua, cac buoc khac chia xen ke ra hai dau (nho nam ngoai cung).</summary>
+    static List<Bay> Symmetric(List<Bay> bays, int typical)
+    {
+        var gap = bays.FirstOrDefault(b => !b.Ledger);
+        var led = bays.Where(b => b.Ledger).ToList();
+        var typ = led.Where(b => Math.Abs(b.Length - typical) < 0.5).ToList();
+        var oth = led.Where(b => Math.Abs(b.Length - typical) >= 0.5).OrderByDescending(b => b.Length).ToList();
+        var left = new List<Bay>(); var right = new List<Bay>();           // trong -> ngoai
+        for (int i = 0; i < oth.Count; i++) (i % 2 == 0 ? left : right).Add(oth[i]);
+        if (gap != null)
+        {
+            // khoang bo di cung phia co it buoc cuoi hon, lui vao 1 buoc so voi mep (mep luon co giang)
+            var side = right.Count <= left.Count ? right : left;
+            if (side.Count == 0 && typ.Count > 0) { side.Add(typ[^1]); typ.RemoveAt(typ.Count - 1); }
+            if (side.Count > 0) side.Insert(side.Count - 1, gap);
+            else typ.Add(gap);
+        }
+        left.Reverse();
+        return left.Concat(typ).Concat(right).ToList();
     }
 
     static string Describe(List<int> fill, double gap)

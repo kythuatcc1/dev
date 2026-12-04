@@ -93,6 +93,68 @@ public class PlannerTests
         Assert.True(a.Remainder > 0);
     }
 
+    // ---------- kieu bat dau ----------
+    static double[] Posts(AxisPlan a) { var r = new List<double> { a.Start }; foreach (var b in a.Bays) r.Add(r[^1] + b.Length); return r.ToArray(); }
+
+    [Theory]
+    [InlineData(5700)]
+    [InlineData(5000)]
+    [InlineData(7000)]
+    [InlineData(6000)]
+    public void Center_SameEndsAsCorner_TypicalInMiddle_EndsHaveLedger(double width)
+    {
+        var c = PitchPlanner.PlanAxis(width, 1200, P, 300, EndMode.Auto, StartMode.Corner);
+        var m = PitchPlanner.PlanAxis(width, 1200, P, 300, EndMode.Auto, StartMode.Center);
+        Assert.Equal(c.Bays.Count, m.Bays.Count);
+        Assert.Equal(c.Bays.Sum(b => b.Length), m.Bays.Sum(b => b.Length), 3);
+        Assert.Equal(300, m.Start);
+        Assert.Equal(width - 300, Posts(m).Last(), 3);
+        Assert.True(m.Bays.First().Ledger); Assert.True(m.Bays.Last().Ledger);
+        Assert.True(m.Bays.Count(b => !b.Ledger) <= 1);
+        Assert.Contains(1200.0, m.Bays.Skip(1).Take(m.Bays.Count - 2).Select(b => b.Length));   // phan giua co buoc dien hinh
+    }
+
+    [Fact]
+    public void Center_TailsSplitOnBothSides()
+    {
+        // 5700 -> U=5100 = 1200x3 + 900 + 600 : 900 mot dau, 600 dau kia
+        var m = PitchPlanner.PlanAxis(5700, 1200, P, 300, EndMode.Auto, StartMode.Center);
+        Assert.NotEqual(1200, m.Bays.First().Length);
+        Assert.NotEqual(1200, m.Bays.Last().Length);
+    }
+
+    [Theory]
+    [InlineData(6000, 3000)]
+    [InlineData(5000, 2000)]
+    [InlineData(7000, 4100)]
+    public void Point_PostExactlyAtPoint_AndEdgesKept(double width, double pt)
+    {
+        var a = PitchPlanner.PlanAxis(width, 1200, P, 300, EndMode.Auto, StartMode.Point, pt);
+        var posts = Posts(a);
+        Assert.Contains(posts, x => Math.Abs(x - pt) < 0.5);
+        Assert.Equal(300, posts.First(), 3);
+        Assert.Equal(width - 300, posts.Last(), 3);
+        Assert.Equal(0, a.Remainder);
+    }
+
+    [Fact]
+    public void Point_ClampedInsideEdgeOffset()
+    {
+        var a = PitchPlanner.PlanAxis(6000, 1200, P, 300, EndMode.Auto, StartMode.Point, 50);
+        Assert.Equal(300, Posts(a).First(), 3);
+    }
+
+    [Fact]
+    public void Plan_PointMode_PlacesRosetteAtPickedPoint()
+    {
+        var r = RinglockPlanner.Plan(Rect(6000, 4800), NoEx, new PlanOptions { StartMode = StartMode.Point, StartPoint = new Pt(2700, 2100) });
+        Assert.Contains(r.Placements, p => p.Block == "RL_P_ROSETTE" && Math.Abs(p.X - 2700) < 1 && Math.Abs(p.Y - 2100) < 1);
+        var rot = RinglockPlanner.Plan(Rect(6000, 4800).Select(p => p.Rotate(30)).ToList(), NoEx,
+            new PlanOptions { AngleDeg = 30, StartMode = StartMode.Point, StartPoint = new Pt(2700, 2100).Rotate(30) });
+        var q = new Pt(2700, 2100).Rotate(30);
+        Assert.Contains(rot.Placements, p => p.Block == "RL_P_ROSETTE" && Math.Abs(p.X - q.X) < 1 && Math.Abs(p.Y - q.Y) < 1);
+    }
+
     // ---------- mat bang ----------
     [Fact]
     public void Rect_FirstAndLastPostAre300FromEdge()
