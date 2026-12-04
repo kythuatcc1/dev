@@ -149,6 +149,148 @@ namespace CC1Scaffold.Acad
             catch (System.Exception ex) { ed.WriteMessage("\nLoi: " + ex.Message + "\n"); }
         }
 
+        /// <summary>Ve mat cat Ringlock + coppha san theo duong cat tren mat bang.</summary>
+        [CommandMethod("CC1MC")]
+        public void Section()
+        {
+            var doc = AcApp.DocumentManager.MdiActiveDocument; var ed = doc.Editor; var db = doc.Database;
+            try
+            {
+                var p1 = ed.GetPoint("\nDiem dau duong cat: "); if (p1.Status != PromptStatus.OK) return;
+                var p2o = new PromptPointOptions("\nDiem cuoi duong cat: ") { BasePoint = p1.Value, UseBasePoint = true };
+                var p2 = ed.GetPoint(p2o); if (p2.Status != PromptStatus.OK) return;
+                var d = new Vector2d(p2.Value.X - p1.Value.X, p2.Value.Y - p1.Value.Y);
+                double len = d.Length; if (len < 1) return; d = d / len;
+
+                var so = new SectionOptions();
+                var h = ed.GetDouble(new PromptDoubleOptions("\nCao do day van so voi nen (mm) <3500>: ") { DefaultValue = 3500, UseDefaultValue = true, AllowNegative = false, AllowZero = false });
+                if (h.Status != PromptStatus.OK) return;
+                var t = ed.GetDouble(new PromptDoubleOptions("\nChieu day san be tong (mm) <200>: ") { DefaultValue = 200, UseDefaultValue = true, AllowNegative = false });
+                if (t.Status != PromptStatus.OK) return;
+                so = new SectionOptions { SoffitHeight = h.Value, SlabThickness = t.Value };
+
+                // tim cac nut (RL_P_ROSETTE) nam tren duong cat (sai so 30 mm)
+                var tpos = new List<double>();
+                using (var tr = db.TransactionManager.StartTransaction())
+                {
+                    var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                    var ms = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForRead);
+                    foreach (ObjectId id in ms)
+                    {
+                        if (tr.GetObject(id, OpenMode.ForRead) is not BlockReference br) continue;
+                        if (!br.Name.Equals("RL_P_ROSETTE", StringComparison.OrdinalIgnoreCase)) continue;
+                        double dx = br.Position.X - p1.Value.X, dy = br.Position.Y - p1.Value.Y;
+                        double along = dx * d.X + dy * d.Y, perp = Math.Abs(-dx * d.Y + dy * d.X);
+                        if (perp <= 30 && along >= -30 && along <= len + 30) tpos.Add(Math.Round(along));
+                    }
+                    tr.Commit();
+                }
+                tpos = tpos.OrderBy(x => x).ToList();
+                var uniq = new List<double>();
+                foreach (var x in tpos) if (uniq.Count == 0 || x - uniq[^1] > 100) uniq.Add(x);
+                if (uniq.Count == 0) { ed.WriteMessage("\nDuong cat khong di qua cay chong nao (RL_P_ROSETTE)."); return; }
+                var ledger = new List<bool>();
+                for (int i = 0; i + 1 < uniq.Count; i++) { double g = uniq[i + 1] - uniq[i]; ledger.Add(g > 550 && g < 1250); }
+
+                var org = ed.GetPoint("\nDiem dat mat cat (goc trai tren nen): ");
+                if (org.Status != PromptStatus.OK) return;
+                var res = SectionPlanner.Plan(uniq, ledger, so);
+                foreach (var w in res.Warnings) ed.WriteMessage("\n! " + w);
+                if (res.Placements.Count == 0) return;
+                double ox = org.Value.X - uniq[0], oy = org.Value.Y;
+
+                using var lk = doc.LockDocument();
+                var miss = Library.EnsureBlocks(db, res.Placements.Select(p => p.Block).Distinct());
+                if (miss.Count > 0) { ed.WriteMessage("\nThieu block: " + string.Join(", ", miss)); return; }
+                foreach (var l in res.Placements.Select(p => p.Layer).Concat(res.Rects.Select(r => r.Layer)).Concat(res.Lines.Select(r => r.Layer)).Concat(res.Dims.Select(r => r.Layer)).Distinct())
+                    Library.EnsureLayer(db, l, 7);
+                using (var tr = db.TransactionManager.StartTransaction())
+                {
+                    var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                    var ms = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
+                    void Add(Entity e) { ms.AppendEntity(e); tr.AddNewlyCreatedDBObject(e, true); }
+                    foreach (var p in res.Placements)
+                        Add(new BlockReference(new Point3d(ox + p.X, oy + p.Y, 0), bt[p.Block]) { Rotation = p.RotDeg * Math.PI / 180.0, Layer = p.Layer });
+                    foreach (var r in res.Rects)
+                    {
+                        var pl = new Polyline();
+                        pl.AddVertexAt(0, new Point2d(ox + r.X0, oy + r.Y0), 0, 0, 0);
+                        pl.AddVertexAt(1, new Point2d(ox + r.X1, oy + r.Y0), 0, 0, 0);
+                        pl.AddVertexAt(2, new Point2d(ox + r.X1, oy + r.Y1), 0, 0, 0);
+                        pl.AddVertexAt(3, new Point2d(ox + r.X0, oy + r.Y1), 0, 0, 0);
+                        pl.Closed = true; pl.Layer = r.Layer; Add(pl);
+                    }
+                    foreach (var l in res.Lines)
+                        Add(new Line(new Point3d(ox + l.X0, oy + l.Y0, 0), new Point3d(ox + l.X1, oy + l.Y1, 0)) { Layer = l.Layer });
+                    foreach (var dm in res.Dims)
+                    {
+                        var a = new Point3d(ox + dm.X0, oy + dm.Y0, 0); var b = new Point3d(ox + dm.X1, oy + dm.Y1, 0);
+                        var rd = dm.Vertical
+                            ? new RotatedDimension(Math.PI / 2, a, b, new Point3d(a.X + dm.Offset, a.Y, 0), "", db.Dimstyle)
+                            : new RotatedDimension(0, a, b, new Point3d(a.X, a.Y + dm.Offset, 0), "", db.Dimstyle);
+                        rd.Layer = dm.Layer; Add(rd);
+                    }
+                    foreach (var lb in res.Labels)
+                        Add(new DBText { Position = new Point3d(ox + lb.X, oy + lb.Y, 0), TextString = lb.Text, Height = 100, Layer = lb.Layer });
+                    tr.Commit();
+                }
+                var c = res.Config;
+                ed.WriteMessage($"\nCot {string.Join("+", c.Posts)} mm; jack chan {c.BaseExt:0}; dau jack cam {c.HeadInsert:0}; giang tai nut {string.Join(",", c.LedgerNodes)}.");
+                foreach (var kv in res.Bom) ed.WriteMessage($"\n  {kv.Key,-22} {kv.Value}");
+                ed.WriteMessage("\nXong. Dung UNDO de huy.\n");
+            }
+            catch (System.Exception ex) { ed.WriteMessage("\nLoi: " + ex.Message + "\n"); }
+        }
+
+        /// <summary>Thong ke block CC1 trong ban ve: bang tren CAD + file CSV.</summary>
+        [CommandMethod("CC1TK")]
+        public void Bom()
+        {
+            var doc = AcApp.DocumentManager.MdiActiveDocument; var ed = doc.Editor; var db = doc.Database;
+            try
+            {
+                var cnt = new SortedDictionary<string, int>();
+                using (var tr = db.TransactionManager.StartTransaction())
+                {
+                    var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                    var ms = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForRead);
+                    foreach (ObjectId id in ms)
+                        if (tr.GetObject(id, OpenMode.ForRead) is BlockReference br)
+                        {
+                            var n = br.Name.ToUpperInvariant();
+                            if (n.StartsWith("RL_") || n.StartsWith("NEM_") || n.StartsWith("SHORE_") || n.StartsWith("FORM_"))
+                                cnt[br.Name] = cnt.GetValueOrDefault(br.Name) + 1;
+                        }
+                    tr.Commit();
+                }
+                if (cnt.Count == 0) { ed.WriteMessage("\nKhong co block CC1 nao trong ban ve."); return; }
+                // chi thong ke cau kien dung (bo block mat bang khung / rosette neu la phan phu)
+                var csv = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(doc.Name) is { Length: > 0 } dir && System.IO.Directory.Exists(dir) ? dir : System.IO.Path.GetTempPath(), "CC1_ThongKe.csv");
+                var sb = new System.Text.StringBuilder("STT,Block,So luong\n");
+                int i = 0; foreach (var kv in cnt) sb.Append(++i).Append(',').Append(kv.Key).Append(',').Append(kv.Value).Append('\n');
+                System.IO.File.WriteAllText(csv, sb.ToString(), new System.Text.UTF8Encoding(true));
+
+                var ppr = ed.GetPoint("\nDiem dat bang thong ke (Enter de chi xuat CSV): ");
+                if (ppr.Status == PromptStatus.OK)
+                    using (var lk = doc.LockDocument())
+                    using (var tr = db.TransactionManager.StartTransaction())
+                    {
+                        var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                        var ms = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
+                        var tb = new Table { Position = ppr.Value };
+                        tb.SetSize(cnt.Count + 2, 3);
+                        tb.SetRowHeight(300); tb.Columns[0].Width = 500; tb.Columns[1].Width = 2500; tb.Columns[2].Width = 1000;
+                        tb.Cells[0, 0].TextString = "BANG THONG KE VAT TU"; tb.Cells[0, 0].TextHeight = 120;
+                        tb.Cells[1, 0].TextString = "STT"; tb.Cells[1, 1].TextString = "Block"; tb.Cells[1, 2].TextString = "So luong";
+                        int r = 2, k = 0;
+                        foreach (var kv in cnt) { tb.Cells[r, 0].TextString = (++k).ToString(); tb.Cells[r, 1].TextString = kv.Key; tb.Cells[r, 2].TextString = kv.Value.ToString(); r++; }
+                        ms.AppendEntity(tb); tr.AddNewlyCreatedDBObject(tb, true); tr.Commit();
+                    }
+                ed.WriteMessage($"\nDa xuat {csv} ({cnt.Count} loai, {cnt.Values.Sum()} cau kien). Mo bang Excel duoc.\n");
+            }
+            catch (System.Exception ex) { ed.WriteMessage("\nLoi: " + ex.Message + "\n"); }
+        }
+
         // ---- tien ich ----
         static List<Pt> Flatten(Polyline pl)
         {

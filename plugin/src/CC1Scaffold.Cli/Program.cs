@@ -1,6 +1,22 @@
 using System.Text.Json;
 using CC1Scaffold.Core;
-
+if (args.Length >= 3 && args[0] == "section")
+{
+    var si = JsonDocument.Parse(File.ReadAllText(args[1])).RootElement;
+    var pt = si.GetProperty("postT").EnumerateArray().Select(x => x.GetDouble()).ToList();
+    var lg = si.GetProperty("ledger").EnumerateArray().Select(x => x.GetBoolean()).ToList();
+    var so = new SectionOptions
+    {
+        SoffitHeight = si.TryGetProperty("soffit", out var sf) ? sf.GetDouble() : 3500,
+        SlabThickness = si.TryGetProperty("slab", out var sl) ? sl.GetDouble() : 200,
+        PrimaryPerpendicular = !(si.TryGetProperty("parallel", out var pa) && pa.GetBoolean()),
+    };
+    var sr = SectionPlanner.Plan(pt, lg, so);
+    File.WriteAllText(args[2], JsonSerializer.Serialize(new { sr.Config, sr.Placements, sr.Rects, sr.Lines, sr.Labels, sr.Dims, sr.Bom, sr.Warnings }, new JsonSerializerOptions { WriteIndented = true }));
+    Console.WriteLine($"posts={string.Join('+', sr.Config.Posts)} e1={sr.Config.BaseExt} e2={sr.Config.HeadInsert} levels={string.Join(',', sr.Config.LedgerNodes)} plateTop={sr.Config.PlateTop}");
+    foreach (var w in sr.Warnings) Console.WriteLine("! " + w);
+    return;
+}
 // Dung de kiem tra thuat toan ngoai AutoCAD:  dotnet run -- in.json out.json
 // in.json: { "boundary":[[x,y],...], "exclusions":[[[x,y],...]], "angle":0, "pitches":"1200,900,600", "center":false }
 var inp = JsonDocument.Parse(File.ReadAllText(args[0])).RootElement;

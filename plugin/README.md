@@ -50,3 +50,8 @@ dotnet test tests/CC1Scaffold.Tests        # kiểm tra thuật toán rải (kh�
 ./build-bundle.sh                          # đóng gói cho 2025/2026/2027
 ```
 `src/CC1Scaffold.Core` là thuật toán thuần (không phụ thuộc AutoCAD), `src/CC1Scaffold.Acad` là phần lệnh AutoCAD, `src/CC1Scaffold.Cli` dùng để thử ngoài AutoCAD.
+
+## Lenh moi (Phase 3)
+- `CC1MC`: chon 2 diem duong cat tren mat bang -> tim cac cay chong (RL_P_ROSETTE) nam tren duong cat -> ve mat cat: jack chan, cot (tu 1000/1500/2000/2500), giang tai cac nut 500 mm, jack dau, xa go chinh/phu, van, be tong san, kich thuoc. Cao do day van nhap tu ban phim (mac dinh 3500), san 200.
+- `CC1TK`: thong ke block CC1 trong ban ve -> bang (Table) tren CAD + `CC1_ThongKe.csv` (mo bang Excel).
+Gia dinh mac dinh coppha: xa go 50x100, van 18 (chua co thong so rieng tu nguoi dung).
