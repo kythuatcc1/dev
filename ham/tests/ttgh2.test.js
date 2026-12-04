@@ -21,6 +21,14 @@ test('nứt (hiệu chỉnh): chỉ yt/Ired/Mcrc đổi, vẫn đạt; thép đ�
   const sym = Object.assign({}, NUT, { Asp: { n: 5, d: 22 } });
   gan(C.ttgh2.nut(sym).yt, 300, 1e-9, 'yt đối xứng (hiệu chỉnh)');
 });
+test('nứt (hiệu chỉnh): ψs = 1 trước; không đạt thì tính lại theo (176) = 1 − 0,8·Mcrc/M (TCVN 5574:2018 8.2.2.3.4)', () => {
+  const H = Object.assign({}, NUT, { cheDo: 'hieu-chinh', Mtt: 200, Mht: 160 });
+  const k = C.ttgh2.nut(H), e = C.ttgh2.nut(Object.assign({}, H, { cheDo: 'excel' }));
+  assert.equal(k.tinhLaiPsiDai, true); assert.ok(k.aDaiPsi1 > 0.3);
+  gan(k.acrc1.psis, 1 - 0.8 * k.Mcrc / k.M1, 1e-12, 'ψs (176)'); assert.ok(k.aDai < k.aDaiPsi1);
+  gan(e.aDai, k.aDaiPsi1, 1e-9, 'Excel = bước ψs=1'); assert.equal(e.tinhLaiPsiDai, false);
+  const o = C.ttgh2.nut(Object.assign({}, NUT, { cheDo: 'hieu-chinh' })); assert.equal(o.acrc1.psis, 1);
+});
 test('nứt: tải nhỏ thì không nứt; thiếu số liệu báo lỗi', () => {
   const k = C.ttgh2.nut(Object.assign({}, NUT, { Mtt: 10, Mht: 5 })); assert.equal(k.khongNut, true); assert.equal(k.aNgan, 0);
   assert.ok(C.ttgh2.nut({}).loi.length);

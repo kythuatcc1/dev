@@ -13,6 +13,7 @@
     'Bảng tính võng (hàng 47, 53): vị trí thép kéo / nén bị hoán đổi khi tính yt, St,red; Ired (hàng 48) lại dùng vị trí khác – chỉ lộ ra khi a0 ≠ a\'0 hoặc As ≠ A\'s.',
     'Bảng tính võng (DATA!B34): εb1,red của độ ẩm 40–75% ghi 0,0048 (đó là εb2); Bảng 9 TCVN 5574:2018 cho 0,0028.',
     'Bảng tính võng (hàng 86): nhánh "không nứt" lấy (1/r)3 của nhánh nứt (hàng 78) thay vì (1/r)1 của nhánh không nứt (hàng 81) – chỉ ảnh hưởng tiết diện không nứt.',
+    'Bảng tính nứt: ψs luôn = 1 khi đã nứt (công thức 1 − 0,8·Mcrc/M viết ngược điều kiện); TCVN 5574:2018 8.2.2.3.4 cho phép ψs = 1 trước, nếu không đạt thì tính lại theo (176) – chế độ hiệu chỉnh làm đúng như vậy.',
     'Bảng tính nứt: nhãn kết luận "ngắn hạn / dài hạn" ở ô A67, A70 bị đảo; phần mềm dùng nhãn đúng (dài hạn: acrc1 ≤ 0,3; ngắn hạn: acrc1 + acrc2 − acrc3 ≤ 0,4).'
   ];
 
@@ -48,17 +49,27 @@
     var IredNut = (b * Math.pow(yc, 3) / 3 + As1 * 100 * as1 * Math.pow(h01 - yc, 2) + As2 * 100 * as1 * Math.pow(yc - a02, 2)) / 1e12;
     var khongNut = Mcrc >= M2;
 
-    function acr(M, phi1) {
-      var psiS = Mcrc > M ? 1 - 0.8 * Mcrc / M : 1;   // đúng như bảng tính: ψs = 1 khi M > Mcrc (không dùng công thức (176))
+    // ψs theo 8.2.2.3.4: bước 1 lấy ψs = 1 (được phép); nếu không đạt giới hạn (điều kiện 153) thì tính lại với ψs theo (176) = 1 − 0,8·Mcrc/M (chịu uốn).
+    // 'excel': giữ đúng bảng tính (ψs = 1 khi đã nứt, không bước 2).
+    function acr(M, phi1, tinhLai) {
+      var psiS = tinhLai && Mcrc < M ? 1 - 0.8 * Mcrc / M : 1;
       var sigma = M * (h01 - yc) / 1000 * as1 / IredNut;   // kPa
       return { M: M, phi1: phi1, psis: psiS, sigma: sigma, a: khongNut ? 0 : phi1 * phi2 * phi3 * psiS * Ls * sigma / (st.Es * 1000) * 1000 };
     }
-    var c1 = acr(M1, phi1d), c2 = acr(M2, 1), c3 = acr(M3, 1);
-    var aDai = c1.a, aNgan = c1.a + c2.a - c3.a;
+    function bo(tl) { var c1 = acr(M1, phi1d, tl), c2 = acr(M2, 1, tl), c3 = acr(M3, 1, tl); return { c1: c1, c2: c2, c3: c3, aDai: c1.a, aNgan: c1.a + c2.a - c3.a }; }
+    var r1 = bo(false), r = r1, tinhLaiDai = false, tinhLaiNgan = false;
+    if (!excel && !khongNut && !num(inp.psis)) {
+      var r2 = bo(true);
+      tinhLaiDai = r1.aDai > lim.dai; tinhLaiNgan = r1.aNgan > lim.ngan;
+      r = { c1: tinhLaiDai || tinhLaiNgan ? r2.c1 : r1.c1, c2: tinhLaiNgan ? r2.c2 : r1.c2, c3: tinhLaiNgan ? r2.c3 : r1.c3,
+            aDai: tinhLaiDai ? r2.aDai : r1.aDai, aNgan: tinhLaiNgan ? r2.aNgan : r1.aNgan };
+    }
+    var c1 = r.c1, c2 = r.c2, c3 = r.c3, aDai = r.aDai, aNgan = r.aNgan;
     return {
       loi: [], cheDo: inp.cheDo || 'hieu-chinh', bt: bt, st: st, alpha: alpha, As1: As1, As2: As2, h01: h01, h02: h02, yt: yt, Ired: Ired, Ared: Ared, Stred: Stred, Mcrc: Mcrc,
       M1: M1, M2: M2, M3: M3, as1: as1, mus: mus, mus2: mus2, yc: yc, hbt: hbt, Abt: Abt, Ls: Ls, IredNut: IredNut, khongNut: khongNut,
       acrc1: c1, acrc2: c2, acrc3: c3, aDai: aDai, aNgan: aNgan, gioiHanDai: lim.dai, gioiHanNgan: lim.ngan,
+      aDaiPsi1: r1.aDai, aNganPsi1: r1.aNgan, tinhLaiPsiDai: tinhLaiDai, tinhLaiPsiNgan: tinhLaiNgan,
       datDai: aDai <= lim.dai, datNgan: aNgan <= lim.ngan, dat: aDai <= lim.dai && aNgan <= lim.ngan
     };
   }

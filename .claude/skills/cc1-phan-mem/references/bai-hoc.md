@@ -31,4 +31,5 @@ Cách ghi: `- <ngày> | <tình huống> | <bài học / cách đúng>`.
 
 - 2026-12-03: người dùng sửa hướng: không làm module lẻ mà một phần mềm nhiều bài theo biện pháp (CC1 Hầm). Bài học: khi yêu cầu có vẻ "thêm module", hỏi lại luồng tổng thể trước; module mới nên tách lõi + UI + Word + Excel dùng lại được để cắm vào host. Xem `references/ham.md`.
 
-Phiên bản skill: 2026-12-03
+Phiên bản skill: 2026-12-04
+- 2026-12-04 (Hầm/TTGH2): người dùng chốt mặc định chế độ "hiệu chỉnh" và ψs "theo TCVN 5574:2018". Tra bản scan: 8.2.2.3.4 (175)(176) ψs = 1 − 0,8·Mcrc/M; 8.2.2.3.1 cho phép lấy ψs = 1, nếu không đạt (153) mới tính lại theo (176). Đã làm đúng thứ tự đó trong `ttgh2.nut` (hiệu chỉnh); chế độ Excel giữ ψs = 1. Mẹo: PDF scan không có text – render trang bằng pdftoppm rồi đọc ảnh (trang PDF ≈ số trang in − 2).
