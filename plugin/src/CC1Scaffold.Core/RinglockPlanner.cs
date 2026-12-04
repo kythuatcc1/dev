@@ -5,7 +5,7 @@ public record Placement(string Block, double X, double Y, double RotDeg, string 
 public record PlanOptions
 {
     public double AngleDeg { get; init; } = 0;                 // huong truc X cua luoi
-    public int[] AllowedPitches { get; init; } = { 1200, 900, 600, 300 };
+    public int[] AllowedPitches { get; init; } = { 1200, 900, 600 };
     public List<int>? PitchesX { get; init; }                  // neu co -> dung thang, bo qua tu chia
     public List<int>? PitchesY { get; init; }
     public bool CenterGrid { get; init; } = false;             // can giua phan du hai ben
@@ -37,13 +37,13 @@ public class PlanResult
 /// </summary>
 public static class RinglockPlanner
 {
-    static readonly HashSet<int> Supported = new() { 300, 600, 900, 1200 };
+    static readonly HashSet<int> Supported = new() { 600, 900, 1200 };
     const double Off = 42;
 
     public static PlanResult Plan(IReadOnlyList<Pt> boundary, IReadOnlyList<IReadOnlyList<Pt>> exclusions, PlanOptions o)
     {
         foreach (var p in o.AllowedPitches.Concat(o.PitchesX ?? new()).Concat(o.PitchesY ?? new()))
-            if (!Supported.Contains(p)) throw new ArgumentException($"Thu vien chi co giang ngang 300/600/900/1200, khong co {p}.");
+            if (!Supported.Contains(p)) throw new ArgumentException($"Thu vien chi co giang ngang 600/900/1200, khong co {p}.");
         var res = new PlanResult();
         if (boundary.Count < 3) { res.Warnings.Add("Bien it hon 3 diem."); return res; }
 
@@ -59,8 +59,8 @@ public static class RinglockPlanner
         if (o.PitchesY != null) { py = o.PitchesY; remY = (maxY - minY) - py.Sum(); }
         else (py, remY) = PitchPlanner.Fill(maxY - minY, o.AllowedPitches);
         res.PitchesX = px; res.PitchesY = py; res.RemainderX = remX; res.RemainderY = remY;
-        if (remX > 1) res.Warnings.Add($"Phuong X con du {remX:0} mm (nho hon buoc nho nhat), can xu ly bang jack/van/xa go.");
-        if (remY > 1) res.Warnings.Add($"Phuong Y con du {remY:0} mm (nho hon buoc nho nhat), can xu ly bang jack/van/xa go.");
+        if (remX > 1) res.Warnings.Add($"Phuong X du {remX:0} mm chua phu.");
+        if (remY > 1) res.Warnings.Add($"Phuong Y du {remY:0} mm chua phu.");
         if (remX < -1 || remY < -1) res.Warnings.Add("Luoi nhap tay vuot ra ngoai bien.");
 
         double ox = minX + (o.CenterGrid ? Math.Max(remX, 0) / 2 : 0);

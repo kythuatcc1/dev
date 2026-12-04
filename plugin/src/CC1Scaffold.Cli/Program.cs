@@ -10,7 +10,7 @@ var excl = inp.TryGetProperty("exclusions", out var ee) ? ee.EnumerateArray().Se
 var opt = new PlanOptions
 {
     AngleDeg = inp.TryGetProperty("angle", out var a) ? a.GetDouble() : 0,
-    AllowedPitches = (inp.TryGetProperty("pitches", out var pp) ? PitchPlanner.Parse(pp.GetString()!) : new() { 1200, 900, 600, 300 }).ToArray(),
+    AllowedPitches = (inp.TryGetProperty("pitches", out var pp) ? PitchPlanner.Parse(pp.GetString()!) : new() { 1200, 900, 600 }).ToArray(),
     CenterGrid = inp.TryGetProperty("center", out var c) && c.GetBoolean(),
 };
 var r = RinglockPlanner.Plan(boundary, excl, opt);

@@ -6,7 +6,6 @@ sys.path.insert(0, os.path.dirname(__file__))
 import ezdxf
 from ezdxf import bbox
 from ezdxf.addons import Importer
-from ezdxf.entities import factory
 from fix_dxf import fix
 from catalog_def import CAT
 
@@ -46,29 +45,6 @@ apply_renames()
 for old, new in name_map.items():
     if old in [b.name for b in tgt.blocks] and old != new:
         tgt.blocks.rename_block(old, new)
-
-# --- giang MB 300: tong hop tu giang 600 (thu vien goc khong co) ---
-def make_ledger_0300():
-    srcb = tgt.blocks.get('RL_P_LEDGER_0600')
-    nb = tgt.blocks.new('RL_P_LEDGER_0300')
-    CUT, SHIFT = -270.0, 300.0           # phan dau xa (y < CUT) doi len 300 mm
-    for e in srcb:
-        c = e.copy()
-        if c.dxftype() == 'LINE':
-            for att in ('start', 'end'):
-                v = c.dxf.get(att)
-                if v.y < CUT: c.dxf.set(att, (v.x, v.y + SHIFT, v.z))
-        else:
-            b2 = bbox.extents([e], fast=True)
-            if not b2.has_data: continue
-            if b2.extmin.y < CUT < b2.extmax.y:
-                raise RuntimeError('entity %s cat qua mat cat' % e.dxftype())
-            if b2.extmax.y < CUT: c.translate(0, SHIFT, 0)
-        factory.bind(c, tgt)
-        nb.add_entity(c)
-make_ledger_0300()
-CAT.append(("ring", "RL 0.6", "RL_P_LEDGER_0300", "RINGLOCK", "P", "Giang ngang (MB)",
-            "TONG HOP: suy ra tu RL_P_LEDGER_0600 (rut ngan 300), can xac nhan", "?"))
 
 # chuan hoa diem chen khung mat bang: tam cot goc trai-duoi (margin = ban kinh dia/cot)
 for f, old, new, he, view, loai, note, conf in CAT:
