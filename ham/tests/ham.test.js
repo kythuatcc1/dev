@@ -102,3 +102,16 @@ test('semi top-down: bài EA sàn, PLAXIS, TTGH2 dầm – tính, thuyết minh 
   ['EA san', 'PLAXIS', 'To hop tai', 'TTGH2 dam', 'TTGH1 dam', 'Choc thung', 'Choc thung PMH', 'Lien ket KP'].forEach((n) => assert.ok(wb.getWorksheet(n), 'thiếu sheet ' + n));
   require('fs').writeFileSync(require('path').join(require('os').tmpdir(), 'ham-ttgh.xlsx'), Buffer.from(x));
 });
+
+test('bước 1 dữ liệu chung: kiểm tra logic cao độ, đơn vị, khoảng giá trị', () => {
+  const c = HAM.chungMau();
+  assert.deepEqual(HAM.kiemTraChung(c), { loi: [], canhBao: [] }, 'số liệu mẫu SAND BOILING không bị cảnh báo');
+  let k = HAM.kiemTraChung(Object.assign({}, c, { hinhHoc: Object.assign({}, c.hinhHoc, { chanTuong: -8 }) }));
+  assert.equal(k.loi.length, 1, 'chân tường nông hơn đáy hố là lỗi chặn');
+  k = HAM.kiemTraChung(Object.assign({}, c, { hinhHoc: Object.assign({}, c.hinhHoc, { mnnTrong: -5, daiHo: 8.3 }) }));
+  assert.ok(k.canhBao.some((t) => /dương/.test(t)), 'cao độ dương → nhắc quy ước dấu');
+  k = HAM.kiemTraChung(Object.assign({}, c, { dat: { gamma: 2.02, Gs: 267, e: 0.57 } }));
+  assert.equal(k.canhBao.length, 2, 'nhập nhầm đơn vị γ, Gs');
+  const s = trangThai(); s.chung.hinhHoc.chanTuong = -8;
+  assert.equal(HAM.tinhTatCa(s).buoc[0].trangThai, null, 'lỗi chặn → bước 1 chưa xong');
+});

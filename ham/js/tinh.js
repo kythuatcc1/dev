@@ -6,7 +6,20 @@
   'use strict';
 
   function coSo(v) { return typeof v === 'number' && isFinite(v); }
-  function chungDu(chung) { var h = chung.hinhHoc; return coSo(h.daiHo) && coSo(h.chanTuong) && coSo(h.mnnNgoai); }
+  // Kiểm tra số liệu chung: loi = chặn (bước chưa đạt), canhBao = nghi ngờ (vẫn tính, hiện nhắc người dùng).
+  function kiemTraChung(chung) {
+    var h = chung.hinhHoc, d = chung.dat, loi = [], cb = [], z = function (x) { return coSo(x); };
+    ['daiHo', 'chanTuong', 'mnnNgoai', 'mnnTrong', 'bienKhongTham'].forEach(function (k) { if (z(h[k]) && h[k] > 0) cb.push('Cao độ ' + k + ' = ' + h[k] + ' m dương: quy ước của phần mềm là âm dưới mặt đất (mặt đất = 0).'); });
+    if (z(h.daiHo) && z(h.chanTuong) && h.chanTuong >= h.daiHo) loi.push('Chân tường vây (' + h.chanTuong + ' m) phải sâu hơn đáy hố đào (' + h.daiHo + ' m).');
+    if (z(h.daiHo) && z(h.mnnTrong) && h.mnnTrong > h.daiHo) cb.push('MNN trong hố (' + h.mnnTrong + ' m) cao hơn đáy hố đào (' + h.daiHo + ' m): thường phải hạ nước xuống dưới đáy hố.');
+    if (z(h.mnnNgoai) && z(h.mnnTrong) && h.mnnNgoai < h.mnnTrong) cb.push('MNN ngoài tường thấp hơn MNN trong hố: kiểm tra lại cao độ.');
+    if (z(h.chanTuong) && z(h.bienKhongTham) && h.bienKhongTham > h.chanTuong) cb.push('Biên không thấm (' + h.bienKhongTham + ' m) cao hơn chân tường (' + h.chanTuong + ' m): kiểm tra lại.');
+    if (z(d.gamma) && (d.gamma < 14 || d.gamma > 23)) cb.push('Dung trọng γ = ' + d.gamma + ' kN/m³ ngoài khoảng thường gặp 14–23.');
+    if (z(d.Gs) && (d.Gs < 2.5 || d.Gs > 2.85)) cb.push('Tỷ trọng hạt Gs = ' + d.Gs + ' ngoài khoảng thường gặp 2,5–2,85.');
+    if (z(d.e) && (d.e < 0.2 || d.e > 2.5)) cb.push('Hệ số rỗng e = ' + d.e + ' ngoài khoảng thường gặp 0,2–2,5.');
+    return { loi: loi, canhBao: cb };
+  }
+  function chungDu(chung) { var h = chung.hinhHoc; return coSo(h.daiHo) && coSo(h.chanTuong) && coSo(h.mnnNgoai) && !kiemTraChung(chung).loi.length; }
 
   function tinhTatCa(state) {
     var bp = HAM.bienPhap[state.bienPhap], ra = { bienPhap: state.bienPhap, bai: {}, buoc: [], soXong: 0, soBuoc: 0, hoanTat: false, thieu: [], loi: [] };
@@ -34,5 +47,5 @@
     return ra;
   }
 
-  HAM.tinhTatCa = tinhTatCa;
+  HAM.tinhTatCa = tinhTatCa; HAM.kiemTraChung = kiemTraChung;
 })(globalThis.HAM = globalThis.HAM || {});

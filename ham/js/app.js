@@ -105,6 +105,7 @@
       },
       ketQua: function (a) {
         var b = buocTheoTrang(a.state, idTrang);
+        if (b && b.id === 'du-lieu') { var kt = HAM.kiemTraChung(a.state.chung); return kt.loi.map(function (t) { return U.canhBao('fail', esc(t)); }).join('') + kt.canhBao.map(function (t) { return U.canhBao('warn', esc(t)); }).join('') || U.canhBao('info', 'Số liệu chung hợp lý.'); }
         return b && b.bai ? HAM.bai[b.bai].trang.ketQua(a, ctxBai(a, b.bai)) : '';
       }
     };
