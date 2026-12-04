@@ -11,6 +11,7 @@ var opt = new PlanOptions
 {
     AngleDeg = inp.TryGetProperty("angle", out var a) ? a.GetDouble() : 0,
     AllowedPitches = (inp.TryGetProperty("pitches", out var pp) ? PitchPlanner.Parse(pp.GetString()!) : new() { 1200, 900, 600 }).ToArray(),
+    ColumnClearance = inp.TryGetProperty("colclr", out var cl) ? cl.GetDouble() : 300,
     EdgeOffset = inp.TryGetProperty("edge", out var ed) ? ed.GetDouble() : 300,
     StartMode = inp.TryGetProperty("start", out var sm) ? (sm.GetString() == "center" ? StartMode.Center : sm.GetString() == "point" ? StartMode.Point : StartMode.Corner) : StartMode.Corner,
     StartPoint = inp.TryGetProperty("point", out var spt) ? new Pt(spt[0].GetDouble(), spt[1].GetDouble()) : null,

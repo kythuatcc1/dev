@@ -38,6 +38,14 @@ public static class Geo
         return false;
     }
 
+    /// <summary>Khoang cach tu diem toi bien da giac (0 neu nam tren bien).</summary>
+    public static double DistToPolygon(Pt p, IReadOnlyList<Pt> poly)
+    {
+        double d = double.MaxValue;
+        for (int i = 0, j = poly.Count - 1; i < poly.Count; j = i++) d = Math.Min(d, DistToSegment(p, poly[j], poly[i]));
+        return d;
+    }
+
     public static double DistToSegment(Pt p, Pt a, Pt b)
     {
         double dx = b.X - a.X, dy = b.Y - a.Y;

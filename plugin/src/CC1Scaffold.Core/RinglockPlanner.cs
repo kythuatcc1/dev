@@ -9,6 +9,8 @@ public record PlanOptions
     public int? TypicalX { get; init; }                        // buoc dien hinh; mac dinh = buoc lon nhat trong AllowedPitches
     public int? TypicalY { get; init; }
     public double EdgeOffset { get; init; } = 300;             // cay chong dau/cuoi cach mep
+    public double MinGap { get; init; } = 600;                 // 2 cay chong khong bao gio gan nhau hon (= buoc nho nhat cua thu vien)
+    public double ColumnClearance { get; init; } = 300;        // cay chong cach mep cot/vach (khong duoc de len mep cot)
     public EndMode EndMode { get; init; } = EndMode.Auto;
     public StartMode StartMode { get; init; } = StartMode.Corner;
     public Pt? StartPoint { get; init; }                       // toa do the gioi (dung khi StartMode = Point)
@@ -27,6 +29,9 @@ public class PlanResult
     public double RemainderX { get; set; }
     public double RemainderY { get; set; }
     public int Nodes { get; set; }
+    public List<(int I, int J)> Cells { get; } = new();        // cac o tu giac khep kin (4 chan + 4 giang)
+    public int DroppedNodes { get; set; }
+    public List<(Pt A, Pt B)> LedgerSegments { get; } = new();  // toa do the gioi, tam nut den tam nut
     internal void Put(Placement p) { Placements.Add(p); Bom[p.Block] = Bom.GetValueOrDefault(p.Block) + 1; }
 }
 
@@ -64,13 +69,15 @@ public static class RinglockPlanner
             if (sx < o.EdgeOffset - 1 || sx > maxX - minX - o.EdgeOffset + 1 || sy < o.EdgeOffset - 1 || sy > maxY - minY - o.EdgeOffset + 1)
                 res.Warnings.Add("Diem bat dau nam gan mep hon khoang cach cay chong-mep, da dich vao trong.");
         }
-        var ax = PitchPlanner.PlanAxis(maxX - minX, o.TypicalX ?? maxP, o.AllowedPitches, o.EdgeOffset, o.EndMode, o.StartMode, sx);
-        var ay = PitchPlanner.PlanAxis(maxY - minY, o.TypicalY ?? maxP, o.AllowedPitches, o.EdgeOffset, o.EndMode, o.StartMode, sy);
+        double cc = o.ColumnClearance;
+        var zonesX = ex.Select(e => (e.Min(p => p.X) - cc - minX, e.Max(p => p.X) + cc - minX)).ToList();
+        var zonesY = ex.Select(e => (e.Min(p => p.Y) - cc - minY, e.Max(p => p.Y) + cc - minY)).ToList();
+        var ax = PitchPlanner.PlanAxis(maxX - minX, o.TypicalX ?? maxP, o.AllowedPitches, o.EdgeOffset, o.EndMode, o.StartMode, sx, zonesX, o.MinGap);
+        var ay = PitchPlanner.PlanAxis(maxY - minY, o.TypicalY ?? maxP, o.AllowedPitches, o.EdgeOffset, o.EndMode, o.StartMode, sy, zonesY, o.MinGap);
         res.BaysX = ax.Bays; res.BaysY = ay.Bays; res.RemainderX = ax.Remainder; res.RemainderY = ay.Remainder;
         res.Info.Add("Phuong X: " + ax.Note); res.Info.Add("Phuong Y: " + ay.Note);
-        if (ax.Remainder > 1) res.Warnings.Add($"Phuong X con du {ax.Remainder:0} mm khong xu ly duoc bang giang/bo giang.");
-        if (ay.Remainder > 1) res.Warnings.Add($"Phuong Y con du {ay.Remainder:0} mm khong xu ly duoc bang giang/bo giang.");
-
+        if (ax.Remainder > 1) res.Warnings.Add($"Phuong X con du {ax.Remainder:0} mm, khong chia duoc: hay doi buoc dien hinh/ buoc cho phep hoac khoang cach mep.");
+        if (ay.Remainder > 1) res.Warnings.Add($"Phuong Y con du {ay.Remainder:0} mm, khong chia duoc: hay doi buoc dien hinh/ buoc cho phep hoac khoang cach mep.");
         if (o.StartMode == StartMode.Point)
         {
             if (ax.Bays.Count(b => !b.Ledger) > 1) res.Warnings.Add("Phuong X: diem chon lam ca hai phia deu phai bo giang. Nen chon diem cach mep bang boi so cua 300 (cong 300) de tranh bo giang.");
@@ -78,47 +85,67 @@ public static class RinglockPlanner
         }
 
         double ox = minX + ax.Start, oy = minY + ay.Start;
-        var xs = new double[ax.Bays.Count + 1]; var ys = new double[ay.Bays.Count + 1];
-        xs[0] = ox; for (int i = 0; i < ax.Bays.Count; i++) xs[i + 1] = xs[i] + ax.Bays[i].Length;
-        ys[0] = oy; for (int j = 0; j < ay.Bays.Count; j++) ys[j + 1] = ys[j] + ay.Bays[j].Length;
+        int nx = ax.Bays.Count, ny = ay.Bays.Count;
+        var xs = new double[nx + 1]; var ys = new double[ny + 1];
+        xs[0] = ox; for (int i = 0; i < nx; i++) xs[i + 1] = xs[i] + ax.Bays[i].Length;
+        ys[0] = oy; for (int j = 0; j < ny; j++) ys[j + 1] = ys[j] + ay.Bays[j].Length;
 
-        var ok = new bool[xs.Length, ys.Length];
-        for (int i = 0; i < xs.Length; i++)
-            for (int j = 0; j < ys.Length; j++)
+        // nut hop le: trong bien, khong nam trong cot va cach mep cot >= ColumnClearance
+        bool NodeOk(Pt p)
+        {
+            if (!Geo.InsideOrOn(p, b)) return false;
+            foreach (var e in ex)
             {
-                var p = new Pt(xs[i], ys[j]);
-                ok[i, j] = Geo.InsideOrOn(p, b) && !ex.Any(e => Geo.InsideOrOn(p, e));
+                if (Geo.InsideOrOn(p, e)) return false;
+                if (Geo.DistToPolygon(p, e) < cc - Geo.Eps) return false;
             }
+            return true;
+        }
+        bool EdgeOk(Pt a, Pt c) => Geo.SegmentInside(a, c, b) && !ex.Any(e => Geo.SegmentHitsRegion(a, c, e));
+
+        var okN = new bool[nx + 1, ny + 1];
+        for (int i = 0; i <= nx; i++) for (int j = 0; j <= ny; j++) okN[i, j] = NodeOk(new Pt(xs[i], ys[j]));
+        // canh X: (i,j)-(i+1,j) ; canh Y: (i,j)-(i,j+1)
+        var okX = new bool[nx, ny + 1]; var okY = new bool[nx + 1, ny];
+        for (int i = 0; i < nx; i++) for (int j = 0; j <= ny; j++)
+            okX[i, j] = ax.Bays[i].Ledger && okN[i, j] && okN[i + 1, j] && EdgeOk(new Pt(xs[i], ys[j]), new Pt(xs[i + 1], ys[j]));
+        for (int i = 0; i <= nx; i++) for (int j = 0; j < ny; j++)
+            okY[i, j] = ay.Bays[j].Ledger && okN[i, j] && okN[i, j + 1] && EdgeOk(new Pt(xs[i], ys[j]), new Pt(xs[i], ys[j + 1]));
+
+        // chi giu o tu giac khep kin: du 4 nut va 4 giang. Nut/giang khong thuoc o nao bi loai (khong de cay chong 2 chan, chu L...)
+        var keepN = new HashSet<(int, int)>(); var keepX = new HashSet<(int, int)>(); var keepY = new HashSet<(int, int)>();
+        for (int i = 0; i < nx; i++)
+            for (int j = 0; j < ny; j++)
+                if (okX[i, j] && okX[i, j + 1] && okY[i, j] && okY[i + 1, j])
+                {
+                    res.Cells.Add((i, j));
+                    keepN.Add((i, j)); keepN.Add((i + 1, j)); keepN.Add((i, j + 1)); keepN.Add((i + 1, j + 1));
+                    keepX.Add((i, j)); keepX.Add((i, j + 1)); keepY.Add((i, j)); keepY.Add((i + 1, j));
+                }
+        int valid = 0; for (int i = 0; i <= nx; i++) for (int j = 0; j <= ny; j++) if (okN[i, j]) valid++;
+        res.DroppedNodes = valid - keepN.Count;
+        if (res.DroppedNodes > 0) res.Warnings.Add($"Bo {res.DroppedNodes} cay chong le khong tao duoc o tu giac (4 chan).");
+        if (res.Cells.Count == 0) res.Warnings.Add("Khong co o tu giac nao hop le trong vung.");
 
         void Put(string block, double x, double y, double rot, string layer)
         {
             var w = new Pt(x, y).Rotate(o.AngleDeg); res.Put(new Placement(block, w.X, w.Y, rot + o.AngleDeg, layer));
         }
-
-        for (int i = 0; i < xs.Length; i++)
-            for (int j = 0; j < ys.Length; j++)
-                if (ok[i, j]) { res.Nodes++; Put("RL_P_ROSETTE", xs[i], ys[j], 0, o.LayerNode); }
-
-        bool EdgeOk(Pt a, Pt c) => Geo.SegmentInside(a, c, b) && !ex.Any(e => Geo.SegmentHitsRegion(a, c, e));
-
-        for (int j = 0; j < ys.Length; j++)           // giang theo X
-            for (int i = 0; i < ax.Bays.Count; i++)
-            {
-                if (!ax.Bays[i].Ledger || !ok[i, j] || !ok[i + 1, j]) continue;
-                if (!EdgeOk(new Pt(xs[i], ys[j]), new Pt(xs[i + 1], ys[j]))) continue;
-                int L = (int)Math.Round(ax.Bays[i].Length);
-                if (L == 1200) Put("RL_P_LEDGER_1200", xs[i] + Off, ys[j], 0, o.LayerLedger);
-                else Put($"RL_P_LEDGER_{L:D4}", xs[i] + Off, ys[j], 90, o.LayerLedger);
-            }
-        for (int i = 0; i < xs.Length; i++)           // giang theo Y
-            for (int j = 0; j < ay.Bays.Count; j++)
-            {
-                if (!ay.Bays[j].Ledger || !ok[i, j] || !ok[i, j + 1]) continue;
-                if (!EdgeOk(new Pt(xs[i], ys[j]), new Pt(xs[i], ys[j + 1]))) continue;
-                int L = (int)Math.Round(ay.Bays[j].Length);
-                if (L == 1200) Put("RL_P_LEDGER_1200", xs[i], ys[j] + L - Off, 270, o.LayerLedger);
-                else Put($"RL_P_LEDGER_{L:D4}", xs[i], ys[j] + L - Off, 0, o.LayerLedger);
-            }
+        foreach (var (i, j) in keepN.OrderBy(t => t.Item1).ThenBy(t => t.Item2)) { res.Nodes++; Put("RL_P_ROSETTE", xs[i], ys[j], 0, o.LayerNode); }
+        foreach (var (i, j) in keepX.OrderBy(t => t.Item2).ThenBy(t => t.Item1))        // giang theo X
+        {
+            res.LedgerSegments.Add((new Pt(xs[i], ys[j]).Rotate(o.AngleDeg), new Pt(xs[i + 1], ys[j]).Rotate(o.AngleDeg)));
+            int L = (int)Math.Round(ax.Bays[i].Length);
+            if (L == 1200) Put("RL_P_LEDGER_1200", xs[i] + Off, ys[j], 0, o.LayerLedger);
+            else Put($"RL_P_LEDGER_{L:D4}", xs[i] + Off, ys[j], 90, o.LayerLedger);
+        }
+        foreach (var (i, j) in keepY.OrderBy(t => t.Item1).ThenBy(t => t.Item2))        // giang theo Y
+        {
+            res.LedgerSegments.Add((new Pt(xs[i], ys[j]).Rotate(o.AngleDeg), new Pt(xs[i], ys[j + 1]).Rotate(o.AngleDeg)));
+            int L = (int)Math.Round(ay.Bays[j].Length);
+            if (L == 1200) Put("RL_P_LEDGER_1200", xs[i], ys[j] + L - Off, 270, o.LayerLedger);
+            else Put($"RL_P_LEDGER_{L:D4}", xs[i], ys[j] + L - Off, 0, o.LayerLedger);
+        }
         return res;
     }
 }

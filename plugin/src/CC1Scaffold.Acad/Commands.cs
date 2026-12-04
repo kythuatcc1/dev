@@ -84,6 +84,16 @@ namespace CC1Scaffold.Acad
                 if (pdr2.Status == PromptStatus.Cancel) return;
                 double edge = pdr2.Status == PromptStatus.OK ? pdr2.Value : 300;
 
+                // 5b) khoang cach tu cay chong den mep cot/vach (chi hoi khi co cot)
+                double colClear = 300;
+                if (exclusions.Count > 0)
+                {
+                    var pdc = new PromptDoubleOptions("\nCay chong cach mep cot/vach toi thieu (mm) <300>: ") { AllowNone = true, AllowNegative = false };
+                    var pdrc = ed.GetDouble(pdc);
+                    if (pdrc.Status == PromptStatus.Cancel) return;
+                    if (pdrc.Status == PromptStatus.OK) colClear = pdrc.Value;
+                }
+
                 // 6) cach xu ly cac buoc cuoi
                 var pko = new PromptKeywordOptions("\nXu ly buoc cuoi [Tudong/Chigiang] <Tudong> (Tudong: giang nho hon, neu khong khop thi bo 1 tay giang): ", "Tudong Chigiang") { AllowNone = true };
                 var pkr = ed.GetKeywords(pko);
@@ -103,7 +113,7 @@ namespace CC1Scaffold.Acad
                     start = StartMode.Point; startPt = new Pt(ppr.Value.X, ppr.Value.Y);
                 }
 
-                var opt = new PlanOptions { AngleDeg = angle, AllowedPitches = allowed, EdgeOffset = edge, EndMode = mode, StartMode = start, StartPoint = startPt };
+                var opt = new PlanOptions { AngleDeg = angle, AllowedPitches = allowed, EdgeOffset = edge, ColumnClearance = colClear, EndMode = mode, StartMode = start, StartPoint = startPt };
                 var res = RinglockPlanner.Plan(boundary, exclusions, opt);
                 if (res.Placements.Count == 0) { ed.WriteMessage("\nKhong rai duoc cau kien nao."); return; }
 
@@ -129,6 +139,7 @@ namespace CC1Scaffold.Acad
 
                 foreach (var inf in res.Info) ed.WriteMessage("\n" + inf);
                 foreach (var w in res.Warnings) ed.WriteMessage("\n! " + w);
+                ed.WriteMessage($"\nSo o tu giac khep kin: {res.Cells.Count}");
                 ed.WriteMessage($"\nSo nut (cot): {res.Nodes}");
                 foreach (var kv in res.Bom) ed.WriteMessage($"\n  {kv.Key,-22} {kv.Value}");
                 ed.WriteMessage("\nXong. Dung UNDO de huy ca lan rai.\n");

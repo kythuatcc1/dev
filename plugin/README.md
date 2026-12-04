@@ -25,6 +25,12 @@
 Ví dụ bề rộng 5000, điển hình 1200: cây chống ở 300 và 4700, các bước 1200, 1200, **bỏ giằng 1100**, rồi giằng 900.
 Vùng rất hẹp chỉ chứa được một giằng (ví dụ 2150) thì giằng đặt ở đầu cuối, khoảng bỏ giằng nằm ở đầu đầu.
 
+## Quy tắc an toàn
+- **Mọi cây chống phải thuộc ít nhất một ô tứ giác khép kín** (4 chân, 4 giằng). Cây lẻ, đoạn 2 chân, cụm hình chữ L sẽ bị loại và báo.
+- **Hai cây chống không bao giờ gần nhau hơn 600 mm** (bước nhỏ nhất của thư viện). Khoảng bỏ giằng chỉ từ 600 mm trở lên và nhỏ hơn bước điển hình.
+- **Cột/vách**: cây chống cách mép cột từ 300 mm trở lên (nhập được), không bao giờ đè lên cột. Quanh cột, thuật toán tự chọn bước nhỏ hơn cho khít.
+- Nếu một phương quá hẹp để chia hợp lệ (ví dụ bề rộng 2150 với cách mép 300), lệnh báo rõ và không vẽ phương đó.
+
 ## Điểm bắt đầu rải
 Lệnh hỏi `Bat dau rai [Goc/Giua/Diem]`:
 - **Goc** (mặc định): từ mép trái-dưới, bước điển hình trước, phần xử lý ở đầu cuối.
@@ -34,6 +40,7 @@ Lệnh hỏi `Bat dau rai [Goc/Giua/Diem]`:
 ## Giới hạn hiện tại
 - Chỉ Ringlock, chỉ mặt bằng, chưa có chéo, ván, xà gồ, thống kê vào bảng.
 - Quy tắc "cách mép 300" tính theo khung bao của vùng. Với vùng không chữ nhật (chữ L...), các cạnh nằm trong khung bao chưa được bảo đảm cách mép 300.
+- Cột được tính theo hình chữ nhật bao quanh (khung bao) của polyline cột.
 - Bước cột chỉ có 600 / 900 / 1200 (đúng giằng có trong thư viện, không thêm block nào).
 - Cột/vách cần né là polyline; nút và giằng chạm vào polyline đó bị bỏ.
 

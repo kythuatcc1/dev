@@ -55,10 +55,11 @@ public class PlannerTests
     [InlineData(4437)]
     [InlineData(7000)]
     [InlineData(3333)]
-    [InlineData(2150)]
+    [InlineData(2900)]
     public void Axis_AlwaysEndsAtEdgeOffset_WhenAuto(double width)
     {
         var a = PitchPlanner.PlanAxis(width, 1200, P, 300, EndMode.Auto);
+        Assert.NotEmpty(a.Bays);
         double end = a.Start + a.Bays.Sum(b => b.Length);
         Assert.Equal(width - 300, end, 3);
         Assert.True(a.Bays.Count(b => !b.Ledger) <= 1);
@@ -75,6 +76,45 @@ public class PlannerTests
     {
         var a = PitchPlanner.PlanAxis(width, 1200, P, 300, EndMode.Auto);
         if (a.Bays.Count > 0) { Assert.True(a.Bays.First().Ledger); Assert.True(a.Bays.Last().Ledger); }
+    }
+
+    [Fact]
+    public void Axis_TooNarrowToSplit_ReturnsNothingAndRemainder()
+    {
+        var a = PitchPlanner.PlanAxis(2150, 1200, P, 300, EndMode.Auto);     // khong co cach chia hop le (gap >= 600 + 2 giang)
+        Assert.Empty(a.Bays);
+        Assert.True(a.Remainder > 0);
+    }
+
+    [Fact]
+    public void Axis_NoTwoPostsCloserThanMinGap_ManyWidths()
+    {
+        for (double w = 1200; w <= 9000; w += 53)
+            foreach (int typical in new[] { 1200, 900 })
+            {
+                var a = PitchPlanner.PlanAxis(w, typical, P, 300, EndMode.Auto);
+                foreach (var b in a.Bays) { Assert.True(b.Length >= 600 - 1e-6, $"w={w} bay {b.Length}"); Assert.True(b.Length <= typical + 1e-6 || b.Ledger == false && b.Length < typical); }
+                if (a.Bays.Count > 0)
+                {
+                    Assert.True(a.Bays.First().Ledger && a.Bays.Last().Ledger, $"w={w}");
+                    Assert.Equal(w - 600, a.Bays.Sum(b => b.Length), 3);
+                    Assert.True(a.Bays.Count(b => !b.Ledger) <= 1);
+                }
+            }
+    }
+
+    [Fact]
+    public void Plan_WithColumns_NoTwoPostsCloserThan600()
+    {
+        var cols = new List<IReadOnlyList<Pt>> { Col(1560, 4770, 700, 630), Col(5360, 4770, 700, 630) };
+        foreach (var (w, h) in new[] { (8000.0, 6890.0), (7300.0, 6000.0), (5300.0, 4437.0) })
+        {
+            var r = RinglockPlanner.Plan(Rect(w, h), cols, new PlanOptions());
+            var n = r.Placements.Where(p => p.Block == "RL_P_ROSETTE").ToList();
+            for (int i = 0; i < n.Count; i++) for (int j = i + 1; j < n.Count; j++)
+                Assert.True(Math.Sqrt(Math.Pow(n[i].X - n[j].X, 2) + Math.Pow(n[i].Y - n[j].Y, 2)) >= 600 - 1, "2 cay chong gan hon 600");
+            AssertAllQuads(r);
+        }
     }
 
     [Fact]
@@ -125,8 +165,8 @@ public class PlannerTests
 
     [Theory]
     [InlineData(6000, 3000)]
-    [InlineData(5000, 2000)]
-    [InlineData(7000, 4100)]
+    [InlineData(5000, 2400)]
+    [InlineData(7000, 4500)]
     public void Point_PostExactlyAtPoint_AndEdgesKept(double width, double pt)
     {
         var a = PitchPlanner.PlanAxis(width, 1200, P, 300, EndMode.Auto, StartMode.Point, pt);
@@ -188,18 +228,75 @@ public class PlannerTests
         Assert.Equal(a.Placements.Count, b.Placements.Count);
     }
 
-    [Fact]
-    public void Exclusion_RemovesNodesAndEdges()
+    static List<Pt> Col(double x, double y, double w, double h) => new() { new(x, y), new(x + w, y), new(x + w, y + h), new(x, y + h) };
+
+    /// <summary>Moi cay chong phai thuoc mot cum co >= 4 cay chong va nam tren it nhat 1 o tu giac khep kin.</summary>
+    static void AssertAllQuads(PlanResult r)
     {
-        var col = new List<Pt> { new(1100, 1100), new(1300, 1100), new(1300, 1300), new(1100, 1300) };
-        var r = RinglockPlanner.Plan(Rect(2400, 2400), new List<IReadOnlyList<Pt>> { col }, new PlanOptions { EdgeOffset = 0 });
-        Assert.Equal(8, r.Nodes);
-        Assert.Equal(8, r.Bom["RL_P_LEDGER_1200"]);
+        var nodes = r.Placements.Where(p => p.Block == "RL_P_ROSETTE").Select(p => new Pt(p.X, p.Y)).ToList();
+        int Idx(Pt q) => nodes.FindIndex(n => Math.Abs(n.X - q.X) < 1 && Math.Abs(n.Y - q.Y) < 1);
+        var parent = Enumerable.Range(0, nodes.Count).ToArray();
+        int Find(int x) { while (parent[x] != x) x = parent[x] = parent[parent[x]]; return x; }
+        var deg = new int[nodes.Count]; var hasX = new bool[nodes.Count]; var hasY = new bool[nodes.Count];
+        foreach (var (a, b) in r.LedgerSegments)
+        {
+            int ia = Idx(a), ib = Idx(b); Assert.True(ia >= 0 && ib >= 0, "giang noi vao nut khong ton tai");
+            parent[Find(ia)] = Find(ib); deg[ia]++; deg[ib]++;
+            bool horiz = Math.Abs(a.Y - b.Y) < Math.Abs(a.X - b.X);          // chi dung khi AngleDeg = 0
+            if (horiz) { hasX[ia] = hasX[ib] = true; } else { hasY[ia] = hasY[ib] = true; }
+        }
+        for (int i = 0; i < nodes.Count; i++) { Assert.True(deg[i] >= 2, $"nut {nodes[i]} chi co {deg[i]} giang"); Assert.True(hasX[i] && hasY[i], $"nut {nodes[i]} khong nam o goc tu giac"); }
+        foreach (var g in Enumerable.Range(0, nodes.Count).GroupBy(Find)) Assert.True(g.Count() >= 4, "cum cay chong < 4 chan");
+    }
+
+    [Fact]
+    public void Columns_NoPostWithin300_AndAllPostsFormQuads()
+    {
+        // vung 8000x7000, hai cot ~ 450x400 nhu hinh thuc te
+        var cols = new List<IReadOnlyList<Pt>> { Col(1900, 3900, 450, 400), Col(5200, 3900, 450, 400) };
+        var r = RinglockPlanner.Plan(Rect(8000, 7000), cols, new PlanOptions());
+        Assert.NotEmpty(r.Cells);
+        foreach (var p in r.Placements.Where(p => p.Block == "RL_P_ROSETTE"))
+            foreach (var c in cols)
+            {
+                var q = new Pt(p.X, p.Y);
+                Assert.False(Geo.InsideOrOn(q, c));
+                Assert.True(Geo.DistToPolygon(q, c) >= 300 - 1.5, $"cay chong {q} cach cot {Geo.DistToPolygon(q, c):0.#} < 300");
+            }
+        AssertAllQuads(r);
+    }
+
+    [Fact]
+    public void Column_PostsAtExactly300FromColumnFaces()
+    {
+        var col = Col(3000, 3000, 600, 600);
+        var r = RinglockPlanner.Plan(Rect(7000, 7000), new List<IReadOnlyList<Pt>> { col }, new PlanOptions());
+        var xs = r.Placements.Where(p => p.Block == "RL_P_ROSETTE").Select(p => Math.Round(p.X)).Distinct().ToList();
+        Assert.Contains(2700.0, xs); Assert.Contains(3900.0, xs);     // 300 truoc mat cot va 300 sau mat cot
+        AssertAllQuads(r);
+    }
+
+    [Fact]
+    public void Columns_WithRemainders_StillQuadsOnly()
+    {
+        var cols = new List<IReadOnlyList<Pt>> { Col(1400, 1300, 500, 500), Col(4200, 3100, 400, 700) };
+        foreach (var (w, h) in new[] { (5000.0, 4437.0), (6300.0, 5000.0), (4700.0, 4700.0) })
+            AssertAllQuads(RinglockPlanner.Plan(Rect(w, h), cols, new PlanOptions()));
+    }
+
+    [Fact]
+    public void Exclusion_RemovesNodesInsideAndNear()
+    {
+        var col = Col(1100, 1100, 200, 200);
+        var r = RinglockPlanner.Plan(Rect(2400, 2400), new List<IReadOnlyList<Pt>> { col }, new PlanOptions { EdgeOffset = 0, ColumnClearance = 300 });
+        foreach (var p in r.Placements.Where(p => p.Block == "RL_P_ROSETTE"))
+            Assert.True(Geo.DistToPolygon(new Pt(p.X, p.Y), col) >= 299);
     }
 
     [Fact]
     public void LShape_NoNodeInNotch()
     {
+        // moi cay chong deu thuoc o tu giac; 21 nut (luoi 5x5 tru 4 nut o goc cat)
         var L = new List<Pt> { new(0, 0), new(4800, 0), new(4800, 2400), new(2400, 2400), new(2400, 4800), new(0, 4800) };
         var r = RinglockPlanner.Plan(L, NoEx, new PlanOptions { EdgeOffset = 0 });
         Assert.Equal(21, r.Nodes);
