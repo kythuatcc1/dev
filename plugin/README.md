@@ -15,8 +15,8 @@
 
 ## Giới hạn hiện tại
 - Chỉ Ringlock, chỉ mặt bằng, chưa có chéo, ván, xà gồ, thống kê vào bảng.
-- Lưới xếp từ góc của khung bao vùng, nên bờ vùng không chia hết bước sẽ còn dư (lệnh báo số dư).
-- Bước cột chỉ có 600 / 900 / 1200 (theo giằng ngang có trong thư viện).
+- Phần dư tự được lấp bằng bước nhỏ hơn (lớn trước, nhỏ sau, ít mảnh nhất). Chỉ còn dư khi phần dư nhỏ hơn 300 mm hoặc không chia hết cho 300 (lệnh báo số dư để xử lý bằng jack/ván).
+- Bước cột: 1200 / 900 / 600 / 300. Giằng 300 là block do tôi **tổng hợp** từ giằng 600 (rút ngắn), thư viện gốc chưa có, cần kiểm tra bằng mắt.
 - Cột/vách cần né là polyline; cột nằm giữa hai nút vẫn làm bỏ các nút/giằng chạm vào nó.
 
 ## Phát triển

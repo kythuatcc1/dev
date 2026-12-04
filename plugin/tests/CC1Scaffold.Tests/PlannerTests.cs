@@ -9,10 +9,13 @@ public class PlannerTests
     [InlineData(6000, 0)]      // 5 x 1200
     [InlineData(5100, 0)]      // 1200*3 + 900 + 600
     [InlineData(1000, 100)]    // 900 + du 100
-    [InlineData(500, 500)]     // khong du 600
+    [InlineData(500, 200)]     // 300 + du 200
+    [InlineData(5400, 0)]
+    [InlineData(6300, 0)]      // 1200*5 + 300
+    [InlineData(250, 250)]     // nho hon buoc nho nhat
     public void Fill_Remainder(double width, double rem)
     {
-        var (p, r) = PitchPlanner.Fill(width, new[] { 1200, 900, 600 });
+        var (p, r) = PitchPlanner.Fill(width, new[] { 1200, 900, 600, 300 });
         Assert.Equal(rem, r, 3);
         Assert.Equal(width - rem, p.Sum(), 3);
     }
@@ -64,6 +67,26 @@ public class PlannerTests
         var r = RinglockPlanner.Plan(L, new List<IReadOnlyList<Pt>>(), new PlanOptions());
         Assert.DoesNotContain(r.Placements, p => p.Block == "RL_P_ROSETTE" && p.X > 2400 + 1 && p.Y > 2400 + 1);
         Assert.Equal(21, r.Nodes);   // luoi 5x5 tru 4 nut o goc bi cat
+    }
+
+    [Fact]
+    public void SmallPitch_FillsLeftover_AndPlacesLedger300()
+    {
+        var r = RinglockPlanner.Plan(Rect(5100, 1200), new List<IReadOnlyList<Pt>>(), new PlanOptions());
+        Assert.Equal(5100.0, r.PitchesX.Sum());
+        Assert.Empty(r.Warnings);
+        var r2 = RinglockPlanner.Plan(Rect(6300, 1200), new List<IReadOnlyList<Pt>>(), new PlanOptions());
+        Assert.Equal(6300.0, r2.PitchesX.Sum());
+        Assert.Contains(300, r2.PitchesX);
+        Assert.True(r2.Bom.ContainsKey("RL_P_LEDGER_0300"));
+        Assert.Equal(2, r2.Bom["RL_P_LEDGER_0300"]);       // 2 hang giang theo X
+    }
+
+    [Fact]
+    public void LeftoverBelowSmallestPitch_Warns()
+    {
+        var r = RinglockPlanner.Plan(Rect(1400, 1200), new List<IReadOnlyList<Pt>>(), new PlanOptions());
+        Assert.Contains(r.Warnings, w => w.Contains("du"));
     }
 
     [Fact]

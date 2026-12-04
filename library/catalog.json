@@ -1232,6 +1232,34 @@
    ],
    "mass_kg": null,
    "allowable_load_kN": null
+  },
+  {
+   "name": "RL_P_LEDGER_0300",
+   "system": "RINGLOCK",
+   "view": "P",
+   "category": "Giang ngang (MB)",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "RL 0.6",
+   "note": "TONG HOP: suy ra tu RL_P_LEDGER_0600 (rut ngan 300), can xac nhan",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -24.2,
+    -234.7
+   ],
+   "bbox_max": [
+    24.3,
+    19.7
+   ],
+   "size": [
+    48.5,
+    254.4
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
   }
  ]
 }

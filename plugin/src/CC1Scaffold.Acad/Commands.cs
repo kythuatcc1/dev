@@ -72,10 +72,10 @@ namespace CC1Scaffold.Acad
                 double angle = pdr.Status == PromptStatus.OK ? pdr.Value : defAngle;
 
                 // 4) buoc cot cho phep
-                var pso2 = new PromptStringOptions("\nCac buoc cot cho phep (600/900/1200) <1200,900,600>: ") { AllowSpaces = true };
+                var pso2 = new PromptStringOptions("\nCac buoc cot cho phep (300/600/900/1200) <1200,900,600,300>: ") { AllowSpaces = true };
                 var psr2 = ed.GetString(pso2);
                 if (psr2.Status == PromptStatus.Cancel) return;
-                var pitchText = string.IsNullOrWhiteSpace(psr2.StringResult) ? "1200,900,600" : psr2.StringResult;
+                var pitchText = string.IsNullOrWhiteSpace(psr2.StringResult) ? "1200,900,600,300" : psr2.StringResult;
                 var allowed = PitchPlanner.Parse(pitchText).Distinct().ToArray();
 
                 // 5) can luoi
