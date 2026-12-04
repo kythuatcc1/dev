@@ -63,5 +63,18 @@
     return { loi: [], soDiem: vi.length, max: mx.u * 1000, min: mn.u * 1000, diemMax: mx.diem, diemMin: mn.diem, delta: (mx.u - mn.u) * 1000, huong: huong || 'U1' };
   }
 
-  calc.nhapMoHinh = { damTuEtabs: damTuEtabs, chuyenViTuEtabs: chuyenViTuEtabs, dsDam: dsDam, noiSuy: noiSuy, TEN_TIET_DIEN: TEN_TIET_DIEN };
+  // PLAXIS lệnh "san": mỗi giai đoạn → chuyển vị ngang lớn nhất của tường (mm, theo trị tuyệt đối), lực anchor (kN/m), ΣMsf
+  //   Đơn vị PLAXIS: chuyển vị m → đổi ra mm.
+  function plaxisTuSan(kq) {
+    if (!kq || !kq.phase) return { loi: ['Kết quả PLAXIS chưa có giai đoạn nào – chọn giai đoạn rồi đọc lại.'], phase: [] };
+    var ten = {}; (kq.giaiDoan || []).forEach(function (g) { ten[g.ma] = g.ten; });
+    return { loi: [], neo: kq.neo || [], tam: kq.tam || [], phase: kq.phase.map(function (p) {
+      var ux = (p.ux || []).reduce(function (a, b) { return Math.abs(b.uxMax) > Math.abs(a) ? b.uxMax : a; }, 0);
+      return { ma: p.ma, ten: ten[p.ma] || p.ma, uxMm: ux * 1000, uxAbsMm: Math.abs(ux) * 1000, msf: typeof p.msf === 'number' ? p.msf : null, neo: p.neo || [] };
+    }) };
+  }
+  // chuyển vị tường cho phép [Δ] = H/200 (thuyết minh MD3-1)
+  function kiemTraChuyenVi(uxAbsMm, H_mm, mau) { var gh = H_mm / (mau || 200); return { gioiHan: gh, dat: uxAbsMm <= gh }; }
+
+  calc.nhapMoHinh = { plaxisTuSan: plaxisTuSan, kiemTraChuyenVi: kiemTraChuyenVi, damTuEtabs: damTuEtabs, chuyenViTuEtabs: chuyenViTuEtabs, dsDam: dsDam, noiSuy: noiSuy, TEN_TIET_DIEN: TEN_TIET_DIEN };
 })(globalThis.HAM = globalThis.HAM || {});

@@ -221,6 +221,111 @@ def chay(yc):
     return kq
 
 
+def tim_anchor(g_o):
+    """Các đối tượng neo / chống (sàn mô phỏng bằng anchor): FixedEndAnchors và NodeToNodeAnchors (tên thuộc tính khác nhau giữa các bản)."""
+    ds = []
+    for tt, rt in (("FixedEndAnchors", "FixedEndAnchor"), ("NodeToNodeAnchors", "NodeToNodeAnchor"), ("Anchors", "Anchor")):
+        if hasattr(g_o, tt):
+            try:
+                for o in list(getattr(g_o, tt)):
+                    ds.append((o, rt))
+            except Exception as e:  # noqa: BLE001
+                thu_ham.append({"ten": tt, "ok": False, "loi": "%s: %s" % (type(e).__name__, e)})
+    return ds
+
+
+def chay_san(yc):
+    """Lệnh "san" (CC1 Hầm – semi top-down): với mỗi giai đoạn chọn đọc chuyển vị ngang lớn nhất của tường (Ux), lực trong các anchor (sàn mô phỏng
+    bằng anchor, kN/m) và hệ số ổn định tổng thể ΣMsf (nếu giai đoạn là Safety). Chỉ đọc."""
+    kq = {"ok": False, "buoc": buoc, "thuHam": thu_ham}
+    host, cong, mat_khau = yc.get("host") or "localhost", int(yc.get("cong") or 10001), yc.get("matKhau") or ""
+    try:
+        from plxscripting.easy import new_server  # noqa: WPS433
+    except Exception as e:  # noqa: BLE001
+        ghi_buoc("nap-plxscripting", False, "%s: %s" % (type(e).__name__, e))
+        kq.update(buocLoi="nap-plxscripting", goiY="thieu-plxscripting", loi="Python nay chua co thu vien plxscripting.")
+        return kq
+    try:
+        s_o, g_o = new_server(host, cong, password=mat_khau)
+    except Exception as e:  # noqa: BLE001
+        ghi_buoc("ket-noi", False, "%s: %s" % (type(e).__name__, e))
+        kq.update(buocLoi="ket-noi", goiY="khong-ket-noi", loi="Khong ket noi duoc PLAXIS Output tai %s:%d (%s: %s)." % (host, cong, type(e).__name__, e))
+        return kq
+    ghi_buoc("ket-noi", True, "Da noi PLAXIS Output %s:%d" % (host, cong))
+    try:
+        phases = list(g_o.Phases)
+    except Exception as e:  # noqa: BLE001
+        kq.update(buocLoi="giai-doan", goiY="chua-mo-output", loi="PLAXIS Output chua mo ket qua tinh: %s" % e)
+        return kq
+    if not phases:
+        kq.update(buocLoi="giai-doan", goiY="chua-mo-output", loi="Du an chua co giai doan tinh toan nao.")
+        return kq
+    kq["giaiDoan"] = [{"ma": ten_doi_tuong(p), "ten": ten_hien_thi(p)} for p in phases]
+    kq["hienTai"] = phase_hien_tai(g_o, phases)
+    ma_gd = [g["ma"] for g in kq["giaiDoan"]]
+    try:
+        plates = list(g_o.Plates)
+    except Exception:  # noqa: BLE001
+        plates = []
+    neo = tim_anchor(g_o)
+    kq["tam"] = [ten_doi_tuong(p) for p in plates]
+    kq["neo"] = [ten_doi_tuong(o) for o, _ in neo]
+    ghi_buoc("doi-tuong", True, "%d tam, %d anchor" % (len(plates), len(neo)))
+    chon = list(yc.get("giaiDoan") or [])
+    if "@hien-tai" in chon:
+        chon = [c for c in chon if c != "@hien-tai"] + ([kq["hienTai"]] if kq["hienTai"] else [])
+    if not chon:
+        kq["ok"] = True
+        kq["phase"] = []
+        return kq
+    thieu = [c for c in chon if c not in ma_gd]
+    if thieu:
+        kq.update(buocLoi="chon-giai-doan", loi="Khong co giai doan: " + ", ".join(thieu))
+        return kq
+    ux_loai = None
+    if plates:
+        try:
+            ux_loai = loai_ket_qua(g_o, "Plate", "Ux")
+        except Exception as e:  # noqa: BLE001
+            ghi_buoc("loai-ux", False, str(e))
+    ra = []
+    for ma in chon:
+        ph = phases[ma_gd.index(ma)]
+        muc = {"gd": ma_gd.index(ma), "ma": ma, "ux": [], "neo": []}
+        if ux_loai is not None:
+            for p in plates:
+                v = thu("Ux %s %s" % (ten_doi_tuong(p), ma), lambda: ds_so(g_o.getresults(p, ph, ux_loai, "node")))
+                if v:
+                    mx = max(v, key=abs)
+                    muc["ux"].append({"tam": ten_doi_tuong(p), "uxMax": mx, "uxMin": min(v), "uxMaxDuong": max(v)})
+        for o, rt in neo:
+            try:
+                kieu = loai_ket_qua(g_o, rt, "AnchorForce2D", "Nx", "Force")
+            except Exception as e:  # noqa: BLE001
+                ghi_buoc("loai-neo", False, str(e))
+                continue
+            v = thu("Anchor %s %s" % (ten_doi_tuong(o), ma), lambda: g_o.getresults(o, ph, kieu, "node"))
+            if v is None:
+                continue
+            try:
+                f = ds_so(v)
+            except TypeError:
+                f = [float(v)]
+            if f:
+                muc["neo"].append({"ten": ten_doi_tuong(o), "F": max(f, key=abs)})
+        msf = thu("SumMsf " + ma, lambda: gia_tri(ph.Reached.SumMsf))
+        if msf is not None:
+            try:
+                muc["msf"] = float(msf)
+            except (TypeError, ValueError):
+                pass
+        ra.append(muc)
+    ghi_buoc("ket-qua", True, "%d giai doan" % len(ra))
+    kq["phase"] = ra
+    kq["ok"] = True
+    return kq
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--yeu-cau", required=True)
@@ -229,7 +334,7 @@ def main():
     with open(a.yeu_cau, "r", encoding="utf-8") as f:
         yc = json.load(f)
     try:
-        kq = chay(yc)
+        kq = chay_san(yc) if yc.get("lenh") == "san" else chay(yc)
     except Exception as e:  # noqa: BLE001
         kq = {"ok": False, "buoc": buoc, "thuHam": thu_ham, "buocLoi": "loi-chung", "loi": "%s: %s" % (type(e).__name__, e),
               "chiTiet": traceback.format_exc()[-1500:]}

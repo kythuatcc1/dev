@@ -1,0 +1,31 @@
+// Thử lệnh PLAXIS "san" (plaxis_doc.py) với plxscripting GIẢ LẬP:   node ham/tools/thu-cau-noi-plaxis-san.js
+'use strict';
+const assert = require('assert');
+const path = require('path');
+globalThis.window = globalThis;
+const { goiPlaxis } = require(path.join(__dirname, '..', '..', 'nen-tang', 'desktop', 'goi-plaxis.js'));
+for (const f of ['vat-lieu', 'san-chong', 'ttgh2', 'nhap-mo-hinh']) require(path.join(__dirname, '..', 'js', 'calc', f + '.js'));
+const N = globalThis.HAM.calc.nhapMoHinh;
+const GIA_LAP = path.join(__dirname, '..', '..', 'tuong-vay', 'desktop', 'plaxis', 'gia-lap');
+const thu = (yc, env) => goiPlaxis(Object.assign({ lenh: 'san', cong: 10001 }, yc), { bienMoiTruong: Object.assign({ PYTHONPATH: GIA_LAP }, env || {}) });
+const ok = (t) => console.log('✔ ' + t);
+(async () => {
+  let r = await thu({});
+  assert.strictEqual(r.ok, true, r.loi); assert.deepStrictEqual(r.giaiDoan.map((g) => g.ma), ['Phase_1', 'Phase_2', 'Phase_3']); assert.deepStrictEqual(r.neo, ['Anchor_T1', 'Anchor_B1']);
+  ok('đọc danh sách giai đoạn, tấm, anchor');
+  r = await thu({ giaiDoan: ['Phase_2', 'Phase_3'] });
+  assert.strictEqual(r.ok, true, r.loi);
+  const k = N.plaxisTuSan(r);
+  assert.deepStrictEqual(k.loi, []); assert.strictEqual(k.phase.length, 2);
+  assert.ok(Math.abs(k.phase[1].uxAbsMm - 58.75) < 1e-6, 'Ux = ' + k.phase[1].uxAbsMm);
+  assert.strictEqual(k.phase[1].msf, 2.27); assert.strictEqual(k.phase[0].msf, null);
+  assert.deepStrictEqual(k.phase[1].neo.map((x) => [x.ten, x.F]), [['Anchor_T1', 178], ['Anchor_B1', 305]]);
+  const cv = N.kiemTraChuyenVi(k.phase[1].uxAbsMm, 14000); assert.strictEqual(cv.gioiHan, 70); assert.strictEqual(cv.dat, true);
+  ok('Ux lớn nhất 58,75 mm < H/200 = 70 mm; ΣMsf = 2,27; lực anchor T1 178, B1 305 kN/m (như thuyết minh MD3-1)');
+  r = await thu({ giaiDoan: ['@hien-tai'] }); assert.ok(r.ok && r.phase.length === 1 && r.phase[0].ma === 'Phase_2');
+  r = await thu({ giaiDoan: ['Phase_99'] }); assert.ok(!r.ok && /Phase_99/.test(r.loi));
+  r = await thu({ cong: 12345 }); assert.ok(!r.ok && r.goiY === 'khong-ket-noi');
+  r = await thu({}, { CC1_PLAXIS_GIA_LAP: 'khong-phase' }); assert.ok(!r.ok && r.goiY === 'chua-mo-output');
+  ok('lỗi: giai đoạn không có, sai cổng, chưa có giai đoạn');
+  console.log('Cầu nối PLAXIS (san): đạt.');
+})().catch((e) => { console.error(e); process.exit(1); });

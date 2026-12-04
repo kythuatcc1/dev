@@ -33,20 +33,47 @@ class _RT:
         p = _Nhom()
         p.Y, p.X, p.Nx2D, p.Q2D, p.M2D = "Y", "X", "Nx2D", "Q2D", "M2D"
         p.M2Dmin, p.M2Dmax = "M2Dmin", "M2Dmax"
+        p.Ux = "Ux"
         if os.environ.get("CC1_PLAXIS_GIA_LAP") == "thieu-n":
             del p.Nx2D
         self.Plate = p
+        a = _Nhom()
+        a.AnchorForce2D = "AnchorForce2D"
+        self.FixedEndAnchor = a
+
+
+# giả lập cho lệnh "san": Ux của tường (m→ đơn vị PLAXIS: m), lực anchor (kN/m), ΣMsf
+UX = {"Phase_1": [0.0, 0.0, 0.0, 0.0], "Phase_2": [0.0, 0.012, 0.025, 0.01], "Phase_3": [0.0, 0.02, 0.04, 0.05875]}
+NEO = {"Phase_1": {}, "Phase_2": {"Anchor_T1": 150.0, "Anchor_B1": 0.0}, "Phase_3": {"Anchor_T1": 178.0, "Anchor_B1": 305.0}}
+MSF = {"Phase_3": 2.27}
+
+
+class _Reached:
+    def __init__(self, msf):
+        if msf is not None:
+            self.SumMsf = _V(msf)
+
+
+class _PhaseObj(_Obj):
+    def __init__(self, name, ident=None):
+        _Obj.__init__(self, name, ident)
+        self.Reached = _Reached(MSF.get(name))
 
 
 class _G:
     def __init__(self):
         self.ResultTypes = _RT()
-        self.Phases = [] if os.environ.get("CC1_PLAXIS_GIA_LAP") == "khong-phase" else [_Obj("Phase_1", "Initial phase"), _Obj("Phase_2", "Dao 1"), _Obj("Phase_3", "Dao 2")]
+        self.Phases = [] if os.environ.get("CC1_PLAXIS_GIA_LAP") == "khong-phase" else [_PhaseObj("Phase_1", "Initial phase"), _PhaseObj("Phase_2", "Dao 1"), _PhaseObj("Phase_3", "Dao 2")]
+        self.FixedEndAnchors = [_Obj("Anchor_T1"), _Obj("Anchor_B1")]
         self.Plates = [_Obj("Plate_1")]
         self.CurrentPhase = self.Phases[1] if self.Phases and os.environ.get("CC1_PLAXIS_GIA_LAP") != "khong-hien-tai" else None
 
     def getresults(self, plate, phase, kieu, vi_tri):
         assert vi_tri == "node"
+        if kieu == "Ux":
+            return list(UX[phase.Name.value])
+        if kieu == "AnchorForce2D":
+            return [NEO[phase.Name.value].get(plate.Name.value, 0.0)] * 2
         if kieu == "Y":
             return list(Y)
         if kieu == "X":
