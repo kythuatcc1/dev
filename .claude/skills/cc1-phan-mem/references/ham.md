@@ -12,3 +12,5 @@
 - Chế độ tính mặc định "hiệu chỉnh" (người dùng chốt); ψs theo TCVN 5574:2018 8.2.2.3.4: thử ψs = 1, không đạt thì (176) ψs = 1 − 0,8·Mcrc/M.
 - Chưa thử trên ETABS / PLAXIS thật (chỉ giả lập). Cần kiểm dấu M3, tên hàm API; DLL MctEtabs dựng sẵn chưa có `san-doc`.
 - Thử: `node --test ham/tests/*.test.js` (17), `XUAT_THU=… node ham/tools/thu-cau-noi-san.js`, `thu-cau-noi-plaxis-san.js`, `thu-giao-dien-san.js`.
+
+- Bài thêm (semi top-down, 13 bước): `to-hop-tai`, `ttgh1-dam` (đọc `ttgh2-dam` qua `HAM.xuat._ttgh2Ref`, thứ tự nạp bài quan trọng), `xuyen-thung`, `pmh-san`, `lien-ket-kingpost`. Lõi `calc/ttgh1.js`, `calc/lien-ket.js` ghim số theo Excel CC1 (PMH Q18 = 738,72; [N]bl+[N]ss = 4098,87; F cọc = 4154,85). Excel: LibreOffice recalculation khớp JS. Bảng liên kết sàn lấy Nmin = min(cắt, kéo), bảng nối lấy min(cắt, ép mặt) – giữ nguyên từng bảng; α đinh theo Excel khác EC4 (chưa xác nhận).

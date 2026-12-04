@@ -9,7 +9,7 @@ for (const f of ['mac-dinh', 'calc/thuy-luc', 'calc/tinh-ung-dung', 'hinh', 'gia
   try { require('../../on-dinh-day/js/' + f + '.js'); } catch (e) { if (f !== 'giao-dien') throw e; }
 }
 globalThis.CC1.etabs = { coChuongTrinh: () => false };
-for (const f of ['bien-phap', 'bai/on-dinh-day', 'calc/vat-lieu', 'calc/san-chong', 'calc/ttgh2', 'calc/ttgh1', 'calc/nhap-mo-hinh', 'cau-noi', 'bai/ea-san', 'bai/plaxis-tuong', 'bai/to-hop-tai', 'bai/ttgh2-dam', 'bai/ttgh1-dam', 'bai/xuyen-thung', 'mac-dinh', 'tinh', 'xuat/thuyet-minh', 'xuat/bai-ttgh', 'xuat/bai-ttgh1', 'xuat/excel']) require('../js/' + f + '.js');
+for (const f of ['bien-phap', 'bai/on-dinh-day', 'calc/vat-lieu', 'calc/san-chong', 'calc/ttgh2', 'calc/ttgh1', 'calc/lien-ket', 'calc/nhap-mo-hinh', 'cau-noi', 'bai/ea-san', 'bai/plaxis-tuong', 'bai/to-hop-tai', 'bai/ttgh2-dam', 'bai/ttgh1-dam', 'bai/xuyen-thung', 'bai/pmh-san', 'bai/lien-ket-kingpost', 'mac-dinh', 'tinh', 'xuat/thuyet-minh', 'xuat/bai-ttgh', 'xuat/bai-ttgh1', 'xuat/bai-lien-ket', 'xuat/excel']) require('../js/' + f + '.js');
 const HAM = globalThis.HAM;
 
 function trangThai() { const s = HAM.macDinhUngDung(); s.bienPhap = 'bottom-up'; s.chung = HAM.chungMau(); return s; }
@@ -69,13 +69,13 @@ test('Excel chung: có sheet tổng hợp, dữ liệu chung, bài; công thức
   assert.ok(ct >= 20, 'số công thức ' + ct);
 });
 
-test('semi top-down: đủ 11 bước theo trình tự ETABS → PLAXIS → ETABS → TTGH, đều có hướng dẫn, trộn bài ổn định đáy', () => {
+test('semi top-down: đủ 13 bước theo trình tự ETABS → PLAXIS → ETABS → TTGH, đều có hướng dẫn, trộn bài ổn định đáy', () => {
   const b = HAM.bienPhap['semi-top-down'].buoc.map((x) => x.id);
-  assert.deepEqual(b, ['du-lieu', 'etabs-do-cung', 'plaxis', 'tuong-vay', 'on-dinh-day', 'etabs-ket-cau', 'ttgh', 'xuyen-thung', 'ttgh2', 'kingpost', 'tong-hop']);
+  assert.deepEqual(b, ['du-lieu', 'etabs-do-cung', 'plaxis', 'tuong-vay', 'on-dinh-day', 'etabs-ket-cau', 'ttgh', 'xuyen-thung', 'pmh', 'ttgh2', 'kingpost', 'lien-ket-kingpost', 'tong-hop']);
   assert.ok(HAM.bienPhap['semi-top-down'].buoc.every((x) => x.huongDan));
   const s = trangThai(); s.bienPhap = 'semi-top-down';
   const k = HAM.tinhTatCa(s);
-  assert.equal(k.buoc.length, 11); assert.equal(k.buoc.find((x) => x.id === 'on-dinh-day').trangThai, true);
+  assert.equal(k.buoc.length, 13); assert.equal(k.buoc.find((x) => x.id === 'on-dinh-day').trangThai, true);
 });
 
 test('semi top-down: bài EA sàn, PLAXIS, TTGH2 dầm – tính, thuyết minh Word, Excel công thức', async () => {
@@ -88,7 +88,9 @@ test('semi top-down: bài EA sàn, PLAXIS, TTGH2 dầm – tính, thuyết minh 
   Object.assign(t, { betong: 'B20', b: 220, h: 600, L: 8, tenDam: 'D1' });
   t.tiet = MTT.map((m, i) => ({ ten: ['Sup,L', '1-1', '2-2', '3-3', '4-4', '5-5', 'Sup,R'][i], Mtt: m, Mht: MHT[i], a0: 30, a0p: 30, As: { n: AS[i], d: 22 }, Asp: { n: 3, d: 22 } }));
   const xt = s.bai['xuyen-thung']; Object.assign(xt, { betong: 'B35', cx: 400, cy: 400, h: 1000 }); xt.cot = [{ ten: 'KP1', F: 1124, Mx: 0, My: 0 }];
+  Object.assign(s.bai['pmh-san'].cot[0], { ten: 'C-1', vt: '1-A', h: 20, a0: 2, cx: 150, cy: 60, ca: 2, P: 197.7 }); s.bai['pmh-san'].betong = 'B20';
   const k = HAM.tinhTatCa(s);
+  assert.ok(Math.abs(k.bai['pmh-san'].cot[0].Fb - 738.72) < 1e-6 && k.bai['pmh-san'].dat, 'PMH khớp Excel'); assert.ok(Math.abs(k.bai['lien-ket-kingpost'].san.tong - 4098.868) < 0.01 && k.bai['lien-ket-kingpost'].dat, 'liên kết kingpost khớp Excel');
   assert.ok(Math.abs(k.bai['ea-san'].san[0].ea.gammaEA - 1006563) < 5, 'EA T1 khớp MD3-1');
   assert.equal(k.buoc.find((x) => x.id === 'etabs-do-cung').trangThai, true);
   assert.equal(k.bai['plaxis-tuong'].datUx, true); assert.equal(k.bai['plaxis-tuong'].datMsf, true); assert.equal(k.buoc.find((x) => x.id === 'plaxis').trangThai, true);
@@ -97,6 +99,6 @@ test('semi top-down: bài EA sàn, PLAXIS, TTGH2 dầm – tính, thuyết minh 
   const buf = await globalThis.docx.Packer.toBuffer(doc); assert.ok(buf.length > 10000);
   const ExcelJS = require('../../nen-tang/vendor/exceljs-4.4.0.min.js'); const x = await HAM.xuat.excel(s, k, ExcelJS);
   const wb = new ExcelJS.Workbook(); await wb.xlsx.load(Buffer.from(x));
-  ['EA san', 'PLAXIS', 'To hop tai', 'TTGH2 dam', 'TTGH1 dam', 'Choc thung'].forEach((n) => assert.ok(wb.getWorksheet(n), 'thiếu sheet ' + n));
+  ['EA san', 'PLAXIS', 'To hop tai', 'TTGH2 dam', 'TTGH1 dam', 'Choc thung', 'Choc thung PMH', 'Lien ket KP'].forEach((n) => assert.ok(wb.getWorksheet(n), 'thiếu sheet ' + n));
   require('fs').writeFileSync(require('path').join(require('os').tmpdir(), 'ham-ttgh.xlsx'), Buffer.from(x));
 });

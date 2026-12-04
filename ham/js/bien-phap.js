@@ -104,6 +104,12 @@
         cacBuoc: ['Bấm "Lấy nội lực từ ETABS" (group KINGPOST, tổ hợp cực hạn) hoặc nhập tay lực từng cột.', 'Xác định h0 và chu vi đường bao u = 2(cx + cy + 2h0).', 'Kiểm tra F/Fb,u + γv·Mx/Mbx,u + γv·My/Mby,u ≤ 1.', 'Không đạt: tăng bề dày mũ, kích thước mũ hoặc bố trí cốt chống chọc thủng.'],
         tieuChuan: ['TCVN 5574:2018 mục 8.1.6 (công thức 123–125)'],
         luuY: ['Đã đối chiếu mẫu thẩm tra MD3-1: u = 3 900 mm, Fb,u = 2 915 kN, Mb,u = 947 kN·m, hệ số 0,903.', 'Chưa xét cốt thép chống chọc thủng; chỉ kiểm tra bê tông.'] } },
+      { id: 'pmh', ten: 'Chọc thủng sàn theo lực dọc (bảng PMH)', bai: 'pmh-san', module: null, huongDan: {
+        mucDich: 'Kiểm tra chọc thủng sàn tại các cột theo cách tính nhanh của bảng PMH: chỉ xét lực dọc P so với Fb = Rbt·um·h0.',
+        soLieu: ['Lực chọc thủng P từng cột (từ ETABS hoặc bảng phản lực)', 'Chiều dày sàn h, khoảng cách a0 tới trọng tâm thép, kích thước cột Cx, Cy', 'Vị trí cột (giữa, biên, góc) để chọn Case 1–4'],
+        cacBuoc: ['Nhập từng cột và chọn Case theo vị trí.', 'Phần mềm tính um, Fb = Rbt·um·h0 và so với P.', 'Không đạt: tăng chiều dày sàn / mũ nấm, tăng kích thước cột, hoặc bố trí cốt chống chọc thủng.'],
+        tieuChuan: ['TCVN 5574:2018 mục 8.1.6 (bảng PMH ghi TCVN 4453-1995, TCVN 5575-2012 – cần đối chiếu)'],
+        luuY: ['Đã đối chiếu bảng PMH: Case 2, h0 = 18 cm, Cx = 150, Cy = 60 → um = 456 cm, Fb = 738,72 kN (M250, Rbt = 0,9 MPa).', 'Bảng PMH không xét mô men; trường hợp có mô men lớn dùng bài chọc thủng kingpost.'] } },
       { id: 'ttgh2', ten: 'Kiểm tra TTGH2: bề rộng vết nứt và độ võng dầm', bai: 'ttgh2-dam', module: null, huongDan: {
         mucDich: 'Từ mô men tĩnh tải, hoạt tải của dầm trong mô hình ETABS, kiểm tra bề rộng vết nứt (dài hạn, ngắn hạn) và độ võng của dầm hai đầu ngàm theo TCVN 5574:2018.',
         soLieu: ['Mô men M3 của dầm tại 7 tiết diện (gối trái, 1-1…5-5, gối phải) theo tĩnh tải và hoạt tải – lấy từ ETABS', 'Tiết diện b×h, nhịp L, cấp bền bê tông, loại thép', 'Cốt thép kéo / nén tại từng tiết diện, khoảng cách a0, a\'0', 'Độ ẩm môi trường, tỷ lệ hoạt tải dài hạn ψ'],
@@ -111,6 +117,12 @@
         tieuChuan: ['TCVN 5574:2018 mục 8.2.2 (nứt: công thức 166–176, Bảng 17) và 8.2.3, Phụ lục M (võng, Bảng M.1)', 'Chỉ dẫn tính võng nứt theo TCVN 5574:2018 (Đào Hà Thiệp) và bảng tính CC1'],
         luuY: ['Chế độ mặc định: hiệu chỉnh theo TCVN 5574:2018 (ψs = 1 trước, không đạt thì tính lại theo công thức 176); chế độ \"đúng như Excel\" chỉ để đối chiếu.', 'Dấu M3 trong ETABS có thể ngược với quy ước (dương căng thớ dưới): phần mềm cảnh báo khi nghi ngờ, dùng "Đảo dấu M3".'] } },
       buocBU('kingpost'),
+      { id: 'lien-ket-kingpost', ten: 'Liên kết kingpost: sàn T1, nối bu lông, cọc nhồi', bai: 'lien-ket-kingpost', module: null, huongDan: {
+        mucDich: 'Kiểm tra các liên kết của kingpost: với sàn T1 (bu lông và đinh chống cắt, đường hàn), mối nối bu lông giữa các đoạn kingpost, và lực dính bám với cọc nhồi.',
+        soLieu: ['Lực dọc lớn nhất Nmax và mô men, lực cắt tại mối nối (ETABS)', 'Bu lông: đường kính, cấp độ bền, số lượng; đinh chống cắt: d, hsc, fu, số lượng', 'Que hàn, chiều cao đường hàn, thép kingpost', 'Chu vi kingpost, chiều dài kingpost trong cọc, bê tông cọc'],
+        cacBuoc: ['Liên kết sàn T1: [N]bl + [N]ss > Nmax; kiểm tra ứng suất đường hàn đinh.', 'Mối nối: V1bl = V/n/γc ≤ [N]min với V là lực cắt hoặc ngẫu lực M/h.', 'Cọc nhồi: F = τ·P·L·k ≥ P.', 'Không đạt: tăng số lượng, đường kính hoặc cấp độ bền.'],
+        tieuChuan: ['TCVN 5575:2024 – kết cấu thép (bảng Excel cũ dùng TCXDVN 338:2005, cần đối chiếu)', 'Eurocode 4 – đinh chống cắt (tham khảo)', 'TCVN 5574:2018 – cường độ bê tông'],
+        luuY: ['Đã đối chiếu 3 bảng tính CC1: [N]bl + [N]ss = 4 098,9 kN > 2 288 kN; V1bl = 46,94 ≤ 109,48 kN và 137,14 ≤ 164,90 kN; F = 4 154,9 kN ≥ 3 834 kN.', 'Chu vi quy đổi của đinh trong cọc và hệ số α của đinh giữ đúng như bảng Excel – α khác Eurocode 4 (0,2(h/d + 1)) khi 3 ≤ h/d ≤ 4, cần xác nhận.', 'Bảng Excel liên kết sàn lấy [N]min bu lông = min(cắt, kéo), còn bảng nối lấy min(cắt, ép mặt): giữ nguyên từng bảng.'] } },
       BUOC_TONG_HOP
     ]
   };
