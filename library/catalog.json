@@ -572,15 +572,15 @@
    "confidence": "ok",
    "base_point": [
     0,
-    0
+    -900
    ],
    "bbox_min": [
     -60.0,
-    -960.0
+    -60.0
    ],
    "bbox_max": [
     1260.0,
-    60.0
+    960.0
    ],
    "size": [
     1320.0,
@@ -702,34 +702,6 @@
    "allowable_load_kN": null
   },
   {
-   "name": "RL_E_LEDGER_SET",
-   "system": "RINGLOCK",
-   "view": "E",
-   "category": "Tap hop",
-   "source_file": "GianGiaoRinglock.dwg",
-   "source_block": "GIANG NGANG RL",
-   "note": "gom 3 giang ngang",
-   "confidence": "?",
-   "base_point": [
-    0,
-    0
-   ],
-   "bbox_min": [
-    -1117.0,
-    -71.5
-   ],
-   "bbox_max": [
-    37.4,
-    54.5
-   ],
-   "size": [
-    1154.4,
-    126.0
-   ],
-   "mass_kg": null,
-   "allowable_load_kN": null
-  },
-  {
    "name": "RL_E_BRACE_SET",
    "system": "RINGLOCK",
    "view": "E",
@@ -753,34 +725,6 @@
    "size": [
     1177.7,
     1623.4
-   ],
-   "mass_kg": null,
-   "allowable_load_kN": null
-  },
-  {
-   "name": "RL_P_FRAME_SET",
-   "system": "RINGLOCK",
-   "view": "P",
-   "category": "Tap hop",
-   "source_file": "GianGiaoRinglock.dwg",
-   "source_block": "KHUNG GIAO RL",
-   "note": "mat bang mau gom nhieu khung",
-   "confidence": "?",
-   "base_point": [
-    0,
-    0
-   ],
-   "bbox_min": [
-    -61.2,
-    -61.3
-   ],
-   "bbox_max": [
-    1260.0,
-    1260.0
-   ],
-   "size": [
-    1321.2,
-    1321.3
    ],
    "mass_kg": null,
    "allowable_load_kN": null
@@ -1076,15 +1020,15 @@
    "confidence": "ok",
    "base_point": [
     0,
-    0
+    -1200
    ],
    "bbox_min": [
     -50.0,
-    -1250.0
+    -50.0
    ],
    "bbox_max": [
     1250.0,
-    50.0
+    1250.0
    ],
    "size": [
     1300.0,

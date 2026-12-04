@@ -46,6 +46,13 @@ for old, new in name_map.items():
     if old in [b.name for b in tgt.blocks] and old != new:
         tgt.blocks.rename_block(old, new)
 
+# chuan hoa diem chen khung mat bang: tam cot goc trai-duoi (margin = ban kinh dia/cot)
+for f, old, new, he, view, loai, note, conf in CAT:
+    if new.split('_')[1] == 'P' and 'FRAME' in new:
+        blk = tgt.blocks.get(new); bb = bbox.extents(blk, fast=True)
+        m = 60 if new.startswith('RL') else 50
+        blk.base_point = (round(bb.extmin.x + m), round(bb.extmin.y + m))
+
 # danh muc
 cat = []
 for f, old, new, he, view, loai, note, conf in CAT:
@@ -54,11 +61,12 @@ for f, old, new, he, view, loai, note, conf in CAT:
     e = {"name": new, "system": he, "view": view, "category": loai,
          "source_file": {"ring": "GianGiaoRinglock.dwg", "nem": "GianGiaoNem.dwg"}[f],
          "source_block": old, "note": note, "confidence": conf,
-         "base_point": [0, 0], "bbox_min": None, "bbox_max": None, "size": None,
+         "base_point": [round(blk.base_point[0]), round(blk.base_point[1])], "bbox_min": None, "bbox_max": None, "size": None,
          "mass_kg": None, "allowable_load_kN": None}
     if bb.has_data:
-        e["bbox_min"] = [round(bb.extmin.x, 1), round(bb.extmin.y, 1)]
-        e["bbox_max"] = [round(bb.extmax.x, 1), round(bb.extmax.y, 1)]
+        bx, by = e["base_point"]   # bbox tinh quanh diem chen (sau khi tru base_point)
+        e["bbox_min"] = [round(bb.extmin.x - bx, 1), round(bb.extmin.y - by, 1)]
+        e["bbox_max"] = [round(bb.extmax.x - bx, 1), round(bb.extmax.y - by, 1)]
         e["size"] = [round(bb.size.x, 1), round(bb.size.y, 1)]
     cat.append(e)
 json.dump({"units": "mm", "blocks": cat}, open(os.path.join(out, "catalog.json"), "w"), ensure_ascii=False, indent=1)

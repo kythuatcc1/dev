@@ -32,10 +32,7 @@ CAT = [
  ("ring","KHUNG RL 900x900", "RL_P_FRAME_900x900",  R,"P","Khung MB","","ok"),
  ("ring","KHUNG RL 900x600", "RL_P_FRAME_900x600",  R,"P","Khung MB","","ok"),
  ("ring","KHUNG RL 600x600", "RL_P_FRAME_600x600",  R,"P","Khung MB","","ok"),
- # ---------- RINGLOCK : khoi ghep san (dynamic block goc) ----------
- ("ring","GIANG NGANG RL",   "RL_E_LEDGER_SET",  R,"E","Tap hop","gom 3 giang ngang","?"),
  ("ring","cheo ringlock dn", "RL_E_BRACE_SET",   R,"E","Tap hop","gom 3 cheo","?"),
- ("ring","KHUNG GIAO RL",    "RL_P_FRAME_SET",   R,"P","Tap hop","mat bang mau gom nhieu khung","?"),
  # ---------- GIAO NEM ----------
  ("nem","!AP GG VD",         "NEM_E_SAMPLE",     N,"E","Tap hop","ve mau 1 bo giao nem","?"),
  ("nem","CHAN DE",           "NEM_E_BASEJACK",   N,"E","Chan de","200x500","?"),
