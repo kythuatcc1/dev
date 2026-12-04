@@ -20,7 +20,10 @@
 4. Nếu không khít được bằng giằng thì (chế độ *Tudong*) **bỏ một tay giằng ở bước cuối**: hai cây chống vẫn đặt nhưng khoảng giữa không có giằng, và khoảng này **nhỏ hơn bước điển hình**.
    Chế độ *Chigiang* không bỏ giằng, chỉ báo phần dư.
 
-Ví dụ bề rộng 5000, điển hình 1200: cây chống ở 300 và 4700, các bước 1200, 1200, 900, rồi khoảng bỏ giằng 1100.
+5. **Cây chống ngoài cùng luôn có giằng nối với cây kế bên**: khoảng bỏ giằng được lùi vào một bước, không nằm sát mép. Nếu đủ chỗ thì cả hai đầu mút đều có giằng.
+
+Ví dụ bề rộng 5000, điển hình 1200: cây chống ở 300 và 4700, các bước 1200, 1200, **bỏ giằng 1100**, rồi giằng 900.
+Vùng rất hẹp chỉ chứa được một giằng (ví dụ 2150) thì giằng đặt ở đầu cuối, khoảng bỏ giằng nằm ở đầu đầu.
 
 ## Giới hạn hiện tại
 - Chỉ Ringlock, chỉ mặt bằng, chưa có chéo, ván, xà gồ, thống kê vào bảng.

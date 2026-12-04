@@ -59,8 +59,8 @@ public static class PitchPlanner
     /// <summary>
     /// Chia mot phuong cua vung: cay chong dau/cuoi cach mep <paramref name="edge"/>.
     /// Phan giua dung buoc dien hinh (<paramref name="typical"/>), cac buoc cuoi dung giang NHO HON buoc dien hinh cho khop.
-    /// Neu khong khop duoc (Auto) thi bo mot tay giang o buoc cuoi: hai cay chong van co nhung khong co giang,
-    /// khoang bo nho hon buoc dien hinh.
+    /// Neu khong khop duoc (Auto) thi bo mot tay giang o cac buoc cuoi: hai cay chong van co nhung khong co giang,
+    /// khoang bo nho hon buoc dien hinh. Cay chong ngoai cung LUON co giang noi voi cay ke ben (khoang bo lui vao mot buoc).
     /// </summary>
     public static AxisPlan PlanAxis(double width, int typical, IEnumerable<int> pieces, double edge, EndMode mode)
     {
@@ -77,14 +77,17 @@ public static class PitchPlanner
             // khoang bo giang s: nho hon buoc dien hinh, U - s phai lap day vua khit bang cac giang con lai
             double m = U - Unit * Math.Floor((U + Geo.Eps) / Unit);                // du khi chia cho 300
             double s = m + Unit * Math.Floor((typical - m - 1e-6) / Unit);          // s lon nhat < typical
-            for (; s > Geo.Eps; s -= Unit)
-            {
-                var (f2, r2) = Fill(U - s, pcs);
-                if (r2 > Geo.Eps) continue;
-                var bays = f2.Select(x => new Bay(x, true)).ToList();
-                bays.Add(new Bay(s, false));
-                return new AxisPlan(bays, edge, 0, Describe(f2, s));
-            }
+            // luot 1: can ca 2 dau mut deu co giang (it nhat 2 giang) va khoang bo >= 300; luot 2: chi can dau cuoi co giang
+            for (int pass = 1; pass <= 2; pass++)
+                for (double g = s; g > Geo.Eps; g -= Unit)
+                {
+                    if (pass == 1 && g < Unit) break;
+                    var (f2, r2) = Fill(U - g, pcs);
+                    if (r2 > Geo.Eps || f2.Count < (pass == 1 ? 2 : 1)) continue;
+                    var bays = f2.Select(x => new Bay(x, true)).ToList();
+                    bays.Insert(bays.Count - 1, new Bay(g, false));    // khoang bo lui vao 1 buoc: cay chong cuoi luon co giang
+                    return new AxisPlan(bays, edge, 0, Describe(f2, g));
+                }
         }
         // khong xu ly duoc tron ven: giu phan lap duoc, bao du
         return new AxisPlan(fill.Select(x => new Bay(x, true)).ToList(), edge, rem, Describe(fill, 0) + $" (con du {rem:0} mm)");

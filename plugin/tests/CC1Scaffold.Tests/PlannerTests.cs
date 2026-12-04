@@ -36,12 +36,13 @@ public class PlannerTests
     }
 
     [Fact]
-    public void Axis_Gap_WhenNotFillable_GapSmallerThanTypical_AtEnd()
+    public void Axis_Gap_WhenNotFillable_GapSmallerThanTypical_EndHasLedger()
     {
         // 5000 - 600 = 4400 -> khong chia het 300 -> bo giang
         var a = PitchPlanner.PlanAxis(5000, 1200, P, 300, EndMode.Auto);
-        var gap = a.Bays.Last();
-        Assert.False(gap.Ledger);
+        var gap = a.Bays.Single(b => !b.Ledger);
+        Assert.True(a.Bays.First().Ledger);
+        Assert.True(a.Bays.Last().Ledger);          // 2 chan chong cuoi luon co giang
         Assert.True(gap.Length < 1200 && gap.Length > 0);
         Assert.Single(a.Bays, b => !b.Ledger);
         Assert.Equal(4400, a.Bays.Sum(b => b.Length), 3);          // cay cuoi cach mep dung 300
@@ -61,7 +62,19 @@ public class PlannerTests
         double end = a.Start + a.Bays.Sum(b => b.Length);
         Assert.Equal(width - 300, end, 3);
         Assert.True(a.Bays.Count(b => !b.Ledger) <= 1);
+        Assert.True(a.Bays.Last().Ledger);
+        if (a.Bays.Count(b => b.Ledger) >= 2) Assert.True(a.Bays.First().Ledger);
         Assert.All(a.Bays.Where(b => !b.Ledger), b => Assert.True(b.Length < 1200));
+    }
+
+    [Theory]
+    [InlineData(600)]     // U = 0
+    [InlineData(900)]     // U = 300: khong lap duoc, khong duoc de 2 cay chong khong giang
+    [InlineData(1100)]
+    public void Axis_NeverLeavesEndWithoutLedger(double width)
+    {
+        var a = PitchPlanner.PlanAxis(width, 1200, P, 300, EndMode.Auto);
+        if (a.Bays.Count > 0) { Assert.True(a.Bays.First().Ledger); Assert.True(a.Bays.Last().Ledger); }
     }
 
     [Fact]
@@ -94,9 +107,10 @@ public class PlannerTests
     public void Gap_HasNodesButNoLedger()
     {
         var r = RinglockPlanner.Plan(Rect(5000, 2400), NoEx, new PlanOptions());
-        var gap = r.BaysX.Last();
-        Assert.False(gap.Ledger);
-        double xEnd = 5000 - 300, xStart = xEnd - gap.Length;
+        Assert.True(r.BaysX.Last().Ledger);
+        int gi = r.BaysX.FindIndex(b => !b.Ledger);
+        var gap = r.BaysX[gi];
+        double xStart = 300 + r.BaysX.Take(gi).Sum(b => b.Length), xEnd = xStart + gap.Length;
         Assert.Contains(r.Placements, p => p.Block == "RL_P_ROSETTE" && Math.Abs(p.X - xStart) < 1);
         Assert.Contains(r.Placements, p => p.Block == "RL_P_ROSETTE" && Math.Abs(p.X - xEnd) < 1);
         // khong co giang X nao nam trong khoang bo
