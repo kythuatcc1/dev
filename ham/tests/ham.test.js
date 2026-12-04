@@ -8,7 +8,8 @@ require('../../nen-tang/js/word.js');
 for (const f of ['mac-dinh', 'calc/thuy-luc', 'calc/tinh-ung-dung', 'hinh', 'giao-dien', 'bao-cao/thuyet-minh', 'xuat/excel']) {
   try { require('../../on-dinh-day/js/' + f + '.js'); } catch (e) { if (f !== 'giao-dien') throw e; }
 }
-for (const f of ['bien-phap', 'bai/on-dinh-day', 'mac-dinh', 'tinh', 'xuat/thuyet-minh', 'xuat/excel']) require('../js/' + f + '.js');
+globalThis.CC1.etabs = { coChuongTrinh: () => false };
+for (const f of ['bien-phap', 'bai/on-dinh-day', 'calc/vat-lieu', 'calc/san-chong', 'calc/ttgh2', 'calc/nhap-mo-hinh', 'cau-noi', 'bai/ea-san', 'bai/plaxis-tuong', 'bai/ttgh2-dam', 'mac-dinh', 'tinh', 'xuat/thuyet-minh', 'xuat/bai-ttgh', 'xuat/excel']) require('../js/' + f + '.js');
 const HAM = globalThis.HAM;
 
 function trangThai() { const s = HAM.macDinhUngDung(); s.bienPhap = 'bottom-up'; s.chung = HAM.chungMau(); return s; }
@@ -68,11 +69,33 @@ test('Excel chung: có sheet tổng hợp, dữ liệu chung, bài; công thức
   assert.ok(ct >= 20, 'số công thức ' + ct);
 });
 
-test('semi top-down: đủ 9 bước theo trình tự ETABS → PLAXIS → ETABS → TTGH, đều có hướng dẫn, trộn bài ổn định đáy', () => {
+test('semi top-down: đủ 10 bước theo trình tự ETABS → PLAXIS → ETABS → TTGH, đều có hướng dẫn, trộn bài ổn định đáy', () => {
   const b = HAM.bienPhap['semi-top-down'].buoc.map((x) => x.id);
-  assert.deepEqual(b, ['du-lieu', 'etabs-do-cung', 'plaxis', 'tuong-vay', 'on-dinh-day', 'etabs-ket-cau', 'ttgh', 'kingpost', 'tong-hop']);
+  assert.deepEqual(b, ['du-lieu', 'etabs-do-cung', 'plaxis', 'tuong-vay', 'on-dinh-day', 'etabs-ket-cau', 'ttgh', 'ttgh2', 'kingpost', 'tong-hop']);
   assert.ok(HAM.bienPhap['semi-top-down'].buoc.every((x) => x.huongDan));
   const s = trangThai(); s.bienPhap = 'semi-top-down';
   const k = HAM.tinhTatCa(s);
-  assert.equal(k.buoc.length, 9); assert.equal(k.buoc.find((x) => x.id === 'on-dinh-day').trangThai, true);
+  assert.equal(k.buoc.length, 10); assert.equal(k.buoc.find((x) => x.id === 'on-dinh-day').trangThai, true);
+});
+
+test('semi top-down: bài EA sàn, PLAXIS, TTGH2 dầm – tính, thuyết minh Word, Excel công thức', async () => {
+  const s = trangThai(); s.bienPhap = 'semi-top-down';
+  const e = s.bai['ea-san']; Object.assign(e.san[0], { ten: 'T1', N: 204, L: 51.5, delta1: 8.35, gamma: 0.8 });
+  Object.assign(e.xe, { ten: 'Xe đào', L: 3.9, B: 3.2, W1: 40, W2: 80, gammaQ: 1.3 });
+  const p = s.bai['plaxis-tuong']; p.H = 14; p.msfYc = 1.4;
+  p.rows = HAM.calc.nhapMoHinh.plaxisTuSan({ giaiDoan: [], phase: [{ ma: 'P1', ux: [{ uxMax: -0.0300 }], msf: 1.8, neo: [{ ten: 'T1', F: 150 }] }, { ma: 'P2', ux: [{ uxMax: 0.0587 }], msf: 1.5, neo: [{ ten: 'T1', F: 178 }] }] }).phase;
+  const t = s.bai['ttgh2-dam'], MTT = [-285.7, -46.1, 97.5, 145.4, 97.5, -46.1, -285.7], MHT = [-206.8, -33.2, 70.9, 105, 70.9, -33.2, -206.8], AS = [5, 3, 3, 5, 3, 3, 5];
+  Object.assign(t, { betong: 'B20', b: 220, h: 600, L: 8, tenDam: 'D1' });
+  t.tiet = MTT.map((m, i) => ({ ten: ['Sup,L', '1-1', '2-2', '3-3', '4-4', '5-5', 'Sup,R'][i], Mtt: m, Mht: MHT[i], a0: 30, a0p: 30, As: { n: AS[i], d: 22 }, Asp: { n: 3, d: 22 } }));
+  const k = HAM.tinhTatCa(s);
+  assert.ok(Math.abs(k.bai['ea-san'].san[0].ea.gammaEA - 1006563) < 5, 'EA T1 khớp MD3-1');
+  assert.equal(k.buoc.find((x) => x.id === 'etabs-do-cung').trangThai, true);
+  assert.equal(k.bai['plaxis-tuong'].datUx, true); assert.equal(k.bai['plaxis-tuong'].datMsf, true); assert.equal(k.buoc.find((x) => x.id === 'plaxis').trangThai, true);
+  assert.ok(Math.abs(k.bai['ttgh2-dam'].vong.f - 18.7131) < 1e-3); assert.equal(k.bai['ttgh2-dam'].vong.dat, true); assert.equal(k.bai['ttgh2-dam'].datNut, false, 'gối 220x600 với 5Ø22: nứt vượt giới hạn'); assert.equal(k.buoc.find((x) => x.id === 'ttgh2').trangThai, false);
+  const doc = HAM.xuat.thuyetMinh(s, k, { hinh: {} });
+  const buf = await globalThis.docx.Packer.toBuffer(doc); assert.ok(buf.length > 10000);
+  const ExcelJS = require('../../nen-tang/vendor/exceljs-4.4.0.min.js'); const x = await HAM.xuat.excel(s, k, ExcelJS);
+  const wb = new ExcelJS.Workbook(); await wb.xlsx.load(Buffer.from(x));
+  ['EA san', 'PLAXIS', 'TTGH2 dam'].forEach((n) => assert.ok(wb.getWorksheet(n), 'thiếu sheet ' + n));
+  require('fs').writeFileSync(require('path').join(require('os').tmpdir(), 'ham-ttgh.xlsx'), Buffer.from(x));
 });

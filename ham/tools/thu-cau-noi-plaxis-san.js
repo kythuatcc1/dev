@@ -15,6 +15,7 @@ const ok = (t) => console.log('✔ ' + t);
   ok('đọc danh sách giai đoạn, tấm, anchor');
   r = await thu({ giaiDoan: ['Phase_2', 'Phase_3'] });
   assert.strictEqual(r.ok, true, r.loi);
+  if (process.env.XUAT_THU) require('fs').writeFileSync(path.join(process.env.XUAT_THU, 'plaxis.json'), JSON.stringify(r));
   const k = N.plaxisTuSan(r);
   assert.deepStrictEqual(k.loi, []); assert.strictEqual(k.phase.length, 2);
   assert.ok(Math.abs(k.phase[1].uxAbsMm - 58.75) < 1e-6, 'Ux = ' + k.phase[1].uxAbsMm);

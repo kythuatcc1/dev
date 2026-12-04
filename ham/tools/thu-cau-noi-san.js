@@ -39,6 +39,7 @@ r = chay({ muc: 'dam', nguon: 'group', group: 'DAM', toHop: ['DEAD', 'LIVE'] });
 assert.ok(r.ok, JSON.stringify(r.loi)); const k = r.ketQua;
 assert.strictEqual(k.noiLuc.length, 2 * 2 * 7); gan(k.dam[0].L, 8, 'L'); gan(k.tietDien.CN220x600.b, 0.22, 'b'); gan(k.tietDien.CN220x600.h, 0.6, 'h');
 gan(k.vatLieu.BT.fc, 15000, 'fc'); gan(k.vatLieu.BT.E, 27500000, 'E');
+if (process.env.XUAT_THU) fs.writeFileSync(path.join(process.env.XUAT_THU, 'etabs-dam.json'), JSON.stringify(r));
 const nh = HAM.calc.nhapMoHinh.damTuEtabs(k, 'D1', { tt: ['DEAD'], ht: ['LIVE'] });
 assert.deepStrictEqual(nh.loi, []); assert.strictEqual(nh.tietDien.length, 7);
 nh.tietDien.forEach((t, i) => { gan(t.Mtt, MTT[i], 'Mtt ' + i); gan(t.Mht, MHT[i], 'Mht ' + i); });
@@ -57,6 +58,7 @@ ok('đảo dấu M3 và cảnh báo dấu bất thường');
 // 4. chuyển vị điểm (độ cứng sàn)
 r = chay({ muc: 'chuyen-vi', nguon: 'group', group: 'MEP', toHop: ['LIVE'] });
 assert.ok(r.ok, JSON.stringify(r.loi)); assert.strictEqual(r.ketQua.diem.length, 5);   // 4 điểm của group + điểm lẻ P_LE do giả lập luôn trả kèm
+if (process.env.XUAT_THU) fs.writeFileSync(path.join(process.env.XUAT_THU, 'etabs-chuyen-vi.json'), JSON.stringify(r));
 const cv = HAM.calc.nhapMoHinh.chuyenViTuEtabs(r.ketQua, 'LIVE', 'U1'); assert.deepStrictEqual(cv.loi, []); assert.strictEqual(cv.soDiem, 5);
 ok('chuyển vị 5 điểm của group MEP: Δ = ' + cv.delta.toFixed(3) + ' mm');
 

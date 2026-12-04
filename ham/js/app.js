@@ -126,7 +126,7 @@
       var ds = [];
       Object.keys(HAM.bai).forEach(function (id) { if (bp.buoc.some(function (b) { return b.bai === id; })) ds = ds.concat(HAM.bai[id].tomTat(a.state.bai[id], k.bai[id])); });
       return canh + U.the('Tình trạng các bước', U.bang(['Bước', 'Nội dung', 'Trạng thái'], hang, { lop: 'tbl-kq', canhTrai: [0, 1] })) +
-        (ds.length ? U.the('Các kiểm tra của bài tính trong phần mềm', U.bang(['Mặt cắt', 'Kiểm tra', 'FS tính', 'FS yêu cầu', 'Kết luận'], ds.map(function (x) {
+        (ds.length ? U.the('Các kiểm tra của bài tính trong phần mềm', U.bang(['Mặt cắt', 'Kiểm tra'].concat(ds.some(function (x) { return x.gh; }) ? ['Giá trị tính', 'Giới hạn / yêu cầu'] : ['FS tính', 'FS yêu cầu'], ['Kết luận']), ds.map(function (x) {
           return [esc(x.mc), esc(x.ten), '<span' + (x.dat ? '' : ' style="color:var(--fail-ink);font-weight:600"') + '>' + so(x.fs, 3) + '</span>', so(x.fsYc, 2), U.nhanKl(x.dat)];
         }), { lop: 'tbl-kq', canhTrai: [0, 1] })) : '') +
         U.the('Xuất hồ sơ', '<p class="hang-nut"><button type="button" class="btn" data-action="xuat-tm">Xuất thuyết minh (.docx)' + (k.hoanTat ? '' : ' – bản nháp') + '</button>' +
@@ -135,7 +135,7 @@
     }
   };
 
-  var HANH_DONG = Object.assign({}, OD.giaoDien.hanhDong, {
+  var HANH_DONG = Object.assign({}, OD.giaoDien.hanhDong, Object.keys(HAM.bai).reduce(function (o, id) { return Object.assign(o, HAM.bai[id].hanhDong || {}); }, {}), {
     'chon-bien-phap': function (el, a) {
       var id = el.getAttribute('data-id');
       if (a.state.bienPhap && a.state.bienPhap !== id && !window.confirm('Đổi sang biện pháp khác? Số liệu chung và các bài đã nhập được giữ lại.')) return;

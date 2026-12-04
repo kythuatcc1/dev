@@ -72,18 +72,18 @@
     id: 'semi-top-down', ten: 'Semi top-down',
     moTa: 'Dùng dầm sàn các tầng hầm trên làm hệ chống tường vây; phần hầm dưới đào và thi công theo bottom-up. Trình tự: ETABS lấy độ cứng sàn → PLAXIS tính tường vây, nội lực sàn, ổn định → ETABS kết cấu có lỗ mở → kiểm tra TTGH1, TTGH2. Các bài tính ngoài phần mềm hiện ghi kết quả thủ công.',
     buoc: [BUOC_DU_LIEU,
-      { id: 'etabs-do-cung', ten: 'ETABS – độ cứng sàn làm chống (EA tương đương)', bai: null, module: null, huongDan: {
+      { id: 'etabs-do-cung', ten: 'ETABS – độ cứng sàn làm chống (EA tương đương) và tải xe', bai: 'ea-san', module: null, huongDan: {
         mucDich: 'Dựng mô hình ETABS của sàn từng tầng (có lỗ mở thi công, gia cường lỗ mở) chịu một áp lực ngang giả định, đọc chuyển vị để suy ra độ cứng EA nhập vào PLAXIS (phần tử anchor / chống).',
         soLieu: ['Mặt bằng sàn từng tầng (T1, B1, B2…) với lỗ mở thi công và biện pháp gia cường lỗ mở', 'Bê tông: Rb, Eb (ví dụ B35: Eb = 34 500 MPa); chiều dày sàn, dầm', 'Áp lực ngang giả định q (kN/m) đặt lên mép tường vây; chiều dài tương đương L của sàn'],
         cacBuoc: ['Dựng sàn (shell) và dầm theo bản vẽ, kể cả lỗ mở; gối tại vị trí cột / vách (nếu có).', 'Đặt áp lực đơn vị / giả định q lên hai mép tường, chạy mô hình, đọc chuyển vị ngang Δ (Δ = Δ1 + Δ2 nếu hai phía).', 'Tính EA = N·L / Δ (N = q × bề rộng, L = chiều dài tương đương).', 'Nhân hệ số giảm độ cứng do bê tông chưa đạt cường độ: γ·EA (mẫu MD3-1: T1 bê tông R28 đạt 80% → γ = 0,8; B1, B2 bê tông R7 đạt 90% → γ = 0,9).', 'Nhập γ·EA cho từng tầng vào PLAXIS (khoảng cách dọc công trình L_spacing = 1 m).'],
         tieuChuan: ['TCVN 5574:2018 – mô đun đàn hồi bê tông', 'Công thức Δ = N·L/EA → EA = N·L/Δ'],
-        luuY: ['Thử mẫu MD3-1: T1 N = 204, L = 51,5, Δ = 8,35 mm → EA = 1 258 204; γEA = 1 006 563 kN/m.', 'Áp lực đất giả định lấy sát kết quả PLAXIS để độ cứng phù hợp; có thể lặp lại 2 vòng.', 'Chưa có bài tính trong phần mềm: ghi kết quả EA từng tầng vào ô bên dưới.'] } },
-      { id: 'plaxis', ten: 'PLAXIS – tường vây, nội lực vào sàn, ổn định tổng thể', bai: null, module: null, huongDan: {
+        luuY: ['Thử mẫu MD3-1: T1 N = 204, L = 51,5, Δ = 8,35 mm → EA = 1 258 204; γEA = 1 006 563 kN/m.', 'Áp lực đất giả định lấy sát kết quả PLAXIS để độ cứng phù hợp; có thể lặp lại 2 vòng.', 'Bài tính trong phần mềm: nhập N, L, Δ (hoặc bấm "Lấy Δ từ ETABS") để ra EA; mỗi tầng một lần tính – lưu kết quả từng tầng trong dự án / ghi chú thuyết minh.'] } },
+      { id: 'plaxis', ten: 'PLAXIS – tường vây, nội lực vào sàn, ổn định tổng thể', bai: 'plaxis-tuong', module: null, huongDan: {
         mucDich: 'Mô hình bài toán phẳng PLAXIS 2D theo từng giai đoạn đào – thi công sàn để lấy nội lực tường vây, lực tác dụng lên từng sàn, chuyển vị tường và hệ số ổn định tổng thể.',
         soLieu: ['Địa chất theo lớp: mô hình đất (HS / Mohr-Coulomb), drained / undrained, γ, c, φ, E50, Eoed, Eur, m, hệ số thấm', 'Tường vây (bề dày, chiều dài, EA, EI) và độ cứng sàn từ bước ETABS', 'Phụ tải ngoài công trình lân cận, tải thi công', 'Các giai đoạn đào và cao độ từng đợt'],
         cacBuoc: ['Khai báo địa chất, mực nước ngầm, tường vây (plate) và các sàn (anchor với EA của bước trước).', 'Mô phỏng từng phase: đào đợt 1 → thi công sàn T1 → đào đợt 2 → sàn B1 → đào đợt 3 → sàn B2 → đào tới đáy móng.', 'Đọc nội lực tường (M, Q, N lớn nhất), chuyển vị ngang lớn nhất, lực ngang lên từng sàn (nhập sang ETABS ở bước sau).', 'Kiểm tra chuyển vị ngang lớn nhất ≤ [Δ] = H/200 (mẫu MD3-1: 58,75 mm < 70 mm).', 'Tính ổn định tổng thể bằng phân tích giảm c–φ: ΣMsf phải lớn hơn hệ số yêu cầu (mẫu MD3-1: 2,270 > 1,4).', 'Lập bảng ngưỡng chuyển vị tường theo giai đoạn đào cho quan trắc: cảnh báo / tạm dừng thi công.'],
         tieuChuan: ['TCVN 9362:2012; TCVN 10304:2025 (tường vây, ổn định hố đào); [Δ] = H/200 theo thuyết minh mẫu', 'Hệ số ổn định tổng thể yêu cầu: do dự án quy định (mẫu 1,4) – chưa kiểm chứng theo điều khoản TCVN'],
-        luuY: ['Phần mềm không kết nối PLAXIS: nhập tay giá trị lớn nhất vào ô kết quả bên dưới.', 'Lực ngang lên sàn (mẫu MD3-1: T1 178 kN, B1 305 kN, B2 500 kN) dùng ở bước ETABS kết cấu.'] } },
+        luuY: ['Bấm "Lấy kết quả từ PLAXIS" (trong .exe, cần bật Remote scripting server) hoặc mở file kết quả cầu nối (.json): phần mềm kiểm tra chuyển vị tường ≤ H/200 và ΣMsf.', 'Lực ngang lên sàn (mẫu MD3-1: T1 178 kN, B1 305 kN, B2 500 kN) dùng ở bước ETABS kết cấu.'] } },
       buocBU('tuong-vay'),
       buocBU('on-dinh-day'),
       { id: 'etabs-ket-cau', ten: 'ETABS – kết cấu sàn có lỗ mở, tải thi công, tổ hợp', bai: null, module: null, huongDan: {
@@ -92,12 +92,18 @@
         cacBuoc: ['Quy đổi tải xe thành tải phân bố đều: q = (W_xe + W_hàng)·γQ / S, S = L × B (mẫu: xe đào 0,9 m³ q = 10,90 kN/m²; cẩu Kato q = 19,22 kN/m²).', 'Chọn hoạt tải thi công cho sàn T1 (mẫu 20 kN/m²; vùng hạn chế 5 kN/m²) và lót thép tấm tại vị trí máy đào.', 'Gán lực ngang của đất lên sàn (Earth), tải thi công và trọng lượng bản thân (Self weight × 1,0).', 'Lập tổ hợp: Combo 1 = 1,1TT + 1,2HT; Combo 2 = 1,1TT + 1,2HT + 1,2Earth.', 'Chạy mô hình; xuất M, Q, chuyển vị dầm / sàn; xuất phản lực lên kingpost cho bước kingpost.'],
         tieuChuan: ['TCVN 2737:2023 – tải trọng và tác động', 'Hệ số vượt tải theo quy định dự án (mẫu 1,1 và 1,2)'],
         luuY: ['Kiểm tra giai đoạn bê tông chưa đạt cường độ: T1 theo R28 đạt 80%; B1, B2 theo R7 đạt 90% (mẫu MD3-1).', 'Chưa có bài tính trong phần mềm: ghi tóm tắt tải và tổ hợp vào ô bên dưới.'] } },
-      { id: 'ttgh', ten: 'Kiểm tra TTGH1, TTGH2: dầm, sàn, nứt, võng, xuyên thủng', bai: null, module: null, huongDan: {
+      { id: 'ttgh', ten: 'Kiểm tra TTGH1: khả năng chịu lực dầm, sàn, xuyên thủng', bai: null, module: null, huongDan: {
         mucDich: 'Từ nội lực ETABS, kiểm tra khả năng chịu lực (TTGH1) và nứt, độ võng (TTGH2) của dầm, sàn, sàn mũ nấm; kiểm tra xuyên thủng tại kingpost.',
         soLieu: ['M, Q của dầm và dải sàn (M22, M33, S22 trong ETABS)', 'Tiết diện, cốt thép bố trí, vật liệu (B35, CB500-V, CB400-V…)', 'Lực dọc kingpost và kích thước mũ nấm tại cột'],
         cacBuoc: ['TTGH1: kiểm tra khả năng chịu uốn, chịu cắt dầm và sàn; bố trí thép gia cường nếu thiếu.', 'TTGH2: kiểm tra bề rộng vết nứt và độ võng theo tổ hợp tiêu chuẩn.', 'Xuyên thủng sàn mũ nấm tại kingpost: lực P ≤ Rbt·um·h0 (mẫu MD3-1: 1 124 kN < 2 955,7 kN).', 'Kiểm tra sức chịu tải cọc đỡ kingpost bổ sung (mẫu: N = 2 964 kN < Rd = 5 676 kN).', 'Kiểm tra kingpost: bền, ổn định, liên kết với sàn và cọc (module Kingpost).'],
         tieuChuan: ['TCVN 5574:2018 – kết cấu bê tông và bê tông cốt thép', 'TCVN 5575:2024 – kết cấu thép (kingpost)', 'TCVN 10304:2025 – cọc'],
-        luuY: ['Chưa gộp bài tính: dùng bảng Excel kiểm tra dầm sàn / xuyên thủng của CC1 rồi ghi kết quả vào ô bên dưới.', 'Điều khoản chi tiết TCVN 5574:2018 cho nứt, võng: cần anh gửi PDF để đối chiếu.'] } },
+        luuY: ['Chưa gộp bài tính TTGH1: dùng bảng Excel kiểm tra dầm sàn / xuyên thủng của CC1 rồi ghi kết quả vào ô bên dưới.', 'Nứt và võng dầm (TTGH2) làm ở bước kế tiếp, trong phần mềm.'] } },
+      { id: 'ttgh2', ten: 'Kiểm tra TTGH2: bề rộng vết nứt và độ võng dầm', bai: 'ttgh2-dam', module: null, huongDan: {
+        mucDich: 'Từ mô men tĩnh tải, hoạt tải của dầm trong mô hình ETABS, kiểm tra bề rộng vết nứt (dài hạn, ngắn hạn) và độ võng của dầm hai đầu ngàm theo TCVN 5574:2018.',
+        soLieu: ['Mô men M3 của dầm tại 7 tiết diện (gối trái, 1-1…5-5, gối phải) theo tĩnh tải và hoạt tải – lấy từ ETABS', 'Tiết diện b×h, nhịp L, cấp bền bê tông, loại thép', 'Cốt thép kéo / nén tại từng tiết diện, khoảng cách a0, a\'0', 'Độ ẩm môi trường, tỷ lệ hoạt tải dài hạn ψ'],
+        cacBuoc: ['Chọn group dầm và load case / tổ hợp tĩnh tải, hoạt tải; bấm "Lấy nội lực từ ETABS" (hoặc nhập tay).', 'Nhập cốt thép từng tiết diện (số thanh, đường kính, a0, a\'0).', 'Đọc kết quả: Mcrc, bề rộng vết nứt dài / ngắn hạn tại 7 tiết diện; độ cong và độ võng f so với giới hạn fu theo Bảng M.1.', 'Không đạt: tăng cốt thép hoặc tiết diện rồi tính lại.'],
+        tieuChuan: ['TCVN 5574:2018 mục 8.2.2 (nứt: công thức 166–176, Bảng 17) và 8.2.3, Phụ lục M (võng, Bảng M.1)', 'Chỉ dẫn tính võng nứt theo TCVN 5574:2018 (Đào Hà Thiệp) và bảng tính CC1'],
+        luuY: ['Chế độ mặc định: hiệu chỉnh theo TCVN 5574:2018 (ψs = 1 trước, không đạt thì tính lại theo công thức 176); chế độ \"đúng như Excel\" chỉ để đối chiếu.', 'Dấu M3 trong ETABS có thể ngược với quy ước (dương căng thớ dưới): phần mềm cảnh báo khi nghi ngờ, dùng "Đảo dấu M3".'] } },
       buocBU('kingpost'),
       BUOC_TONG_HOP
     ]

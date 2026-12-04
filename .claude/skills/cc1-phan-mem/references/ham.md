@@ -6,3 +6,9 @@
 - Bước chưa gộp: `buocNgoai[id] = {xong, ketQua}` đưa vào Word/Excel. Hướng dẫn là bản nháp chờ người dùng duyệt.
 - Cạm bẫy: `HAM.bai.*.trang` phải là getter (giao-dien.js cần trình duyệt, test Node không nạp); `HAM.macDinhUngDung` cần `HAM.bai` đã đăng ký; Excel kiểm bằng LibreOffice tính lại.
 - Chưa làm: tường vây/kingpost thành bài thật (cần refactor UI theo tiền tố), hệ chống + sàn thao tác (Excel cũ), semi/top-down, .exe.
+
+## Cập nhật 2026-12-04 – bài semi top-down gộp thật
+- Bài: `ham/js/bai/ea-san.js` (nhiều sàn: EA = N·L/Δ·γ; tải xe), `plaxis-tuong.js` (Ux ≤ H/mẫu, ΣMsf, anchor), `ttgh2-dam.js` (7 tiết diện: nứt + võng). Lõi `js/calc/{vat-lieu,san-chong,ttgh2,nhap-mo-hinh}.js`; cầu nối `js/cau-noi.js` (ETABS `san-doc`, PLAXIS `san`, mở .json); Word/Excel `js/xuat/bai-ttgh.js`.
+- Chế độ tính mặc định "hiệu chỉnh" (người dùng chốt); ψs theo TCVN 5574:2018 8.2.2.3.4: thử ψs = 1, không đạt thì (176) ψs = 1 − 0,8·Mcrc/M.
+- Chưa thử trên ETABS / PLAXIS thật (chỉ giả lập). Cần kiểm dấu M3, tên hàm API; DLL MctEtabs dựng sẵn chưa có `san-doc`.
+- Thử: `node --test ham/tests/*.test.js` (17), `XUAT_THU=… node ham/tools/thu-cau-noi-san.js`, `thu-cau-noi-plaxis-san.js`, `thu-giao-dien-san.js`.

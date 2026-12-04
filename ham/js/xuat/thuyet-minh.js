@@ -63,7 +63,7 @@
     var ds = [];
     Object.keys(HAM.bai).forEach(function (id) { if (bp.buoc.some(function (b) { return b.bai === id; })) ds = ds.concat(HAM.bai[id].tomTat(s.bai[id], k.bai[id])); });
     if (ds.length) ra = ra.concat(capBang(dem('Bảng', n) + ' Tổng hợp các kiểm tra của bài tính trong phần mềm'))
-      .concat(w.bangDayDu(['Mặt cắt', 'Kiểm tra', 'FS tính', 'FS yêu cầu', 'Kết luận'], ds.map(function (x) { return [x.mc, x.ten, f(x.fs, 3), f(x.fsYc, 2), x.dat ? 'ĐẠT' : 'KHÔNG ĐẠT']; }),
+      .concat(w.bangDayDu(['Mặt cắt', 'Kiểm tra'].concat(ds.some(function (x) { return x.gh; }) ? ['Giá trị tính', 'Giới hạn / yêu cầu'] : ['FS tính', 'FS yêu cầu'], ['Kết luận']), ds.map(function (x) { return [x.mc, x.ten, f(x.fs, 3), f(x.fsYc, 2), x.dat ? 'ĐẠT' : 'KHÔNG ĐẠT']; }),
         [1600, 3638, 1200, 1500, 1700], { canhTrai: [0, 1], co: 22 }));
     ra.push(w.doan(k.hoanTat ? 'Tất cả ' + k.soBuoc + ' bước kiểm tra của biện pháp ' + bp.ten + ' đều ĐẠT.'
       : 'Hồ sơ chưa hoàn tất (BẢN NHÁP): còn ' + k.thieu.length + ' bước chưa đạt hoặc chưa kiểm tra – ' + k.thieu.join('; ') + '.', { bold: true }));

@@ -60,7 +60,7 @@
     });
     r += 1;
     th.getCell(r, 1).value = 'CÁC KIỂM TRA CỦA BÀI TÍNH TRONG PHẦN MỀM (công thức sống, tham chiếu các sheet bài)'; th.getCell(r, 1).font = { bold: true }; r++;
-    if (ds.length) OD_bangKiemTra(th, r, ds);
+    if (ds.length) { OD_bangKiemTra(th, r, ds); if (ds.some(function (x) { return x.gh; })) { th.getCell(r, 4).value = 'Giá trị tính'; th.getCell(r, 5).value = 'Giới hạn / yêu cầu'; } }
     return wb.xlsx.writeBuffer().then(function (b) { return new Uint8Array(b); });
   }
   function OD_bangKiemTra(ws, hang, ds) { return globalThis.OD.xuat.bangKiemTra(ws, hang, ds); }
