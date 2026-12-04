@@ -181,14 +181,15 @@ namespace CC1Scaffold.Acad
                         if (!br.Name.Equals("RL_P_ROSETTE", StringComparison.OrdinalIgnoreCase)) continue;
                         double dx = br.Position.X - p1.Value.X, dy = br.Position.Y - p1.Value.Y;
                         double along = dx * d.X + dy * d.Y, perp = Math.Abs(-dx * d.Y + dy * d.X);
-                        if (perp <= 30 && along >= -30 && along <= len + 30) tpos.Add(Math.Round(along));
+                        if (perp <= 250 && along >= -250 && along <= len + 250) tpos.Add(Math.Round(along));
                     }
                     tr.Commit();
                 }
                 tpos = tpos.OrderBy(x => x).ToList();
                 var uniq = new List<double>();
                 foreach (var x in tpos) if (uniq.Count == 0 || x - uniq[^1] > 100) uniq.Add(x);
-                if (uniq.Count == 0) { ed.WriteMessage("\nDuong cat khong di qua cay chong nao (RL_P_ROSETTE)."); return; }
+                if (uniq.Count == 0) { ed.WriteMessage("\nDuong cat khong di qua cay chong nao (khong thay block RL_P_ROSETTE cach duong cat <= 250 mm). Hay ve mat bang bang CC1MB truoc, roi keo duong cat qua hang cay chong."); return; }
+                ed.WriteMessage($"\nTim thay {uniq.Count} cay chong tren duong cat, khoang cach: {string.Join(", ", uniq.Zip(uniq.Skip(1), (a, b) => (b - a).ToString("0")))}");
                 var ledger = new List<bool>();
                 for (int i = 0; i + 1 < uniq.Count; i++) { double g = uniq[i + 1] - uniq[i]; ledger.Add(g > 550 && g < 1250); }
 
@@ -237,9 +238,9 @@ namespace CC1Scaffold.Acad
                 var c = res.Config;
                 ed.WriteMessage($"\nCot {string.Join("+", c.Posts)} mm; jack chan {c.BaseExt:0}; dau jack cam {c.HeadInsert:0}; giang tai nut {string.Join(",", c.LedgerNodes)}.");
                 foreach (var kv in res.Bom) ed.WriteMessage($"\n  {kv.Key,-22} {kv.Value}");
-                ed.WriteMessage("\nXong. Dung UNDO de huy.\n");
+                ed.WriteMessage($"\nMat cat ve tai ({ox + uniq[0]:0},{oy:0}) - go ZOOM E de xem. Dung UNDO de huy.\n");
             }
-            catch (System.Exception ex) { ed.WriteMessage("\nLoi: " + ex.Message + "\n"); }
+            catch (System.Exception ex) { ed.WriteMessage("\nLoi: " + ex + "\n"); }
         }
 
         /// <summary>Thong ke block CC1 trong ban ve: bang tren CAD + file CSV.</summary>

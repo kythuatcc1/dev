@@ -31,3 +31,17 @@ public class SectionTests
         Assert.Equal(2 * r.Config.LedgerNodes.Count, r.Bom["RL_E_LEDGER_1200"]);
     }
 }
+
+public class PostStackTests
+{
+    [Theory]
+    [InlineData(3300, new[] { 2000, 1000 })]
+    [InlineData(4300, new[] { 2500, 1500 })]
+    [InlineData(6300, new[] { 2500, 2500, 1000 })]
+    public void Largest_first(double top, int[] expect)
+    {
+        var c = VerticalSolver.Solve(top, new SectionOptions(), out _);
+        Assert.Equal(c.PostStack, c.Posts.Sum());
+        Assert.Equal(c.Posts.OrderByDescending(x => x), c.Posts);
+    }
+}

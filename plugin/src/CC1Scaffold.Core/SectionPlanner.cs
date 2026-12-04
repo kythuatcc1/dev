@@ -71,8 +71,11 @@ public static class VerticalSolver
             return new VerticalConfig(new List<int>(), 0, 0, new List<int>(), plateTop, 0);
         }
         var posts = new List<int>(); int rem = bestS;
-        while (rem > 2500) { int take = rem - 2500 >= 1000 ? 2500 : 2000; posts.Add(take); rem -= take; }
-        posts.Add(rem);
+        while (rem > 0)
+        {   // to hop tu lon den nho: chon cot lon nhat sao cho phan con lai bang 0 hoac >= 1000
+            int take = new[] { 2500, 2000, 1500, 1000 }.First(c => c <= rem && (rem - c == 0 || rem - c >= 1000));
+            posts.Add(take); rem -= take;
+        }
         int K = bestS / 500 - 1, step = Math.Max(1, o.MaxLedgerStep / 500);
         var nodes = new List<int> { 0 };
         for (int k = step; k < K; k += step) nodes.Add(k);
