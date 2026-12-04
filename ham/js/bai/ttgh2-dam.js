@@ -6,7 +6,7 @@
   var U = function () { return CC1.ui; }, C = function () { return HAM.calc; };
   var num = function (x) { return typeof x === 'number' && isFinite(x); };
   var TEN = ['Sup,L', '1-1', '2-2', '3-3', '4-4', '5-5', 'Sup,R'];
-  var MAU_TIET = function (ten) { return { ten: ten, Mtt: '', Mht: '', a0: '', a0p: '', As: { n: '', d: '' }, Asp: { n: '', d: '' } }; };
+  var MAU_TIET = function (ten) { return { ten: ten, Mtt: '', Mht: '', Vtt: '', Vht: '', a0: '', a0p: '', As: { n: '', d: '' }, Asp: { n: '', d: '' } }; };
 
   function dauVao(st) {
     return { cheDo: st.cheDo, betong: st.betong, thep: st.thep, b: st.b, h: st.h, L: st.L, psi: st.psi, doAm: st.doAm,
@@ -66,7 +66,7 @@
     'tt-mau-excel': function (el, a) {
       var s = a.state.bai['ttgh2-dam'], MTT = [-285.7, -46.1, 97.5, 145.4, 97.5, -46.1, -285.7], MHT = [-206.8, -33.2, 70.9, 105, 70.9, -33.2, -206.8], AS = [5, 3, 3, 5, 3, 3, 5];
       s.betong = 'B20'; s.thep = 'CB400-V'; s.b = 220; s.h = 600; s.L = 8; s.psi = 0.3; s.doAm = 'Lớn hơn 75';
-      s.tiet = TEN.map(function (t, i) { return { ten: t, Mtt: MTT[i], Mht: MHT[i], a0: 30, a0p: 30, As: { n: AS[i], d: 22 }, Asp: { n: 3, d: 22 } }; });
+      s.tiet = TEN.map(function (t, i) { return { ten: t, Mtt: MTT[i], Mht: MHT[i], Vtt: '', Vht: '', a0: 30, a0p: 30, As: { n: AS[i], d: 22 }, Asp: { n: 3, d: 22 } }; });
       a.capNhat(true);
     }
   };
@@ -113,7 +113,7 @@
       var r = C().nhapMoHinh.damTuEtabs(kq, ten, { tt: cat(e.tt), ht: cat(e.ht), dauM3: e.dauM3 ? -1 : 1 });
       if (r.loi.length) { window.alert(r.loi.join('\n')); return; }
       s.tenDam = r.dam.label || r.dam.ten; if (r.b) s.b = Math.round(r.b); if (r.h) s.h = Math.round(r.h); s.L = Math.round(r.L * 1e4) / 1e4;
-      r.tietDien.forEach(function (t, i) { s.tiet[i].Mtt = Math.round(t.Mtt * 100) / 100; s.tiet[i].Mht = Math.round(t.Mht * 100) / 100; });
+      r.tietDien.forEach(function (t, i) { s.tiet[i].Mtt = Math.round(t.Mtt * 100) / 100; s.tiet[i].Mht = Math.round(t.Mht * 100) / 100; s.tiet[i].Vtt = Math.round(t.Vtt * 100) / 100; s.tiet[i].Vht = Math.round(t.Vht * 100) / 100; });
       s.nguon = nguon + ': dầm ' + s.tenDam + ' (' + (r.dam.story || '') + '), L = ' + s.L + ' m, tĩnh tải ' + cat(e.tt).join('+') + ', hoạt tải ' + cat(e.ht).join('+');
       a.capNhat(true);
       if (r.canhBao) window.alert(r.canhBao);

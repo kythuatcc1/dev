@@ -11,7 +11,7 @@
   function tinhTatCa(state) {
     var bp = HAM.bienPhap[state.bienPhap], ra = { bienPhap: state.bienPhap, bai: {}, buoc: [], soXong: 0, soBuoc: 0, hoanTat: false, thieu: [], loi: [] };
     if (!bp) return ra;
-    Object.keys(HAM.bai).forEach(function (id) { ra.bai[id] = HAM.bai[id].tinh(state.bai[id], state.chung); });
+    Object.keys(HAM.bai).forEach(function (id) { ra.bai[id] = HAM.bai[id].tinh(state.bai[id], state.chung, state); });
     var so = 0;
     bp.buoc.forEach(function (b) {
       var tt, ghi = '', sttSo = '';

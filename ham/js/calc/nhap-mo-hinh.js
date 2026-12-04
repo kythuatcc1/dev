@@ -27,19 +27,22 @@
     if (!dam) return { loi: ['Không có dầm "' + tenDam + '" trong kết quả ETABS.'] };
     if (!kq.noiLuc || !kq.noiLuc.length) return { loi: ['Kết quả ETABS chưa có nội lực – chọn load case / tổ hợp rồi đọc lại.'] };
     var dau = opt.dauM3 === -1 ? -1 : 1;
-    function momenTai(tenCa, x) {
+    function giaTriTai(tenCa, x, cot) {
       var ci = chiSoTH(kq, tenCa);
       if (ci < 0) { loi.push('Kết quả ETABS không có "' + tenCa + '".'); return 0; }
-      var ds = kq.noiLuc.filter(function (r) { return r[0] === dam.chiSo && r[1] === ci; }).map(function (r) { return [r[2], r[4]]; }).sort(function (a, b) { return a[0] - b[0]; });
+      var ds = kq.noiLuc.filter(function (r) { return r[0] === dam.chiSo && r[1] === ci; }).map(function (r) { return [r[2], r[cot]]; }).sort(function (a, b) { return a[0] - b[0]; });
       if (ds.length < 3) { loi.push('"' + tenCa + '": dầm chỉ có ' + ds.length + ' trạm kết quả (cần ≥ 3).'); return 0; }
       return noiSuy(ds, x) * dau;
     }
+    function momenTai(tenCa, x) { return giaTriTai(tenCa, x, 4); }
+    function catTai(tenCa, x) { return giaTriTai(tenCa, x, 3); }
     var tt = opt.tt || [], ht = opt.ht || [];
     if (!tt.length && !ht.length) loi.push('Chọn load case / tổ hợp cho tĩnh tải và hoạt tải.');
     var tiet = [];
     for (var i = 0; i < SO_TIET_DIEN; i++) {
       var x = dam.L * i / (SO_TIET_DIEN - 1);
-      tiet.push({ ten: TEN_TIET_DIEN[i], x: x, Mtt: tt.reduce(function (s, c) { return s + momenTai(c, x); }, 0), Mht: ht.reduce(function (s, c) { return s + momenTai(c, x); }, 0) });
+      tiet.push({ ten: TEN_TIET_DIEN[i], x: x, Mtt: tt.reduce(function (s, c) { return s + momenTai(c, x); }, 0), Mht: ht.reduce(function (s, c) { return s + momenTai(c, x); }, 0),
+        Vtt: tt.reduce(function (s, c) { return s + catTai(c, x); }, 0), Vht: ht.reduce(function (s, c) { return s + catTai(c, x); }, 0) });
     }
     var td = (kq.tietDien || {})[dam.tietDien] || {}, vl = (kq.vatLieu || {})[td.vatLieu] || {};
     var r = { loi: loi.filter(function (v, i, a) { return a.indexOf(v) === i; }), dam: dam, tietDien: tiet, b: td.b ? td.b * 1000 : null, h: td.h ? td.h * 1000 : null, L: dam.L, fc: vl.fc || null, E: vl.E || null };
@@ -76,5 +79,28 @@
   // chuyển vị tường cho phép [Δ] = H/200 (thuyết minh MD3-1)
   function kiemTraChuyenVi(uxAbsMm, H_mm, mau) { var gh = H_mm / (mau || 200); return { gioiHan: gh, dat: uxAbsMm <= gh }; }
 
-  calc.nhapMoHinh = { plaxisTuSan: plaxisTuSan, kiemTraChuyenVi: kiemTraChuyenVi, damTuEtabs: damTuEtabs, chuyenViTuEtabs: chuyenViTuEtabs, dsDam: dsDam, noiSuy: noiSuy, TEN_TIET_DIEN: TEN_TIET_DIEN };
+
+  // ETABS lệnh "kingpost-doc" → lực tại đầu cột kingpost dưới sàn mũ để kiểm tra chọc thủng:
+  //   noiLuc [iCột, iTổHợp, trạm, P, V2, V3, T, M2, M3]; P < 0 là nén. Mỗi cột lấy dòng có |P| lớn nhất của Story và tổ hợp chọn (Mx = |M2|, My = |M3|).
+  function kingpostTuEtabs(kq, opt) {
+    opt = opt || {};
+    var cot = kq.cot || [], th = kq.toHop || [], loi = [], canh = [];
+    if (!kq.noiLuc || !kq.noiLuc.length) return { loi: ['Kết quả ETABS chưa có nội lực cột – chọn tổ hợp rồi đọc lại.'], cot: [] };
+    var ci = opt.combo ? chiSoTH(kq, opt.combo) : -1;
+    if (opt.combo && ci < 0) return { loi: ['Kết quả ETABS không có tổ hợp "' + opt.combo + '".'], cot: [] };
+    var tot = {};
+    kq.noiLuc.forEach(function (r) {
+      var c = cot[r[0]]; if (!c) return;
+      if (opt.story && c.story !== opt.story) return;
+      if (ci >= 0 && r[1] !== ci) return;
+      var k = c.label, a = Math.abs(r[3]);
+      if (!tot[k] || a > Math.abs(tot[k].P)) tot[k] = { ten: k, story: c.story, P: r[3], Mx: Math.abs(r[7]), My: Math.abs(r[8]), station: r[2], combo: th[r[1]] };
+    });
+    var ds = Object.keys(tot).map(function (k) { return tot[k]; });
+    if (!ds.length) loi.push('Không có cột nào thuộc Story "' + (opt.story || '') + '" trong kết quả.');
+    ds.forEach(function (x) { x.F = x.P < 0 ? -x.P : 0; if (x.P >= 0) canh.push('Cột ' + x.ten + ': lực dọc không phải nén (P = ' + x.P + ') – lấy F = 0.'); });
+    return { loi: loi, canhBao: canh, cot: ds };
+  }
+
+  calc.nhapMoHinh = { kingpostTuEtabs: kingpostTuEtabs, plaxisTuSan: plaxisTuSan, kiemTraChuyenVi: kiemTraChuyenVi, damTuEtabs: damTuEtabs, chuyenViTuEtabs: chuyenViTuEtabs, dsDam: dsDam, noiSuy: noiSuy, TEN_TIET_DIEN: TEN_TIET_DIEN };
 })(globalThis.HAM = globalThis.HAM || {});

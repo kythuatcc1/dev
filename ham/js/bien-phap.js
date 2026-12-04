@@ -86,18 +86,24 @@
         luuY: ['Bấm "Lấy kết quả từ PLAXIS" (trong .exe, cần bật Remote scripting server) hoặc mở file kết quả cầu nối (.json): phần mềm kiểm tra chuyển vị tường ≤ H/200 và ΣMsf.', 'Lực ngang lên sàn (mẫu MD3-1: T1 178 kN, B1 305 kN, B2 500 kN) dùng ở bước ETABS kết cấu.'] } },
       buocBU('tuong-vay'),
       buocBU('on-dinh-day'),
-      { id: 'etabs-ket-cau', ten: 'ETABS – kết cấu sàn có lỗ mở, tải thi công, tổ hợp', bai: null, module: null, huongDan: {
+      { id: 'etabs-ket-cau', ten: 'ETABS – kết cấu sàn có lỗ mở, tải thi công, tổ hợp', bai: 'to-hop-tai', module: null, huongDan: {
         mucDich: 'Dựng mô hình ETABS kết cấu thật của sàn / dầm từng tầng (có lỗ mở), gán áp lực đất từ PLAXIS và tải thi công, chạy các tổ hợp để lấy nội lực kiểm tra.',
         soLieu: ['Lực ngang do đất từ PLAXIS lên từng sàn', 'Tải thi công: xe đào, xe chở đất, xe trộn bê tông, xe chở thép, cẩu (trọng lượng, kích thước, hệ số vượt tải)', 'Hoạt tải người thi công trên sàn hầm (mẫu 2,5 kN/m²)', 'Hệ số vượt tải: tĩnh tải, hoạt tải (mẫu 1,1 và 1,2)'],
         cacBuoc: ['Quy đổi tải xe thành tải phân bố đều: q = (W_xe + W_hàng)·γQ / S, S = L × B (mẫu: xe đào 0,9 m³ q = 10,90 kN/m²; cẩu Kato q = 19,22 kN/m²).', 'Chọn hoạt tải thi công cho sàn T1 (mẫu 20 kN/m²; vùng hạn chế 5 kN/m²) và lót thép tấm tại vị trí máy đào.', 'Gán lực ngang của đất lên sàn (Earth), tải thi công và trọng lượng bản thân (Self weight × 1,0).', 'Lập tổ hợp: Combo 1 = 1,1TT + 1,2HT; Combo 2 = 1,1TT + 1,2HT + 1,2Earth.', 'Chạy mô hình; xuất M, Q, chuyển vị dầm / sàn; xuất phản lực lên kingpost cho bước kingpost.'],
         tieuChuan: ['TCVN 2737:2023 – tải trọng và tác động', 'Hệ số vượt tải theo quy định dự án (mẫu 1,1 và 1,2)'],
-        luuY: ['Kiểm tra giai đoạn bê tông chưa đạt cường độ: T1 theo R28 đạt 80%; B1, B2 theo R7 đạt 90% (mẫu MD3-1).', 'Chưa có bài tính trong phần mềm: ghi tóm tắt tải và tổ hợp vào ô bên dưới.'] } },
-      { id: 'ttgh', ten: 'Kiểm tra TTGH1: khả năng chịu lực dầm, sàn, xuyên thủng', bai: null, module: null, huongDan: {
+        luuY: ['Kiểm tra giai đoạn bê tông chưa đạt cường độ: T1 theo R28 đạt 80%; B1, B2 theo R7 đạt 90% (mẫu MD3-1).', 'Bài tính "Tải và tổ hợp": nhập tải thi công, hệ số γG, γQ, tuổi bê tông; phần mềm lập bảng tải (kể cả tải xe quy đổi từ bước EA) và hệ số k cho các bài TTGH1, chọc thủng.', 'Phần mềm không tự dựng mô hình ETABS kết cấu: tạo tổ hợp trong ETABS rồi bấm "Lấy nội lực từ ETABS" ở bài TTGH1.'] } },
+      { id: 'ttgh', ten: 'Kiểm tra TTGH1: khả năng chịu uốn, chịu cắt dầm', bai: 'ttgh1-dam', module: null, huongDan: {
         mucDich: 'Từ nội lực ETABS, kiểm tra khả năng chịu lực (TTGH1) và nứt, độ võng (TTGH2) của dầm, sàn, sàn mũ nấm; kiểm tra xuyên thủng tại kingpost.',
         soLieu: ['M, Q của dầm và dải sàn (M22, M33, S22 trong ETABS)', 'Tiết diện, cốt thép bố trí, vật liệu (B35, CB500-V, CB400-V…)', 'Lực dọc kingpost và kích thước mũ nấm tại cột'],
         cacBuoc: ['TTGH1: kiểm tra khả năng chịu uốn, chịu cắt dầm và sàn; bố trí thép gia cường nếu thiếu.', 'TTGH2: kiểm tra bề rộng vết nứt và độ võng theo tổ hợp tiêu chuẩn.', 'Xuyên thủng sàn mũ nấm tại kingpost: lực P ≤ Rbt·um·h0 (mẫu MD3-1: 1 124 kN < 2 955,7 kN).', 'Kiểm tra sức chịu tải cọc đỡ kingpost bổ sung (mẫu: N = 2 964 kN < Rd = 5 676 kN).', 'Kiểm tra kingpost: bền, ổn định, liên kết với sàn và cọc (module Kingpost).'],
         tieuChuan: ['TCVN 5574:2018 – kết cấu bê tông và bê tông cốt thép', 'TCVN 5575:2024 – kết cấu thép (kingpost)', 'TCVN 10304:2025 – cọc'],
-        luuY: ['Chưa gộp bài tính TTGH1: dùng bảng Excel kiểm tra dầm sàn / xuyên thủng của CC1 rồi ghi kết quả vào ô bên dưới.', 'Nứt và võng dầm (TTGH2) làm ở bước kế tiếp, trong phần mềm.'] } },
+        luuY: ['Bài TTGH1 dùng chung số liệu dầm, mô men, cốt dọc với bài TTGH2 (nhập một lần); nội lực lấy theo hệ số γG, γQ hoặc từ tổ hợp ETABS.', 'Uốn: TCVN 5574:2018 (34)–(38) có xét tiết diện chữ T; cắt: (88), (93)–(98) – cắt chỉ dùng công thức đơn giản, chưa xét lực dọc và tải phân bố lớn.', 'Nứt và võng dầm (TTGH2) làm ở bước kế tiếp.'] } },
+      { id: 'xuyen-thung', ten: 'Kiểm tra chọc thủng sàn mũ nấm tại kingpost', bai: 'xuyen-thung', module: null, huongDan: {
+        mucDich: 'Kiểm tra chọc thủng sàn tại đầu cột kingpost do lực dọc và mô men truyền từ cột.',
+        soLieu: ['Lực dọc P và mô men Mx, My đầu cột kingpost (ETABS, tổ hợp cực hạn)', 'Kích thước cột / mũ nấm cx × cy, chiều dày sàn, lớp bảo vệ, đường kính thép', 'Cấp bền bê tông và hệ số tuổi k'],
+        cacBuoc: ['Bấm "Lấy nội lực từ ETABS" (group KINGPOST, tổ hợp cực hạn) hoặc nhập tay lực từng cột.', 'Xác định h0 và chu vi đường bao u = 2(cx + cy + 2h0).', 'Kiểm tra F/Fb,u + γv·Mx/Mbx,u + γv·My/Mby,u ≤ 1.', 'Không đạt: tăng bề dày mũ, kích thước mũ hoặc bố trí cốt chống chọc thủng.'],
+        tieuChuan: ['TCVN 5574:2018 mục 8.1.6 (công thức 123–125)'],
+        luuY: ['Đã đối chiếu mẫu thẩm tra MD3-1: u = 3 900 mm, Fb,u = 2 915 kN, Mb,u = 947 kN·m, hệ số 0,903.', 'Chưa xét cốt thép chống chọc thủng; chỉ kiểm tra bê tông.'] } },
       { id: 'ttgh2', ten: 'Kiểm tra TTGH2: bề rộng vết nứt và độ võng dầm', bai: 'ttgh2-dam', module: null, huongDan: {
         mucDich: 'Từ mô men tĩnh tải, hoạt tải của dầm trong mô hình ETABS, kiểm tra bề rộng vết nứt (dài hạn, ngắn hạn) và độ võng của dầm hai đầu ngàm theo TCVN 5574:2018.',
         soLieu: ['Mô men M3 của dầm tại 7 tiết diện (gối trái, 1-1…5-5, gối phải) theo tĩnh tải và hoạt tải – lấy từ ETABS', 'Tiết diện b×h, nhịp L, cấp bền bê tông, loại thép', 'Cốt thép kéo / nén tại từng tiết diện, khoảng cách a0, a\'0', 'Độ ẩm môi trường, tỷ lệ hoạt tải dài hạn ψ'],

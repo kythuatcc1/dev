@@ -96,6 +96,7 @@
       if (ghi) ws.getCell(r, 10).value = ghi; r++;
     };
     nhapHang('Mtt', 'Mô men tĩnh tải', 'Mtt', function (t) { return t.Mtt; }, '0.0', 'kN·m'); nhapHang('Mht', 'Mô men hoạt tải', 'Mht', function (t) { return t.Mht; }, '0.0', 'kN·m');
+    nhapHang('Vtt', 'Lực cắt tĩnh tải (dùng cho TTGH1)', 'Vtt', function (t) { return num(t.Vtt) ? t.Vtt : 0; }, '0.0', 'kN'); nhapHang('Vht', 'Lực cắt hoạt tải (dùng cho TTGH1)', 'Vht', function (t) { return num(t.Vht) ? t.Vht : 0; }, '0.0', 'kN');
     nhapHang('a0', 'Khoảng cách trọng tâm thép kéo tới mép kéo', 'a0', function (t) { return t.a0; }, '0', 'mm'); nhapHang('a0p', 'Khoảng cách trọng tâm thép nén tới mép nén', "a'0", function (t) { return t.a0p; }, '0', 'mm');
     nhapHang('nAs', 'Số thanh thép kéo', 'n', function (t) { return t.As.n; }, '0'); nhapHang('dAs', 'Đường kính thép kéo', 'Ø', function (t) { return t.As.d; }, '0', 'mm');
     nhapHang('nAp', 'Số thanh thép nén', "n'", function (t) { return t.Asp.n; }, '0'); nhapHang('dAp', 'Đường kính thép nén', "Ø'", function (t) { return t.Asp.d; }, '0', 'mm');
@@ -145,6 +146,7 @@
     var klv = kqo('Kết luận võng', '=IF(ABS(' + fv + ')<=' + fu + ',"ĐẠT","KHÔNG ĐẠT")', '', '@', true);
     var mD = kqo('Bề rộng nứt dài hạn lớn nhất', '=MAX(' + rg('aDai') + ')', 'mm', '0.000'), mN = kqo('Bề rộng nứt ngắn hạn lớn nhất', '=MAX(' + rg('aNgan') + ')', 'mm', '0.000');
     var klD = kqo('Kết luận nứt dài hạn', '=IF(' + mD + '<=' + P.gDai + ',"ĐẠT","KHÔNG ĐẠT")', '', '@', true), klN = kqo('Kết luận nứt ngắn hạn', '=IF(' + mN + '<=' + P.gNgan + ',"ĐẠT","KHÔNG ĐẠT")', '', '@', true);
+    HAM.xuat._ttgh2Ref = { R: R, P: P };
     var S = "'TTGH2 dam'!", mc = st.tenDam || 'Dầm';
     ra.push({ gh: true, mc: mc, ma: 'acrc,dài', ten: 'Bề rộng vết nứt dài hạn lớn nhất (mm)', fs: S + mD, fsYc: S + P.gDai, dat: S + klD });
     ra.push({ gh: true, mc: mc, ma: 'acrc,ngắn', ten: 'Bề rộng vết nứt ngắn hạn lớn nhất (mm)', fs: S + mN, fsYc: S + P.gNgan, dat: S + klN });

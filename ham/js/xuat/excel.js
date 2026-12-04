@@ -47,7 +47,7 @@
     var wb = new EJ.Workbook(); wb.creator = 'CC1 Hầm';
     var th = wb.addWorksheet('Tong hop', { views: [{ state: 'frozen', ySplit: 4 }] });
     var chungRef = sheetChung(wb, s), ds = [];
-    Object.keys(HAM.bai).forEach(function (id) { if (bp.buoc.some(function (b) { return b.bai === id; })) ds = ds.concat(HAM.bai[id].excel(wb, EJ, s.bai[id], k.bai[id], { chungRef: chungRef })); });
+    Object.keys(HAM.bai).forEach(function (id) { if (bp.buoc.some(function (b) { return b.bai === id; })) ds = ds.concat(HAM.bai[id].excel(wb, EJ, s.bai[id], k.bai[id], { chungRef: chungRef, tatCa: s })); });
     sheetNgoai(wb, s, bp);
     [18, 8, 56, 12, 12, 16].forEach(function (w, j) { th.getColumn(j + 1).width = w; });
     th.getCell('A1').value = 'TỔNG HỢP – BIỆN PHÁP ' + bp.ten.toUpperCase() + (k.hoanTat ? '' : ' (BẢN NHÁP – chưa hoàn tất)'); th.getCell('A1').font = { bold: true, size: 13, color: { argb: k.hoanTat ? 'FF000000' : DO } };
