@@ -1,0 +1,1293 @@
+{
+ "units": "mm",
+ "blocks": [
+  {
+   "name": "RL_E_POST_1000",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Cot dung",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "RL 1M",
+   "note": "cao 1000 (+75)",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -60.0,
+    0.0
+   ],
+   "bbox_max": [
+    60.0,
+    1075.0
+   ],
+   "size": [
+    120.0,
+    1075.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_E_POST_1500",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Cot dung",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "RL 1.5M",
+   "note": "cao 1500 (+75)",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -60.0,
+    0.0
+   ],
+   "bbox_max": [
+    60.0,
+    1575.0
+   ],
+   "size": [
+    120.0,
+    1575.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_E_POST_2000",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Cot dung",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "RL 2M",
+   "note": "cao 2000 (+75)",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -60.0,
+    0.0
+   ],
+   "bbox_max": [
+    60.0,
+    2075.0
+   ],
+   "size": [
+    120.0,
+    2075.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_E_POST_2500",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Cot dung",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "GIAN GIAO 2.5",
+   "note": "cao 2500 (+75)",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -60.0,
+    0.0
+   ],
+   "bbox_max": [
+    60.0,
+    2575.0
+   ],
+   "size": [
+    120.0,
+    2575.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_E_POST_KHUNG",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Cot dung",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "RL KHUNG DUNG",
+   "note": "cot 2575 ve don gian, rong 120; chua ro dung o dau",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -60.0,
+    -0.0
+   ],
+   "bbox_max": [
+    60.0,
+    2575.0
+   ],
+   "size": [
+    120.0,
+    2575.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_E_LEDGER_1200",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Giang ngang",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "GIANG NGANG RL 1.2",
+   "note": "",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -1117.0,
+    -71.5
+   ],
+   "bbox_max": [
+    37.4,
+    52.0
+   ],
+   "size": [
+    1154.4,
+    123.5
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_E_LEDGER_0900",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Giang ngang",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "GIANG RL 900",
+   "note": "",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -817.3,
+    -69.0
+   ],
+   "bbox_max": [
+    37.2,
+    54.5
+   ],
+   "size": [
+    854.4,
+    123.5
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_E_LEDGER_0600",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Giang ngang",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "GIANG NGANG RL 600",
+   "note": "",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -517.2,
+    -69.0
+   ],
+   "bbox_max": [
+    37.2,
+    54.5
+   ],
+   "size": [
+    554.4,
+    123.5
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_E_BRACE_900",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Giang cheo",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "CHEO RL 900",
+   "note": "",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -828.9,
+    -80.2
+   ],
+   "bbox_max": [
+    48.8,
+    1542.4
+   ],
+   "size": [
+    877.7,
+    1622.6
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_E_BRACE_600",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Giang cheo",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "CHEO RL 600",
+   "note": "",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -528.8,
+    -81.0
+   ],
+   "bbox_max": [
+    48.8,
+    1541.7
+   ],
+   "size": [
+    577.7,
+    1622.6
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_E_BASEJACK_A",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Jack chan",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "kich chan",
+   "note": "co cot ren + nut, cao 500",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -71.8,
+    0.0
+   ],
+   "bbox_max": [
+    71.8,
+    500.0
+   ],
+   "size": [
+    143.6,
+    500.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_E_BASEJACK_B",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Jack chan",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "KICH NGUOC",
+   "note": "co de, khong co nut, cao 500",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -70.0,
+    0.0
+   ],
+   "bbox_max": [
+    70.0,
+    500.0
+   ],
+   "size": [
+    140.0,
+    500.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_E_HEADJACK_A",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Jack dau",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "kich nguoc11",
+   "note": "co tam tren + nut, cao 564",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -71.8,
+    0.0
+   ],
+   "bbox_max": [
+    71.8,
+    564.0
+   ],
+   "size": [
+    143.6,
+    564.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_E_UHEAD",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Dau U",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "DAU U RL",
+   "note": "cao 564, co tam tren",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -70.0,
+    -500.0
+   ],
+   "bbox_max": [
+    70.0,
+    64.0
+   ],
+   "size": [
+    140.0,
+    564.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_E_NUT",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Phu kien",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "TANG DO",
+   "note": "dai 144x35, co le la dai oc/tang do",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -71.8,
+    0.0
+   ],
+   "bbox_max": [
+    71.8,
+    35.5
+   ],
+   "size": [
+    143.6,
+    35.5
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_P_LEDGER_1200",
+   "system": "RINGLOCK",
+   "view": "P",
+   "category": "Giang ngang (MB)",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "RL 1.2",
+   "note": "",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -19.7,
+    -24.2
+   ],
+   "bbox_max": [
+    1134.7,
+    24.3
+   ],
+   "size": [
+    1154.4,
+    48.5
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_P_LEDGER_0900",
+   "system": "RINGLOCK",
+   "view": "P",
+   "category": "Giang ngang (MB)",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "RL 0.9",
+   "note": "ve doc theo truc Y",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -24.3,
+    -834.7
+   ],
+   "bbox_max": [
+    24.3,
+    19.7
+   ],
+   "size": [
+    48.5,
+    854.4
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_P_LEDGER_0600",
+   "system": "RINGLOCK",
+   "view": "P",
+   "category": "Giang ngang (MB)",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "RL 0.6",
+   "note": "ve doc theo truc Y",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -24.2,
+    -534.7
+   ],
+   "bbox_max": [
+    24.3,
+    19.7
+   ],
+   "size": [
+    48.5,
+    554.4
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_P_ROSETTE",
+   "system": "RINGLOCK",
+   "view": "P",
+   "category": "Dia nut",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "DIA RL",
+   "note": "",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -60.0,
+    -60.0
+   ],
+   "bbox_max": [
+    60.0,
+    60.0
+   ],
+   "size": [
+    120.0,
+    120.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_P_FRAME_1200x1200",
+   "system": "RINGLOCK",
+   "view": "P",
+   "category": "Khung MB",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "GIAN GIAO RL 1.2",
+   "note": "goc o tam cot trai-duoi",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -60.0,
+    -60.0
+   ],
+   "bbox_max": [
+    1260.0,
+    1260.0
+   ],
+   "size": [
+    1320.0,
+    1320.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_P_FRAME_1200x900",
+   "system": "RINGLOCK",
+   "view": "P",
+   "category": "Khung MB",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "KHUNG RL 1200x900",
+   "note": "goc o tam cot trai-tren",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -60.0,
+    -960.0
+   ],
+   "bbox_max": [
+    1260.0,
+    60.0
+   ],
+   "size": [
+    1320.0,
+    1020.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_P_FRAME_1200x600",
+   "system": "RINGLOCK",
+   "view": "P",
+   "category": "Khung MB",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "KHUNG RL 1200x600",
+   "note": "",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -60.0,
+    -60.0
+   ],
+   "bbox_max": [
+    1260.0,
+    660.0
+   ],
+   "size": [
+    1320.0,
+    720.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_P_FRAME_900x900",
+   "system": "RINGLOCK",
+   "view": "P",
+   "category": "Khung MB",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "KHUNG RL 900x900",
+   "note": "",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -60.0,
+    -60.0
+   ],
+   "bbox_max": [
+    960.0,
+    960.0
+   ],
+   "size": [
+    1020.0,
+    1020.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_P_FRAME_900x600",
+   "system": "RINGLOCK",
+   "view": "P",
+   "category": "Khung MB",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "KHUNG RL 900x600",
+   "note": "",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -60.0,
+    -60.0
+   ],
+   "bbox_max": [
+    960.0,
+    660.0
+   ],
+   "size": [
+    1020.0,
+    720.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_P_FRAME_600x600",
+   "system": "RINGLOCK",
+   "view": "P",
+   "category": "Khung MB",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "KHUNG RL 600x600",
+   "note": "",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -60.0,
+    -60.0
+   ],
+   "bbox_max": [
+    660.0,
+    660.0
+   ],
+   "size": [
+    720.0,
+    720.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_E_LEDGER_SET",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Tap hop",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "GIANG NGANG RL",
+   "note": "gom 3 giang ngang",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -1117.0,
+    -71.5
+   ],
+   "bbox_max": [
+    37.4,
+    54.5
+   ],
+   "size": [
+    1154.4,
+    126.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_E_BRACE_SET",
+   "system": "RINGLOCK",
+   "view": "E",
+   "category": "Tap hop",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "cheo ringlock dn",
+   "note": "gom 3 cheo",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -1241.7,
+    -81.0
+   ],
+   "bbox_max": [
+    -64.0,
+    1542.4
+   ],
+   "size": [
+    1177.7,
+    1623.4
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "RL_P_FRAME_SET",
+   "system": "RINGLOCK",
+   "view": "P",
+   "category": "Tap hop",
+   "source_file": "GianGiaoRinglock.dwg",
+   "source_block": "KHUNG GIAO RL",
+   "note": "mat bang mau gom nhieu khung",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -61.2,
+    -61.3
+   ],
+   "bbox_max": [
+    1260.0,
+    1260.0
+   ],
+   "size": [
+    1321.2,
+    1321.3
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "NEM_E_SAMPLE",
+   "system": "GIAO_NEM",
+   "view": "E",
+   "category": "Tap hop",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "!AP GG VD",
+   "note": "ve mau 1 bo giao nem",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -213.3,
+    -150.0
+   ],
+   "bbox_max": [
+    1205.0,
+    2730.0
+   ],
+   "size": [
+    1418.3,
+    2880.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "NEM_E_BASEJACK",
+   "system": "GIAO_NEM",
+   "view": "E",
+   "category": "Chan de",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "CHAN DE",
+   "note": "200x500",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -100.0,
+    0.0
+   ],
+   "bbox_max": [
+    100.0,
+    500.3
+   ],
+   "size": [
+    200.0,
+    500.3
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "NEM_E_UHEAD_500",
+   "system": "GIAO_NEM",
+   "view": "E",
+   "category": "Dau U",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "!AP DAU U500",
+   "note": "cao 551",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -72.0,
+    0.0
+   ],
+   "bbox_max": [
+    73.0,
+    550.8
+   ],
+   "size": [
+    145.0,
+    550.8
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "NEM_E_VD3_1200",
+   "system": "GIAO_NEM",
+   "view": "E",
+   "category": "Khung/Gia do",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "VD3-1200",
+   "note": "150x1200",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -25.0,
+    0.0
+   ],
+   "bbox_max": [
+    125.0,
+    1200.0
+   ],
+   "size": [
+    150.0,
+    1200.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "NEM_E_VD3_1225",
+   "system": "GIAO_NEM",
+   "view": "E",
+   "category": "Khung/Gia do",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "VD3-1225",
+   "note": "1000x1225, co thanh cheo",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -875.0,
+    0.0
+   ],
+   "bbox_max": [
+    125.0,
+    1225.0
+   ],
+   "size": [
+    1000.0,
+    1225.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "NEM_E_PLATFORM",
+   "system": "GIAO_NEM",
+   "view": "E",
+   "category": "San/Ban sat",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "!AP GIANG VD",
+   "note": "1210x263, co chan",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -30.0,
+    -50.0
+   ],
+   "bbox_max": [
+    1180.0,
+    213.3
+   ],
+   "size": [
+    1210.0,
+    263.3
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "NEM_P_LEDGER_1200",
+   "system": "GIAO_NEM",
+   "view": "P",
+   "category": "Giang ngang (MB)",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "!TNV_GIANG NEM 1200",
+   "note": "",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -25.0,
+    -25.0
+   ],
+   "bbox_max": [
+    1225.0,
+    25.0
+   ],
+   "size": [
+    1250.0,
+    50.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "NEM_P_LEDGER_0800",
+   "system": "GIAO_NEM",
+   "view": "P",
+   "category": "Giang ngang (MB)",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "!TNV_GIANG NEM 800",
+   "note": "",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -656896.1,
+    -1071708.2
+   ],
+   "bbox_max": [
+    -656046.1,
+    -1071658.2
+   ],
+   "size": [
+    850.0,
+    50.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "NEM_P_NODE",
+   "system": "GIAO_NEM",
+   "view": "P",
+   "category": "Nut (MB)",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "!MC NGANG GIAO NEM",
+   "note": "98x98",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -49.0,
+    -49.0
+   ],
+   "bbox_max": [
+    49.0,
+    49.0
+   ],
+   "size": [
+    98.0,
+    98.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "NEM_P_POST",
+   "system": "GIAO_NEM",
+   "view": "P",
+   "category": "Cot (MB)",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "!AP MB VD",
+   "note": "300x300, vong tron + truc",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -150.0,
+    -150.0
+   ],
+   "bbox_max": [
+    150.0,
+    150.0
+   ],
+   "size": [
+    300.0,
+    300.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "NEM_P_FRAME_1200x1200",
+   "system": "GIAO_NEM",
+   "view": "P",
+   "category": "Khung MB",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "cn",
+   "note": "goc o tam cot tren-trai, mo rong xuong",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -50.0,
+    -1250.0
+   ],
+   "bbox_max": [
+    1250.0,
+    50.0
+   ],
+   "size": [
+    1300.0,
+    1300.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "NEM_P_FRAME_1200x800",
+   "system": "GIAO_NEM",
+   "view": "P",
+   "category": "Khung MB",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "A$C4d4c6d54",
+   "note": "ten goc la ten rac",
+   "confidence": "ok",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -50.0,
+    -50.0
+   ],
+   "bbox_max": [
+    1250.0,
+    850.0
+   ],
+   "size": [
+    1300.0,
+    900.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "NEM_E_TIE_HOOK",
+   "system": "GIAO_NEM",
+   "view": "E",
+   "category": "Phu kien",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "! AP TY MOC GONG",
+   "note": "ty moc gong",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -686.0,
+    -52.0
+   ],
+   "bbox_max": [
+    154.4,
+    60.0
+   ],
+   "size": [
+    840.4,
+    112.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "SHORE_E_SINGLE",
+   "system": "CAY_CHONG",
+   "view": "E",
+   "category": "Cay chong",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "!CC1 CHONG DON",
+   "note": "chong don, cao ~2745",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -57.9,
+    -1623.3
+   ],
+   "bbox_max": [
+    55.2,
+    1121.7
+   ],
+   "size": [
+    113.1,
+    2745.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "SHORE_E_PROP",
+   "system": "CAY_CHONG",
+   "view": "E",
+   "category": "Cay chong",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "!CC1 CAY CHONG",
+   "note": "co 2 dau U",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -121.2,
+    -2041.0
+   ],
+   "bbox_max": [
+    121.2,
+    0.8
+   ],
+   "size": [
+    242.3,
+    2041.7
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "SHORE_E_TELE",
+   "system": "CAY_CHONG",
+   "view": "E",
+   "category": "Cay chong",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "!CC1 CHONG TANG",
+   "note": "chong tang co 2 dau",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -121.2,
+    -44.8
+   ],
+   "bbox_max": [
+    121.2,
+    1997.0
+   ],
+   "size": [
+    242.3,
+    2041.7
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "FORM_E_STEELBOX",
+   "system": "COPPHA",
+   "view": "E",
+   "category": "Xa go thep hop",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "!AP THEP HOP",
+   "note": "dai 600 (khoi ve), rong 101",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    -0.5,
+    -0.5
+   ],
+   "bbox_max": [
+    600.0,
+    100.5
+   ],
+   "size": [
+    600.5,
+    101.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  },
+  {
+   "name": "FORM_E_PLY_JOIST",
+   "system": "COPPHA",
+   "view": "E",
+   "category": "Van + xa go",
+   "source_file": "GianGiaoNem.dwg",
+   "source_block": "!AP VAN - XAGO",
+   "note": "dai 1000, day 68",
+   "confidence": "?",
+   "base_point": [
+    0,
+    0
+   ],
+   "bbox_min": [
+    0.0,
+    0.0
+   ],
+   "bbox_max": [
+    1000.0,
+    68.0
+   ],
+   "size": [
+    1000.0,
+    68.0
+   ],
+   "mass_kg": null,
+   "allowable_load_kN": null
+  }
+ ]
+}
