@@ -11,10 +11,12 @@ var opt = new PlanOptions
 {
     AngleDeg = inp.TryGetProperty("angle", out var a) ? a.GetDouble() : 0,
     AllowedPitches = (inp.TryGetProperty("pitches", out var pp) ? PitchPlanner.Parse(pp.GetString()!) : new() { 1200, 900, 600 }).ToArray(),
-    CenterGrid = inp.TryGetProperty("center", out var c) && c.GetBoolean(),
+    EdgeOffset = inp.TryGetProperty("edge", out var ed) ? ed.GetDouble() : 300,
+    EndMode = inp.TryGetProperty("mode", out var md) && md.GetString() == "ledger" ? EndMode.LedgerOnly : EndMode.Auto,
 };
 var r = RinglockPlanner.Plan(boundary, excl, opt);
-File.WriteAllText(args[1], JsonSerializer.Serialize(new { r.Placements, r.Bom, r.Warnings, r.PitchesX, r.PitchesY, r.Nodes, r.RemainderX, r.RemainderY },
+File.WriteAllText(args[1], JsonSerializer.Serialize(new { r.Placements, r.Bom, r.Warnings, r.BaysX, r.BaysY, r.Info, r.Nodes, r.RemainderX, r.RemainderY },
     new JsonSerializerOptions { WriteIndented = true }));
-Console.WriteLine($"nodes={r.Nodes} placements={r.Placements.Count} X={string.Join(',', r.PitchesX)} Y={string.Join(',', r.PitchesY)}");
+Console.WriteLine($"nodes={r.Nodes} placements={r.Placements.Count} X={string.Join(',', r.BaysX.Select(b => b.Length + (b.Ledger ? "" : "*")))} Y={string.Join(',', r.BaysY.Select(b => b.Length + (b.Ledger ? "" : "*")))}");
+foreach (var i in r.Info) Console.WriteLine(i);;
 foreach (var w in r.Warnings) Console.WriteLine("! " + w);

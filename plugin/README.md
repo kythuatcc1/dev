@@ -13,11 +13,20 @@
 
 `CC1MB` đặt dĩa nút (`RL_P_ROSETTE`) tại mỗi giao điểm lưới và giằng ngang (`RL_P_LEDGER_*`) giữa các nút. Layer: `!CC1 RL COT`, `!CC1 RL NGANG`. Một lần rải là một bước UNDO.
 
+## Cách chia bước (mỗi phương X, Y)
+1. **Bước điển hình** = bước lớn nhất trong danh sách bước cho phép (mặc định 1200).
+2. Cây chống đầu và cuối **cách mép 300 mm** (nhập được).
+3. Phần giữa rải bước điển hình; **các bước cuối dùng giằng nhỏ hơn bước điển hình** (900, 600) cho khít.
+4. Nếu không khít được bằng giằng thì (chế độ *Tudong*) **bỏ một tay giằng ở bước cuối**: hai cây chống vẫn đặt nhưng khoảng giữa không có giằng, và khoảng này **nhỏ hơn bước điển hình**.
+   Chế độ *Chigiang* không bỏ giằng, chỉ báo phần dư.
+
+Ví dụ bề rộng 5000, điển hình 1200: cây chống ở 300 và 4700, các bước 1200, 1200, 900, rồi khoảng bỏ giằng 1100.
+
 ## Giới hạn hiện tại
 - Chỉ Ringlock, chỉ mặt bằng, chưa có chéo, ván, xà gồ, thống kê vào bảng.
-- Lưới xếp từ góc của khung bao vùng, nên bờ vùng không chia hết bước sẽ còn dư (lệnh báo số dư).
-- Bước cột chỉ có 600 / 900 / 1200 (theo giằng ngang có trong thư viện).
-- Cột/vách cần né là polyline; cột nằm giữa hai nút vẫn làm bỏ các nút/giằng chạm vào nó.
+- Quy tắc "cách mép 300" tính theo khung bao của vùng. Với vùng không chữ nhật (chữ L...), các cạnh nằm trong khung bao chưa được bảo đảm cách mép 300.
+- Bước cột chỉ có 600 / 900 / 1200 (đúng giằng có trong thư viện, không thêm block nào).
+- Cột/vách cần né là polyline; nút và giằng chạm vào polyline đó bị bỏ.
 
 ## Phát triển
 ```bash

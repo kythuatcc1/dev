@@ -72,19 +72,25 @@ namespace CC1Scaffold.Acad
                 double angle = pdr.Status == PromptStatus.OK ? pdr.Value : defAngle;
 
                 // 4) buoc cot cho phep
-                var pso2 = new PromptStringOptions("\nCac buoc cot cho phep (600/900/1200) <1200,900,600>: ") { AllowSpaces = true };
+                var pso2 = new PromptStringOptions("\nCac buoc cot cho phep, buoc lon nhat la buoc dien hinh (600/900/1200) <1200,900,600>: ") { AllowSpaces = true };
                 var psr2 = ed.GetString(pso2);
                 if (psr2.Status == PromptStatus.Cancel) return;
                 var pitchText = string.IsNullOrWhiteSpace(psr2.StringResult) ? "1200,900,600" : psr2.StringResult;
                 var allowed = PitchPlanner.Parse(pitchText).Distinct().ToArray();
 
-                // 5) can luoi
-                var pko = new PromptKeywordOptions("\nCan luoi [Dau/Giua] <Dau>: ", "Dau Giua") { AllowNone = true };
+                // 5) khoang cach cay chong dau/cuoi den mep
+                var pdo2 = new PromptDoubleOptions("\nCay chong ngoai cung cach mep (mm) <300>: ") { AllowNone = true, AllowNegative = false };
+                var pdr2 = ed.GetDouble(pdo2);
+                if (pdr2.Status == PromptStatus.Cancel) return;
+                double edge = pdr2.Status == PromptStatus.OK ? pdr2.Value : 300;
+
+                // 6) cach xu ly cac buoc cuoi
+                var pko = new PromptKeywordOptions("\nXu ly buoc cuoi [Tudong/Chigiang] <Tudong> (Tudong: giang nho hon, neu khong khop thi bo 1 tay giang): ", "Tudong Chigiang") { AllowNone = true };
                 var pkr = ed.GetKeywords(pko);
                 if (pkr.Status == PromptStatus.Cancel) return;
-                bool center = pkr.Status == PromptStatus.OK && pkr.StringResult == "Giua";
+                var mode = pkr.Status == PromptStatus.OK && pkr.StringResult == "Chigiang" ? EndMode.LedgerOnly : EndMode.Auto;
 
-                var opt = new PlanOptions { AngleDeg = angle, AllowedPitches = allowed, CenterGrid = center };
+                var opt = new PlanOptions { AngleDeg = angle, AllowedPitches = allowed, EdgeOffset = edge, EndMode = mode };
                 var res = RinglockPlanner.Plan(boundary, exclusions, opt);
                 if (res.Placements.Count == 0) { ed.WriteMessage("\nKhong rai duoc cau kien nao."); return; }
 
@@ -108,7 +114,7 @@ namespace CC1Scaffold.Acad
                     tr.Commit();
                 }
 
-                ed.WriteMessage($"\nBuoc cot X: {string.Join(",", res.PitchesX)}  |  Y: {string.Join(",", res.PitchesY)}");
+                foreach (var inf in res.Info) ed.WriteMessage("\n" + inf);
                 foreach (var w in res.Warnings) ed.WriteMessage("\n! " + w);
                 ed.WriteMessage($"\nSo nut (cot): {res.Nodes}");
                 foreach (var kv in res.Bom) ed.WriteMessage($"\n  {kv.Key,-22} {kv.Value}");

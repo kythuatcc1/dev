@@ -1,5 +1,11 @@
 namespace CC1Scaffold.Core;
 
+public record Bay(double Length, bool Ledger);
+
+public enum EndMode { Auto, LedgerOnly }
+
+public record AxisPlan(List<Bay> Bays, double Start, double Remainder, string Note);
+
 public static class PitchPlanner
 {
     public const int Unit = 300; // tat ca buoc deu la boi cua 300 mm
@@ -48,5 +54,46 @@ public static class PitchPlanner
             for (int i = 0; i < n; i++) r.Add(v);
         }
         return r;
+    }
+
+    /// <summary>
+    /// Chia mot phuong cua vung: cay chong dau/cuoi cach mep <paramref name="edge"/>.
+    /// Phan giua dung buoc dien hinh (<paramref name="typical"/>), cac buoc cuoi dung giang NHO HON buoc dien hinh cho khop.
+    /// Neu khong khop duoc (Auto) thi bo mot tay giang o buoc cuoi: hai cay chong van co nhung khong co giang,
+    /// khoang bo nho hon buoc dien hinh.
+    /// </summary>
+    public static AxisPlan PlanAxis(double width, int typical, IEnumerable<int> pieces, double edge, EndMode mode)
+    {
+        var pcs = pieces.Where(p => p <= typical).Concat(new[] { typical }).Distinct().ToList();
+        double U = width - 2 * edge;
+        if (U < Geo.Eps) return new AxisPlan(new List<Bay>(), Math.Max(width / 2, 0), 0, "Vung hep: chi dat mot hang cay chong o giua.");
+
+        var (fill, rem) = Fill(U, pcs);
+        if (rem <= Geo.Eps)
+            return new AxisPlan(fill.Select(x => new Bay(x, true)).ToList(), edge, 0, Describe(fill, 0));
+
+        if (mode == EndMode.Auto)
+        {
+            // khoang bo giang s: nho hon buoc dien hinh, U - s phai lap day vua khit bang cac giang con lai
+            double m = U - Unit * Math.Floor((U + Geo.Eps) / Unit);                // du khi chia cho 300
+            double s = m + Unit * Math.Floor((typical - m - 1e-6) / Unit);          // s lon nhat < typical
+            for (; s > Geo.Eps; s -= Unit)
+            {
+                var (f2, r2) = Fill(U - s, pcs);
+                if (r2 > Geo.Eps) continue;
+                var bays = f2.Select(x => new Bay(x, true)).ToList();
+                bays.Add(new Bay(s, false));
+                return new AxisPlan(bays, edge, 0, Describe(f2, s));
+            }
+        }
+        // khong xu ly duoc tron ven: giu phan lap duoc, bao du
+        return new AxisPlan(fill.Select(x => new Bay(x, true)).ToList(), edge, rem, Describe(fill, 0) + $" (con du {rem:0} mm)");
+    }
+
+    static string Describe(List<int> fill, double gap)
+    {
+        var parts = fill.GroupBy(x => x).OrderByDescending(g => g.Key).Select(g => $"{g.Key}x{g.Count()}").ToList();
+        if (gap > 0) parts.Add($"bo giang {gap:0}");
+        return string.Join(" + ", parts);
     }
 }

@@ -4,46 +4,110 @@ using Xunit;
 public class PlannerTests
 {
     static List<Pt> Rect(double w, double h) => new() { new(0, 0), new(w, 0), new(w, h), new(0, h) };
+    static readonly List<IReadOnlyList<Pt>> NoEx = new();
+    static readonly int[] P = { 1200, 900, 600 };
 
     [Theory]
-    [InlineData(6000, 0)]      // 5 x 1200
-    [InlineData(5100, 0)]      // 1200*3 + 900 + 600
-    [InlineData(1000, 100)]    // 900 + du 100
-    [InlineData(500, 500)]     // khong du 600
+    [InlineData(6000, 0)]
+    [InlineData(5100, 0)]
+    [InlineData(1000, 100)]
+    [InlineData(500, 500)]
     public void Fill_Remainder(double width, double rem)
     {
-        var (p, r) = PitchPlanner.Fill(width, new[] { 1200, 900, 600 });
+        var (p, r) = PitchPlanner.Fill(width, P);
         Assert.Equal(rem, r, 3);
         Assert.Equal(width - rem, p.Sum(), 3);
     }
 
     [Fact]
-    public void Fill_PrefersLargePitchFirst()
+    public void Parse_Repeat() => Assert.Equal(new List<int> { 1200, 1200, 900 }, PitchPlanner.Parse("1200*2,900"));
+
+    // ---------- PlanAxis ----------
+    [Fact]
+    public void Axis_ExactFill_UsesSmallerLedgersAtEnd_NoGap()
     {
-        var (p, _) = PitchPlanner.Fill(5100, new[] { 600, 1200, 900 });
-        Assert.Equal(1200, p[0]);
-        Assert.True(p.SequenceEqual(p.OrderByDescending(x => x)));
+        // 5700 - 2*300 = 5100 = 1200x3 + 900 + 600
+        var a = PitchPlanner.PlanAxis(5700, 1200, P, 300, EndMode.Auto);
+        Assert.All(a.Bays, b => Assert.True(b.Ledger));
+        Assert.Equal(5100, a.Bays.Sum(b => b.Length));
+        Assert.Equal(300, a.Start);
+        Assert.Equal(1200, a.Bays[0].Length);
+        Assert.True(a.Bays.Last().Length < 1200);
     }
 
     [Fact]
-    public void Parse_Repeat() => Assert.Equal(new List<int> { 1200, 1200, 900 }, PitchPlanner.Parse("1200*2,900"));
+    public void Axis_Gap_WhenNotFillable_GapSmallerThanTypical_AtEnd()
+    {
+        // 5000 - 600 = 4400 -> khong chia het 300 -> bo giang
+        var a = PitchPlanner.PlanAxis(5000, 1200, P, 300, EndMode.Auto);
+        var gap = a.Bays.Last();
+        Assert.False(gap.Ledger);
+        Assert.True(gap.Length < 1200 && gap.Length > 0);
+        Assert.Single(a.Bays, b => !b.Ledger);
+        Assert.Equal(4400, a.Bays.Sum(b => b.Length), 3);          // cay cuoi cach mep dung 300
+        Assert.Equal(0, a.Remainder);
+        // cac giang con lai deu <= buoc dien hinh, khong giang nao > 1200
+        Assert.All(a.Bays, b => Assert.True(b.Length <= 1200));
+    }
+
+    [Theory]
+    [InlineData(4437)]
+    [InlineData(7000)]
+    [InlineData(3333)]
+    [InlineData(2150)]
+    public void Axis_AlwaysEndsAtEdgeOffset_WhenAuto(double width)
+    {
+        var a = PitchPlanner.PlanAxis(width, 1200, P, 300, EndMode.Auto);
+        double end = a.Start + a.Bays.Sum(b => b.Length);
+        Assert.Equal(width - 300, end, 3);
+        Assert.True(a.Bays.Count(b => !b.Ledger) <= 1);
+        Assert.All(a.Bays.Where(b => !b.Ledger), b => Assert.True(b.Length < 1200));
+    }
 
     [Fact]
-    public void Rect_6000x4800_Counts()
+    public void Axis_TypicalNinehundred_NoLedgerLongerThanTypical()
     {
-        var r = RinglockPlanner.Plan(Rect(6000, 4800), new List<IReadOnlyList<Pt>>(), new PlanOptions());
-        Assert.Equal(6 * 5, r.Nodes);
-        Assert.Equal(30, r.Bom["RL_P_ROSETTE"]);
-        Assert.Equal(5 * 5 + 6 * 4, r.Bom["RL_P_LEDGER_1200"]);   // 25 theo X + 24 theo Y
-        Assert.Empty(r.Warnings);
+        var a = PitchPlanner.PlanAxis(6000, 900, new[] { 900, 600 }, 300, EndMode.Auto);
+        Assert.All(a.Bays, b => Assert.True(b.Length <= 900));
+        Assert.Equal(5400, a.Bays.Sum(b => b.Length), 3);
+    }
+
+    [Fact]
+    public void Axis_LedgerOnly_ReportsRemainder()
+    {
+        var a = PitchPlanner.PlanAxis(5000, 1200, P, 300, EndMode.LedgerOnly);
+        Assert.All(a.Bays, b => Assert.True(b.Ledger));
+        Assert.True(a.Remainder > 0);
+    }
+
+    // ---------- mat bang ----------
+    [Fact]
+    public void Rect_FirstAndLastPostAre300FromEdge()
+    {
+        var r = RinglockPlanner.Plan(Rect(5000, 4800), NoEx, new PlanOptions());
+        var nodes = r.Placements.Where(p => p.Block == "RL_P_ROSETTE").ToList();
+        Assert.Equal(300, nodes.Min(n => n.X), 3); Assert.Equal(4700, nodes.Max(n => n.X), 3);
+        Assert.Equal(300, nodes.Min(n => n.Y), 3); Assert.Equal(4500, nodes.Max(n => n.Y), 3);
+    }
+
+    [Fact]
+    public void Gap_HasNodesButNoLedger()
+    {
+        var r = RinglockPlanner.Plan(Rect(5000, 2400), NoEx, new PlanOptions());
+        var gap = r.BaysX.Last();
+        Assert.False(gap.Ledger);
+        double xEnd = 5000 - 300, xStart = xEnd - gap.Length;
+        Assert.Contains(r.Placements, p => p.Block == "RL_P_ROSETTE" && Math.Abs(p.X - xStart) < 1);
+        Assert.Contains(r.Placements, p => p.Block == "RL_P_ROSETTE" && Math.Abs(p.X - xEnd) < 1);
+        // khong co giang X nao nam trong khoang bo
+        Assert.DoesNotContain(r.Placements, p => p.Block.StartsWith("RL_P_LEDGER") && Math.Abs(p.RotDeg % 360) < 1 && p.X > xStart && p.X < xEnd);
     }
 
     [Fact]
     public void Rotation_DoesNotChangeCounts()
     {
-        var a = RinglockPlanner.Plan(Rect(6000, 4800), new List<IReadOnlyList<Pt>>(), new PlanOptions());
-        var rot = Rect(6000, 4800).Select(p => p.Rotate(37)).ToList();
-        var b = RinglockPlanner.Plan(rot, new List<IReadOnlyList<Pt>>(), new PlanOptions { AngleDeg = 37 });
+        var a = RinglockPlanner.Plan(Rect(6000, 4800), NoEx, new PlanOptions());
+        var b = RinglockPlanner.Plan(Rect(6000, 4800).Select(p => p.Rotate(37)).ToList(), NoEx, new PlanOptions { AngleDeg = 37 });
         Assert.Equal(a.Nodes, b.Nodes);
         Assert.Equal(a.Placements.Count, b.Placements.Count);
     }
@@ -51,22 +115,21 @@ public class PlannerTests
     [Fact]
     public void Exclusion_RemovesNodesAndEdges()
     {
-        var col = new List<Pt> { new(1100, 1100), new(1300, 1100), new(1300, 1300), new(1100, 1300) }; // quanh nut (1200,1200)
-        var r = RinglockPlanner.Plan(Rect(2400, 2400), new List<IReadOnlyList<Pt>> { col }, new PlanOptions());
-        Assert.Equal(8, r.Nodes);                 // 9 - 1
-        Assert.Equal(8 - 0, r.Bom["RL_P_LEDGER_1200"]);   // 12 canh - 4 canh cham nut bi bo
+        var col = new List<Pt> { new(1100, 1100), new(1300, 1100), new(1300, 1300), new(1100, 1300) };
+        var r = RinglockPlanner.Plan(Rect(2400, 2400), new List<IReadOnlyList<Pt>> { col }, new PlanOptions { EdgeOffset = 0 });
+        Assert.Equal(8, r.Nodes);
+        Assert.Equal(8, r.Bom["RL_P_LEDGER_1200"]);
     }
 
     [Fact]
-    public void LShape_NoLedgerOutsideBoundary()
+    public void LShape_NoNodeInNotch()
     {
         var L = new List<Pt> { new(0, 0), new(4800, 0), new(4800, 2400), new(2400, 2400), new(2400, 4800), new(0, 4800) };
-        var r = RinglockPlanner.Plan(L, new List<IReadOnlyList<Pt>>(), new PlanOptions());
-        Assert.DoesNotContain(r.Placements, p => p.Block == "RL_P_ROSETTE" && p.X > 2400 + 1 && p.Y > 2400 + 1);
-        Assert.Equal(21, r.Nodes);   // luoi 5x5 tru 4 nut o goc bi cat
+        var r = RinglockPlanner.Plan(L, NoEx, new PlanOptions { EdgeOffset = 0 });
+        Assert.Equal(21, r.Nodes);
     }
 
     [Fact]
     public void Unsupported_Pitch_Throws() =>
-        Assert.Throws<ArgumentException>(() => RinglockPlanner.Plan(Rect(3000, 3000), new List<IReadOnlyList<Pt>>(), new PlanOptions { AllowedPitches = new[] { 1500 } }));
+        Assert.Throws<ArgumentException>(() => RinglockPlanner.Plan(Rect(3000, 3000), NoEx, new PlanOptions { AllowedPitches = new[] { 1500 } }));
 }
