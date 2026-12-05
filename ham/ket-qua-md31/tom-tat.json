@@ -86,27 +86,41 @@
   },
   {
    "so": 13,
+   "id": "kt-dam",
+   "ten": "Kiểm tra dầm: cốt thép, cắt, nứt và võng (tích hợp)",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": 14,
+   "id": "kt-san",
+   "ten": "Kiểm tra sàn: cốt thép, nứt và võng (tích hợp)",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": 15,
    "id": "kingpost",
    "ten": "Kingpost dưới hệ giằng",
    "trangThai": null,
    "ghi": "chưa kiểm tra"
   },
   {
-   "so": 14,
+   "so": 16,
    "id": "lien-ket-kingpost",
    "ten": "Liên kết kingpost: sàn T1, nối bu lông, cọc nhồi",
    "trangThai": true,
    "ghi": ""
   },
   {
-   "so": 15,
+   "so": 17,
    "id": "lien-ket-bctt",
    "ten": "Liên kết và nối kingpost theo bảng thẩm tra",
    "trangThai": true,
    "ghi": ""
   },
   {
-   "so": 16,
+   "so": 18,
    "id": "coc-kingpost",
    "ten": "Cọc khoan nhồi đỡ kingpost bổ sung",
    "trangThai": true,

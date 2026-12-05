@@ -45,15 +45,15 @@
   // ---------- bố trí thép dạng chữ: "3d18+2d16", "5Ø22", "d10a200" (theo 1 m dải sàn) ----------
   var RE_N = /^(\d+(?:\.\d+)?)[dDΦφØø](\d+(?:\.\d+)?)$/, RE_A = /^[dDΦφØø](\d+(?:\.\d+)?)[aA@](\d+(?:\.\d+)?)$/;
   function dienTich(txt) {
-    var s = String(txt || '').replace(/\s+/g, ''), A = 0, ok = true;
-    if (!s || s === '-') return { A: 0, ok: true };
+    var s = String(txt || '').replace(/\s+/g, ''), A = 0, ok = true, dMax = 0;
+    if (!s || s === '-') return { A: 0, ok: true, dMax: 0 };
     s.split('+').forEach(function (p) {
       var m = p.match(RE_N), n = p.match(RE_A);
-      if (m) A += Number(m[1]) * PI * Number(m[2]) * Number(m[2]) / 4;
-      else if (n) A += 1000 / Number(n[2]) * PI * Number(n[1]) * Number(n[1]) / 4;
+      if (m) { A += Number(m[1]) * PI * Number(m[2]) * Number(m[2]) / 4; dMax = Math.max(dMax, Number(m[2])); }
+      else if (n) { A += 1000 / Number(n[2]) * PI * Number(n[1]) * Number(n[1]) / 4; dMax = Math.max(dMax, Number(n[1])); }
       else ok = false;
     });
-    return { A: A, ok: ok };   // mm² (hoặc mm²/m)
+    return { A: A, ok: ok, dMax: dMax };   // mm² (hoặc mm²/m)
   }
 
   // ---------- uốn một dòng của bảng gia cường ----------

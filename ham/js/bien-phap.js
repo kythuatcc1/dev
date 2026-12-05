@@ -26,23 +26,69 @@
     soLieu: [], cacBuoc: ['Kiểm tra mọi bước đã có trạng thái ĐẠT.', 'Bước không đạt: quay lại bước đó, chỉnh số liệu hoặc biện pháp rồi tính lại.', 'Bấm "Xuất thuyết minh" và "Xuất Excel".'],
     tieuChuan: [], luuY: ['Khi còn bước chưa hoàn tất, hồ sơ xuất ra được đánh dấu BẢN NHÁP.'] } };
 
+  // Kiểm tra dầm / sàn tích hợp (dùng cho mọi biện pháp: dầm sàn hầm, capping beam, dầm biện pháp, sàn thao tác BTCT)
+  var BUOC_KT_DAM = { id: 'kt-dam', ten: 'Kiểm tra dầm: cốt thép, cắt, nứt và võng (tích hợp)', bai: 'kt-dam', module: null, huongDan: {
+    mucDich: 'Một bảng cho cả TTGH1 và TTGH2 của dầm: thép chịu uốn (As cần, Mu), lực cắt và cốt đai, bề rộng vết nứt dài / ngắn hạn, độ cong và độ võng nhịp.',
+    soLieu: ['M, Q tính toán tại gối trái, giữa nhịp, gối phải (ETABS / SAP / PLAXIS)', 'Mtc toàn phần và Mdh dài hạn (tổ hợp tiêu chuẩn)', 'b × h, a0, a\'0, thép kéo / nén dạng chữ (3d18+2d16), đai (2d10a150)', 'Nhịp L và giới hạn võng'],
+    cacBuoc: ['Nhập mỗi tiết diện một dòng, chọn vị trí (gối trái / giữa nhịp / gối phải).', 'Nhập nhịp L của cấu kiện (cùng tên) để tính độ võng từ độ cong 3 tiết diện.', 'Đọc kết quả uốn, cắt, nứt, võng; Excel có công thức sống cho từng tiết diện.'],
+    tieuChuan: ['TCVN 5574:2018 mục 8.1.2.2, 8.1.3 (88, 93–98), 8.2.2 (166–176, Bảng 17), 8.2.3; Phụ lục M (Bảng M.1)'],
+    luuY: ['Thép nhiều đường kính quy về thanh tương đương có cùng diện tích, ds = Ø lớn nhất (thận trọng cho Ls).', 'Độ võng nhịp: f = L²[(1/r)T + 10(1/r)N + (1/r)P]/96 (biểu đồ M parabol) – với dầm một nhịp hai đầu ngàm đàn hồi cho đúng wL⁴/384EI; dầm có tải tập trung lớn nên dùng bài TTGH2 7 tiết diện.', 'Mẫu: capping beam CB01 – TTTM Ven sông Tân Phong (hồ sơ gốc tính nứt theo TCVN 5574:2012 nên kết quả khác).'] } };
+  var BUOC_KT_SAN = { id: 'kt-san', ten: 'Kiểm tra sàn: cốt thép, nứt và võng (tích hợp)', bai: 'kt-san', module: null, huongDan: {
+    mucDich: 'Kiểm tra dải sàn b = 1 000 mm: thép chịu uốn, bề rộng vết nứt và độ võng (từ độ cong hoặc từ ETABS).',
+    soLieu: ['M tính toán, Mtc, Mdh của dải sàn (ETABS / SAFE) theo phương X, Y tại gối và nhịp', 'Chiều dày sàn, a0, thép dạng d12a200 (+ gia cường)', 'Nhịp L, giới hạn L/250 (L/200 với sàn tạm)'],
+    cacBuoc: ['Nhập mỗi dải / vị trí một dòng.', 'Có thể nhập độ võng ETABS để so cùng độ võng tính từ độ cong.', 'Đọc kết quả và xuất Excel.'],
+    tieuChuan: ['TCVN 5574:2018 mục 8.1.2.2, 8.2.2, 8.2.3'],
+    luuY: ['Đã đối chiếu TM MD3-1 ô sàn 180 (B35, 17Ø10 / 6Ø10, Mtp = 46, Mdh = 22 kN·m/m, Rb,ser × 0,8, ψs theo (176)): acrc = 0,084 / 0,201 mm khớp.', 'Bê tông chưa đủ tuổi: nhập hệ số giảm Rb (TTGH1) và Rb,ser (TTGH2) riêng.'] } };
+
+  var BUOC_CHUYEN_VI = { id: 'chuyen-vi', ten: 'Chuyển vị tường, ảnh hưởng lân cận (Rankin) và ngưỡng quan trắc', bai: 'chuyen-vi-tuong', module: null, huongDan: {
+        mucDich: 'Đánh giá chuyển vị ngang tường vây theo từng giai đoạn đào: so với [δ] = H/200, tỉ lệ %H, mức ảnh hưởng tới công trình lân cận (Rankin 1988) và hợp lý của ngưỡng cảnh báo / dừng thi công.',
+        soLieu: ['Ux lớn nhất của tường theo từng giai đoạn (PLAXIS)', 'Chiều sâu đào từng giai đoạn và chiều sâu hố đào H', 'Ngưỡng cảnh báo, ngưỡng dừng đề xuất cho quan trắc'],
+        cacBuoc: ['Nhập Ux theo giai đoạn (mẫu: TM MD3-1 Bảng 3.1).', 'Kiểm tra Ux ≤ [δ]; xem cấp Rankin và %H.', 'Kiểm tra ngưỡng dừng ≤ [δ] và ngưỡng cảnh báo ≥ Ux tính.'],
+        tieuChuan: ['[δ] = H/200 theo thuyết minh / thẩm tra MD3-1', 'Rankin (1988) – phân loại ảnh hưởng theo Smax; Long (2001), Hung & Phienwej (2015) – 0,15 %H ÷ 1 %H'],
+        luuY: ['Rankin dùng độ lún công trình lân cận; khi chưa có, lấy Ux tường làm đại lượng thay thế (thận trọng). BCTT ghi 54,4 mm là "ảnh hưởng nhẹ" theo %H nhưng theo Smax 50–75 mm là cấp 3 (trung bình).', 'TM Bảng 3.1: ngưỡng dừng giai đoạn cuối 83 mm > [δ] = 70 mm – cần xem lại.'] } };
+  var BUOC_COC_KP = { id: 'coc-kingpost', ten: 'Cọc khoan nhồi đỡ kingpost bổ sung', bai: 'coc-kingpost', module: null, huongDan: {
+        mucDich: 'Kiểm tra sức chịu tải cọc khoan nhồi đỡ kingpost bổ sung theo vật liệu và theo đất nền (SPT).',
+        soLieu: ['Phản lực kingpost Nd', 'Đường kính, thép dọc, bê tông cọc; độ sâu đầu cọc (đáy hố đào) và chiều dài trong đất', 'Hố khoan gần nhất: các lớp, đáy lớp, N SPT, loại đất'],
+        cacBuoc: ['Nhập cọc và địa chất.', 'Phần mềm tính Qvl, Ru,f từng lớp (chỉ phần dưới đáy hố đào), qb, Rc,u, Rc,d.', 'Kiểm tra γn·Nd ≤ γ0·Rc,d và Nd ≤ Qvl.'],
+        tieuChuan: ['TCVN 10304:2025 mục 7.1.5 (vật liệu), Phụ lục D (SPT)'],
+        luuY: ['Đối chiếu BCTT 2.8.10: Ru,f = 7 040 kN, Qvl = 7 478 kN, Rs·As = 2 185 kN khớp. BCTT coi lớp 5 (cát) là đất dính và ghi Ru,b = 850 → "chọn 85" (lỗi chép): Rc,u đúng theo cách đó là 7 890 kN, không phải 7 125 kN.', 'TM mục 12 tính ma sát từ mặt đất (cả đoạn sẽ bị đào): không dùng.'] } };
+
   var BOTTOM_UP = {
     id: 'bottom-up', ten: 'Bottom-up',
-    moTa: 'Đào hở toàn bộ hố móng, chống giữ bằng hệ chống / giằng (hoặc neo) rồi thi công kết cấu hầm từ đáy lên. Kingpost đỡ hệ giằng; sàn thao tác phục vụ thi công.',
+    moTa: 'Đào hở toàn bộ hố móng, chống giữ bằng hệ chống / giằng (hoặc neo) rồi thi công kết cấu hầm từ đáy lên. Kingpost đỡ hệ giằng; kết cấu dầm, sàn hầm đổ trên coppha đặt trực tiếp lên nền đáy hố đào.',
     buoc: [
       BUOC_DU_LIEU,
+      { id: 'plaxis', ten: 'PLAXIS – tường, lực chống, ổn định tổng thể', bai: 'plaxis-tuong', module: null, huongDan: {
+        mucDich: 'Từ mô hình PLAXIS các giai đoạn đào: chuyển vị tường ≤ [δ], hệ số ổn định tổng thể ΣMsf, lực vào hệ chống.',
+        soLieu: ['Mô hình PLAXIS 2D các mặt cắt, các giai đoạn đào và lắp chống'], cacBuoc: ['Nhập Ux lớn nhất và ΣMsf từng giai đoạn.', 'Lực neo / chống từng tầng dùng cho bài hệ chống.'],
+        tieuChuan: ['TCVN 9362:2012; hồ sơ dự án'], luuY: ['Tân Phong MC 1-1: Ux lớn nhất 50,8 mm (cọc vây), 63,3 mm (cừ trái).'] } },
       { id: 'tuong-vay', ten: 'Tường vây', bai: null, module: '../tuong-vay/', huongDan: {
         mucDich: 'Kiểm tra khả năng chịu lực của tường vây (thép chịu uốn, lực cắt, nứt) với nội lực lấy từ PLAXIS ở các giai đoạn đào.',
         soLieu: ['Mô hình PLAXIS 2D các giai đoạn đào (nội lực M, Q và lực dọc của tường)', 'Chiều dày tường, bề rộng tính, cấp độ bền bê tông, thép mặt trong / mặt ngoài, lớp bảo vệ', 'Lực dọc tường từ ETABS (nếu có)'],
         cacBuoc: ['Chạy phân tích PLAXIS các giai đoạn thi công; lấy nội lực bao (min / max) của từng giai đoạn.', 'Khai báo tiết diện tường và cốt thép từng đoạn theo chiều sâu.', 'Kiểm tra thép chịu uốn, khả năng chịu cắt, bề rộng vết nứt ngắn hạn và dài hạn.', 'Không đạt: tăng thép hoặc chiều dày tường, hoặc điều chỉnh giai đoạn đào / hệ chống.'],
         tieuChuan: ['TCVN 5574:2018 – Kết cấu bê tông và bê tông cốt thép'],
         luuY: ['Đã có module "Tường vây" (nối PLAXIS); chưa gộp vào luồng này – kiểm tra ở module riêng rồi ghi kết quả vào phần dưới.'] } },
-      { id: 'he-chong', ten: 'Hệ chống: giằng góc, giằng cặp tường, dầm đai', bai: null, module: null, huongDan: {
-        mucDich: 'Kiểm tra các thanh chống thép giữ tường vây: chịu nén, ổn định, độ mảnh; dầm đai nhận lực từ tường.',
-        soLieu: ['Mặt bằng hệ chống, tiết diện thép hình, chiều dài và liên kết hai đầu', 'Lực dọc lớn nhất từng thanh theo giai đoạn (từ PLAXIS / ETABS)', 'Mác thép'],
-        cacBuoc: ['Lấy lực nén lớn nhất của từng thanh chống theo giai đoạn.', 'Xác định chiều dài tính toán và điều kiện liên kết.', 'Kiểm tra bền, ổn định nén, độ mảnh, uốn do trọng lượng bản thân và lệch tâm thi công.', 'Kiểm tra dầm đai, mối nối nếu có.'],
-        tieuChuan: ['TCVN 5575:2024 – Kết cấu thép (bảng tính Excel cũ dùng TCXDVN 338:2005, cần tính lại theo bản mới)'],
-        luuY: ['Chưa có bài tính trong phần mềm; có bảng Excel cũ (Check HG). Ghi kết quả kiểm tra bên ngoài vào phần dưới.'] } },
+      { id: 'cu-larsen', ten: 'Cừ larsen', bai: 'cu-larsen', module: null, huongDan: {
+        mucDich: 'Kiểm tra cừ thép chịu mô men, lực cắt từ PLAXIS.', soLieu: ['M, V bao trên 1 m tường', 'Loại cừ: W, A trên 1 m', 'Mác thép'],
+        cacBuoc: ['σ = M/W ≤ f·γc', 'τ = V/A ≤ fv·γc', 'σtđ = √(σ² + 3τ²) ≤ 1,15f·γc'], tieuChuan: ['TCVN 5575:2024'],
+        luuY: ['Đối chiếu Tân Phong: 137,4 / 6,1 / 137,8 MPa khớp; hồ sơ so với fy = 210 MPa thay vì f = fy/γM = 200 MPa.'] } },
+      { id: 'coc-vay', ten: 'Cọc vây BTCT tròn (biểu đồ tương tác M–N)', bai: 'coc-vay', module: null, huongDan: {
+        mucDich: 'Kiểm tra cọc vây (khoan nhồi / CFA) chịu nén uốn bằng biểu đồ tương tác.', soLieu: ['M, N trên 1 m tường (PLAXIS) và bước cọc', 'D, lớp bảo vệ, thép từng hàng', 'Bê tông, hệ số γb (0,85 × 0,7 cho cọc đổ trong dung dịch)'],
+        cacBuoc: ['M, N cọc = M, N trên 1 m × bước cọc.', 'Lập biểu đồ tương tác, so M với Mu tại N.'], tieuChuan: ['TCVN 5574:2018 (giả thiết tương thích biến dạng)'],
+        luuY: ['Tân Phong D350a600: M = 98,39 kN·m, N = 20,77 kN, Mu(N) = 108,9 kN·m (0,90) – hồ sơ chỉ vẽ biểu đồ, không nêu số.'] } },
+      BUOC_CHUYEN_VI,
+      { id: 'he-chong', ten: 'Hệ chống thép: shoring, wale, chống xiên, giằng góc, dầm thép', bai: 'he-chong-thep', module: null, huongDan: {
+        mucDich: 'Kiểm tra các thanh thép hình của hệ chống giữ tường: chịu nén – uốn, ổn định tổng thể, độ mảnh, ổn định cục bộ; dùng cả cho dầm thép sàn thao tác.',
+        soLieu: ['Lực dọc N, mô men hai phương của shoring, wale, chống xiên (PLAXIS 2D: lực neo × khoảng cách; SAP/ETABS mô hình hệ chống)', 'Tiết diện H, chiều dài và hệ số μ hai phương', 'Mác thép fy, γM, γc'],
+        cacBuoc: ['Lấy lực lớn nhất từng thanh theo giai đoạn đào.', 'Nhập tiết diện, chiều dài, μ (shoring có giằng giữa nhịp: μ = 0,7 như hồ sơ Tân Phong).', 'Đọc hệ số bền, ổn định (φ, φe), độ mảnh, cục bộ; không đạt thì tăng tiết diện hoặc thêm giằng.'],
+        tieuChuan: ['TCVN 5575:2024 – Kết cấu thép (lõi tính module Kingpost)'],
+        luuY: ['Đối chiếu Tân Phong SR1-A: φx = 0,853 (shoring H350, Ltt = 5,6 m) và φe = 0,294 (wale, M = 241 kN·m) khớp; hồ sơ bỏ qua kiểm tra bền do "me < 20" và ổn định ngoài mặt phẳng – phần mềm vẫn kiểm tra (wale: bền 0,82, ngoài mặt phẳng 0,67).', 'Dầm sàn thao tác: nhập N = 0 và mô men trục khoẻ.'] } },
+      { id: 'lien-ket-chong', ten: 'Liên kết hệ chống: bu lông shoring – wale, ụ bê tông, chọc thủng', bai: 'lien-ket-chong', module: null, huongDan: {
+        mucDich: 'Kiểm tra liên kết truyền lực của hệ chống: bu lông shoring – wale, thép chống trượt ụ bê tông ở chân chống xiên, chọc thủng tường / sàn tại đầu thanh chống.',
+        soLieu: ['Lực dọc lớn nhất và góc giữa shoring và wale', 'Bu lông: d, cấp bền, chiều dày bản ghép', 'Ụ bê tông: đường kính, mác thép chống trượt', 'Kích thước bản đế, chiều dày tường / sàn, Rbt ở tuổi bê tông lúc chịu lực'],
+        cacBuoc: ['Bu lông: n ≥ N·cosα/([N]min·γc).', 'Ụ bê tông: n ≥ N·cosα/(πd²/4·0,58fy/γM).', 'Chọc thủng: F ≤ α·Rbt·um·h0.'],
+        tieuChuan: ['TCVN 5575:2024 (bu lông)', 'TCVN 5574:2018 mục 8.1.6 (chọc thủng)'],
+        luuY: ['Đối chiếu Tân Phong: [N]cb = 93,85, [N]vb = 109,48 kN, n = 6,6 / 3,2 / 0 khớp; thuyết minh BU: Fcx = 2 122,37 kN khớp.', 'Ụ bê tông Tân Phong: với D20 như hồ sơ ghi, n cần = 8,2 > 7 thanh bố trí (hồ sơ ra 6,3 do dùng d = 22 mm trong công thức).'] } },
       { id: 'kingpost', ten: 'Kingpost dưới hệ giằng', bai: null, module: '../kingpost/', huongDan: {
         mucDich: 'Kiểm tra cột kingpost đỡ hệ giằng và tải thi công: bền, ổn định, cắt, độ mảnh theo các giai đoạn đào.',
         soLieu: ['Mô hình ETABS: cột kingpost, tiết diện, Story, nội lực các tổ hợp', 'Cao độ sàn / giằng, chiều dày đài, địa chất để tính chiều dài tính toán', 'Mác thép'],
@@ -55,12 +101,20 @@
         cacBuoc: ['Chọn giai đoạn đào nguy hiểm nhất: đào tới đáy hố, mực nước ngầm cao nhất.', 'Mỗi khu vực hố có địa chất hoặc cao độ khác nhau thì tạo một mặt cắt riêng.', 'Bật các kiểm tra cần làm: cát sôi (3 phương pháp), bùng nền, xói ngầm chân tường.', 'Nhập hệ số an toàn yêu cầu theo quy định của dự án; đọc kết quả ĐẠT / KHÔNG ĐẠT.', 'Không đạt: hạ nước / giảm áp tầng chứa nước, kéo dài chân tường, hoặc tăng trọng lượng lớp đất phía trên.'],
         tieuChuan: ['Eurocode 7 – EN 1997-1 (trạng thái giới hạn thủy lực HYD)', 'Terzaghi (khối đất rộng D/2 sát tường)', 'Điều khoản TCVN tương ứng: chưa kiểm chứng'],
         luuY: ['Hệ số an toàn mặc định theo bảng tính Excel của CC1 (EC7 1,5; gradient 2,0; Terzaghi 1,5; bùng nền 1,2; xói ngầm 1,4) – do dự án quyết định.', 'Số đường dòng / đường thế (Nf, Ne, n) lấy từ lưới thấm, phần mềm không tự dựng.'] } },
-      { id: 'san-thao-tac', ten: 'Sàn thao tác, dầm phụ, dầm chính', bai: null, module: null, huongDan: {
-        mucDich: 'Kiểm tra sàn và dầm thép làm đường công vụ / sàn thao tác trong hố đào dưới tải thi công.',
-        soLieu: ['Sơ đồ sàn, nhịp dầm phụ và dầm chính, quy cách thép', 'Tải thi công: thiết bị, xe, vật liệu', 'Mác thép'],
-        cacBuoc: ['Xác định tải trọng thi công và tổ hợp tải.', 'Kiểm tra sàn / bản thép, dầm phụ, dầm chính: bền, độ võng, ổn định.', 'Kiểm tra liên kết với kingpost hoặc hệ chống đỡ.'],
-        tieuChuan: ['TCVN 2737 – Tải trọng và tác động (tra điều khoản khi tính)', 'TCVN 5575:2024 – Kết cấu thép'],
-        luuY: ['Chưa có bài tính trong phần mềm; có bảng Excel cũ (Sàn Thao Tác). Ghi kết quả kiểm tra bên ngoài vào phần dưới.'] } },
+      { id: 'dau-coc', ten: 'Chống phá hoại đầu cọc cắm kingpost', bai: 'dau-coc', module: null, huongDan: {
+        mucDich: 'Kiểm tra lực kingpost truyền xuống cọc nhồi không phá hoại đầu cọc: ép mặt đáy kingpost, ma sát thân, ma sát thép tăng cường.',
+        soLieu: ['Lực dọc lớn nhất kingpost N', 'Tiết diện kingpost, chiều dài cắm vào cọc', 'Bê tông cọc, khoảng cách từ mép kingpost tới mép cọc cz'],
+        cacBuoc: ['F = Ap·Rb + As·τ + Ar·τr với τ = βc·τRd (EN 1994-1-1).', 'So với N.'],
+        tieuChuan: ['EN 1994-1-1:2004 mục 6.7.4.3', 'TCVN 5574:2018 (Rb)'],
+        luuY: ['Đối chiếu thuyết minh BU: Fp = 1 904, Fs = 2 670,75, Fr = 10,75, F = 4 585,5 kN > 3 466 kN khớp; βc theo công thức EC4 = 4,54 (hồ sơ ghi 4,36), cùng bị chặn 2,5.'] } },
+      BUOC_COC_KP,
+      BUOC_KT_DAM, BUOC_KT_SAN,
+      { id: 'nen-coppha', ten: 'Nền đất dưới coppha dầm, sàn (TCVN 9362)', bai: 'nen-coppha', module: null, huongDan: {
+        mucDich: 'Coppha dầm sàn hầm đặt trực tiếp lên đất: kiểm tra áp lực lên nền ≤ R và độ lún.',
+        soLieu: ['Kích thước coppha (b × L), tải bê tông, ván khuôn, thi công, đầm rung', 'Đất dưới đáy: φII, cII, γII; σbt tại đáy coppha sau khi đào'],
+        cacBuoc: ['Tính p; R theo TCVN 9362:2012 4.6.9.', 'p0 = p − σbt > 0 thì tính lún theo Phụ lục C.'],
+        tieuChuan: ['TCVN 9362:2012 – Tiêu chuẩn thiết kế nền nhà và công trình'],
+        luuY: ['Đối chiếu thuyết minh BU: R = 118,51 kPa (dầm) và 112,50 kPa (sàn) khớp – nhưng hồ sơ lấy h = 6,8 / 5,9 m từ mặt đất tự nhiên dù đất đã đào bỏ; với h tính từ đáy hố đào R ≈ 34 kPa, p = 29,6 kPa vẫn đạt nhưng sát (0,87), và p0 > 0 nên phải tính lún.'] } },
       BUOC_TONG_HOP
     ]
   };
@@ -85,12 +139,7 @@
         tieuChuan: ['TCVN 9362:2012; TCVN 10304:2025 (tường vây, ổn định hố đào); [Δ] = H/200 theo thuyết minh mẫu', 'Hệ số ổn định tổng thể yêu cầu: do dự án quy định (mẫu 1,4) – chưa kiểm chứng theo điều khoản TCVN'],
         luuY: ['Bấm "Lấy kết quả từ PLAXIS" (trong .exe, cần bật Remote scripting server) hoặc mở file kết quả cầu nối (.json): phần mềm kiểm tra chuyển vị tường ≤ H/200 và ΣMsf.', 'Lực ngang lên sàn (mẫu MD3-1: T1 178 kN, B1 305 kN, B2 500 kN) dùng ở bước ETABS kết cấu.'] } },
       buocBU('tuong-vay'),
-      { id: 'chuyen-vi', ten: 'Chuyển vị tường, ảnh hưởng lân cận (Rankin) và ngưỡng quan trắc', bai: 'chuyen-vi-tuong', module: null, huongDan: {
-        mucDich: 'Đánh giá chuyển vị ngang tường vây theo từng giai đoạn đào: so với [δ] = H/200, tỉ lệ %H, mức ảnh hưởng tới công trình lân cận (Rankin 1988) và hợp lý của ngưỡng cảnh báo / dừng thi công.',
-        soLieu: ['Ux lớn nhất của tường theo từng giai đoạn (PLAXIS)', 'Chiều sâu đào từng giai đoạn và chiều sâu hố đào H', 'Ngưỡng cảnh báo, ngưỡng dừng đề xuất cho quan trắc'],
-        cacBuoc: ['Nhập Ux theo giai đoạn (mẫu: TM MD3-1 Bảng 3.1).', 'Kiểm tra Ux ≤ [δ]; xem cấp Rankin và %H.', 'Kiểm tra ngưỡng dừng ≤ [δ] và ngưỡng cảnh báo ≥ Ux tính.'],
-        tieuChuan: ['[δ] = H/200 theo thuyết minh / thẩm tra MD3-1', 'Rankin (1988) – phân loại ảnh hưởng theo Smax; Long (2001), Hung & Phienwej (2015) – 0,15 %H ÷ 1 %H'],
-        luuY: ['Rankin dùng độ lún công trình lân cận; khi chưa có, lấy Ux tường làm đại lượng thay thế (thận trọng). BCTT ghi 54,4 mm là "ảnh hưởng nhẹ" theo %H nhưng theo Smax 50–75 mm là cấp 3 (trung bình).', 'TM Bảng 3.1: ngưỡng dừng giai đoạn cuối 83 mm > [δ] = 70 mm – cần xem lại.'] } },
+      BUOC_CHUYEN_VI,
       buocBU('on-dinh-day'),
       { id: 'etabs-ket-cau', ten: 'ETABS – kết cấu sàn có lỗ mở, tải thi công, tổ hợp', bai: 'to-hop-tai', module: null, huongDan: {
         mucDich: 'Dựng mô hình ETABS kết cấu thật của sàn / dầm từng tầng (có lỗ mở), gán áp lực đất từ PLAXIS và tải thi công, chạy các tổ hợp để lấy nội lực kiểm tra.',
@@ -128,6 +177,7 @@
         cacBuoc: ['Chọn group dầm và load case / tổ hợp tĩnh tải, hoạt tải; bấm "Lấy nội lực từ ETABS" (hoặc nhập tay).', 'Nhập cốt thép từng tiết diện (số thanh, đường kính, a0, a\'0).', 'Đọc kết quả: Mcrc, bề rộng vết nứt dài / ngắn hạn tại 7 tiết diện; độ cong và độ võng f so với giới hạn fu theo Bảng M.1.', 'Không đạt: tăng cốt thép hoặc tiết diện rồi tính lại.'],
         tieuChuan: ['TCVN 5574:2018 mục 8.2.2 (nứt: công thức 166–176, Bảng 17) và 8.2.3, Phụ lục M (võng, Bảng M.1)', 'Chỉ dẫn tính võng nứt theo TCVN 5574:2018 (Đào Hà Thiệp) và bảng tính CC1'],
         luuY: ['Chế độ mặc định: hiệu chỉnh theo TCVN 5574:2018 (ψs = 1 trước, không đạt thì tính lại theo công thức 176); chế độ \"đúng như Excel\" chỉ để đối chiếu.', 'Dấu M3 trong ETABS có thể ngược với quy ước (dương căng thớ dưới): phần mềm cảnh báo khi nghi ngờ, dùng "Đảo dấu M3".'] } },
+      BUOC_KT_DAM, BUOC_KT_SAN,
       buocBU('kingpost'),
       { id: 'lien-ket-kingpost', ten: 'Liên kết kingpost: sàn T1, nối bu lông, cọc nhồi', bai: 'lien-ket-kingpost', module: null, huongDan: {
         mucDich: 'Kiểm tra các liên kết của kingpost: với sàn T1 (bu lông và đinh chống cắt, đường hàn), mối nối bu lông giữa các đoạn kingpost, và lực dính bám với cọc nhồi.',
@@ -141,12 +191,7 @@
         cacBuoc: ['A: Fp ≤ n·PRd.', 'B: γc·n1·[N]bl + γc·n2·[N]đinh ≥ V; (n1 + n2)·PRd(2) ≥ V.', 'C: N1 = [M3/h + M2/(b − 2a)]/n2 ≤ [N]cánh; N2 = √(V2² + V3²)/n1 ≤ [N]bụng.'],
         tieuChuan: ['TCVN 5575:2024 – bu lông', 'Eurocode 4 – đinh chống cắt (tham khảo)'],
         luuY: ['Đã đối chiếu BCTT MD3-1: [T] = 2 955 + 882 = 3 837 kN > 2 660 kN; n·PRd(2) = 4 281 kN; nối C6 N1 = 27,5 kN (17 %), N2 = 8,7 kN (8 %); n·PRd đinh cọc = 80 × 76,2 = 6 097 kN.'] } },
-      { id: 'coc-kingpost', ten: 'Cọc khoan nhồi đỡ kingpost bổ sung', bai: 'coc-kingpost', module: null, huongDan: {
-        mucDich: 'Kiểm tra sức chịu tải cọc khoan nhồi đỡ kingpost bổ sung theo vật liệu và theo đất nền (SPT).',
-        soLieu: ['Phản lực kingpost Nd', 'Đường kính, thép dọc, bê tông cọc; độ sâu đầu cọc (đáy hố đào) và chiều dài trong đất', 'Hố khoan gần nhất: các lớp, đáy lớp, N SPT, loại đất'],
-        cacBuoc: ['Nhập cọc và địa chất.', 'Phần mềm tính Qvl, Ru,f từng lớp (chỉ phần dưới đáy hố đào), qb, Rc,u, Rc,d.', 'Kiểm tra γn·Nd ≤ γ0·Rc,d và Nd ≤ Qvl.'],
-        tieuChuan: ['TCVN 10304:2025 mục 7.1.5 (vật liệu), Phụ lục D (SPT)'],
-        luuY: ['Đối chiếu BCTT 2.8.10: Ru,f = 7 040 kN, Qvl = 7 478 kN, Rs·As = 2 185 kN khớp. BCTT coi lớp 5 (cát) là đất dính và ghi Ru,b = 850 → "chọn 85" (lỗi chép): Rc,u đúng theo cách đó là 7 890 kN, không phải 7 125 kN.', 'TM mục 12 tính ma sát từ mặt đất (cả đoạn sẽ bị đào): không dùng.'] } },
+      BUOC_COC_KP,
       BUOC_TONG_HOP
     ]
   };

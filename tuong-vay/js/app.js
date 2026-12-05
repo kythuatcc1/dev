@@ -274,7 +274,7 @@
         tile('Số cao độ không đạt (uốn / cắt / nứt)', t.khongDatUon + ' / ' + t.khongDatCat + ' / ' + t.khongDatNut, !t.dat) + '</div>';
       var kl = U.canhBao(t.dat ? 'ok' : 'fail', t.dat ? 'Tường vây đạt khả năng chịu lực và điều kiện nứt tại mọi cao độ đã xét (' + t.soDong + ' nút).' :
         'Có cao độ KHÔNG ĐẠT – xem bảng bên dưới (tô đỏ). Chế độ tính: ' + (k.cheDo === 'excel' ? 'như Excel cũ' : 'TCVN 5574:2018') + '.');
-      var hinh = '<div class="luoi-hinh">' + TV.hinh.boBieuDo(k, app.state.tuong.cotDay, gh).map(function (b) { return '<div class="hinh">' + TV.hinh.bieuDo(Object.assign({ rong: 520, cao: 560 }, b)) + '</div>'; }).join('') + '</div>';
+      var hinh = '<div class="luoi-hinh">' + TV.hinh.boBieuDo(k, app.state.tuong.cotDay, gh, app.state.tinh.aDai).map(function (b) { return '<div class="hinh">' + TV.hinh.bieuDo(Object.assign({ rong: 520, cao: 560 }, b)) + '</div>'; }).join('') + '</div>';
       var khongDat = function (o) {
         return (o.tyUonNgoai > 1) || (o.tyUonTrong > 1) || (o.tyCat > 1) || (o.tyDaiNen > 1) || (o.nutNgoai && o.nutNgoai.ketLuan === 'NOT OK') || (o.nutTrong && o.nutTrong.ketLuan === 'NOT OK');
       };
@@ -478,12 +478,18 @@
       if (!k.dong || !k.dong.length) { window.alert('Chưa có kết quả tính toán.'); return; }
       if (CC1.giayPhep && CC1.giayPhep.khoaTinhToan) { app.datTrangThai('Giấy phép đã hết hạn: chỉ xem dự án, không xuất file.'); return; }
       app.datTrangThai('Đang tạo file Excel…');
-      (globalThis.ExcelJS ? Promise.resolve() : U.napScript('../nen-tang/vendor/exceljs-4.4.0.min.js')).then(function () { return globalThis.JSZip ? null : U.napScript('../nen-tang/vendor/jszip-3.10.1.min.js'); }).then(function () { return TV.xuat.excel(app.state, k); }).then(function (b) {
+      (globalThis.ExcelJS ? Promise.resolve() : U.napScript('../nen-tang/vendor/exceljs-4.4.0.min.js')).then(function () { return globalThis.JSZip ? null : U.napScript('../nen-tang/vendor/jszip-3.10.1.min.js'); }).then(function () { return taoHinh(app.state, k).catch(function () { return []; }); }).then(function (hinh) { return TV.xuat.excel(app.state, k, hinh); }).then(function (b) {
         U.taiXuong(new Blob([b], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), TV.xuat.tenFile(app.state));
         app.datTrangThai('Đã xuất ' + TV.xuat.tenFile(app.state));
       }).catch(function (e) { app.datTrangThai('Lỗi xuất Excel: ' + e.message); window.alert('Không xuất được Excel: ' + e.message); });
     }
   };
+
+  // Ảnh PNG các biểu đồ (dùng cho thuyết minh Word và sheet "Biểu đồ" của Excel)
+  function taoHinh(state, k) {
+    var bd = TV.hinh.boBieuDo(k, state.tuong.cotDay, state.tinh.aNgan, state.tinh.aDai);
+    return Promise.all(bd.map(function (b) { var W = 560, H = 600; return TV.hinh.svgSangPng(TV.hinh.bieuDo(Object.assign({ rong: W, cao: H }, b)), W, H).then(function (d) { return { id: b.id, tieuDe: b.tieuDe, data: d, w: W, h: H }; }); }));
+  }
 
   // ---------------- Khởi động ----------------
   CC1.word.datCauHinh({ tenPhanMem: 'Tường vây CC1', loaiBia: 'TÍNH TOÁN', tienToTen: '', nguoiTao: 'Phần mềm Tường vây CC1' });
@@ -510,8 +516,7 @@
       var k = a.kq || {};
       if (!k.dong || !k.dong.length) return Promise.reject(new Error((k.loi || ['Chưa có kết quả tính toán']).join('; ') || 'Chưa có nội lực'));
       return (globalThis.docx ? Promise.resolve() : U.napScript('../nen-tang/vendor/docx-9.15.3.umd.js')).then(function () {
-        var bd = TV.hinh.boBieuDo(k, a.state.tuong.cotDay, a.state.tinh.aNgan);
-        return Promise.all(bd.map(function (b) { var W = 560, H = 600; return TV.hinh.svgSangPng(TV.hinh.bieuDo(Object.assign({ rong: W, cao: H }, b)), W, H).then(function (d) { return { id: b.id, data: d, w: W, h: H }; }); }));
+        return taoHinh(a.state, k);
       }).then(function (hinh) {
         var map = {}; hinh.forEach(function (h) { map[h.id] = h; });
         return globalThis.docx.Packer.toBlob(TV.baoCao.taoThuyetMinh(a.state, k, { hinh: map })).then(function (blob) { return { blob: blob, ten: TV.baoCao.tenFile(a.state) }; });

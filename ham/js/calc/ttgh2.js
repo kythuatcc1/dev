@@ -25,6 +25,7 @@
     ['As', 'Asp'].forEach(function (k) { if (!inp[k] || !num(inp[k].n) || !num(inp[k].d) || inp[k].n < 0) loi.push('Thiếu ' + k); });
     if (loi.length) return { loi: loi };
     var bt = VL().layBeTong(inp.betong), st = VL().layCotThep(inp.thep);
+    if (num(inp.kSer) && inp.kSer > 0 && inp.kSer !== 1) bt = Object.assign({}, bt, { Rbser: bt.Rbser * inp.kSer, Rbtser: bt.Rbtser * inp.kSer });   // giảm cường độ tiêu chuẩn (bê tông chưa đủ tuổi)
     var b = inp.b, h = inp.h, a01 = inp.a0, a02 = inp.a0p, h01 = h - a01, h02 = h - a02;
     var As1 = dien(inp.As.n, inp.As.d), As2 = dien(inp.Asp.n, inp.Asp.d);   // cm²
     var ds = Math.max(inp.As.d, inp.Asp.d), alpha = st.Es / bt.Eb;
@@ -60,7 +61,7 @@
     var r1 = bo(false), r = r1, tinhLaiDai = false, tinhLaiNgan = false;
     if (!excel && !khongNut && !num(inp.psis)) {
       var r2 = bo(true);
-      tinhLaiDai = r1.aDai > lim.dai; tinhLaiNgan = r1.aNgan > lim.ngan;
+      tinhLaiDai = inp.psi176 || r1.aDai > lim.dai; tinhLaiNgan = inp.psi176 || r1.aNgan > lim.ngan;   // psi176: luôn dùng ψs theo (176)
       r = { c1: tinhLaiDai || tinhLaiNgan ? r2.c1 : r1.c1, c2: tinhLaiNgan ? r2.c2 : r1.c2, c3: tinhLaiNgan ? r2.c3 : r1.c3,
             aDai: tinhLaiDai ? r2.aDai : r1.aDai, aNgan: tinhLaiNgan ? r2.aNgan : r1.aNgan };
     }
@@ -133,5 +134,5 @@
     return { loi: [], cheDo: cheDo, bt: bt, st: st, psi: g.psi, doAm: g.doAm, epsDai: g.epsDai, phiCr: g.phiCr, tietDien: ds, f: f, fu: fu, xFu: x, dat: Math.abs(f) <= fu };
   }
 
-  calc.ttgh2 = { nut: nut, vong: vong, ghiChu: GHI_CHU, dienTich: dien };
+  calc.ttgh2 = { nut: nut, vong: vong, curvTietDien: curvTietDien, ghiChu: GHI_CHU, dienTich: dien };
 })(globalThis.HAM = globalThis.HAM || {});

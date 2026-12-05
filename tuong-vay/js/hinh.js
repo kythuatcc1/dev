@@ -79,7 +79,7 @@
   }
 
   // Bộ biểu đồ chuẩn từ kết quả tinhTatCa: mô men, lực cắt, lực dọc, bề rộng vết nứt
-  function boBieuDo(kq, cotDay, gh) {
+  function boBieuDo(kq, cotDay, gh, ghDai) {
     var d = kq.dong;
     var cap = function (f) { return d.map(function (o) { return [f(o), o.z]; }); };
     var cd = cotDay === undefined ? Math.min.apply(null, d.map(function (o) { return o.z; })) : cotDay;
@@ -101,7 +101,11 @@
         { ten: 'Mặt ngoài', mau: '#c0392b', diem: cap(function (o) { return o.nutNgoai ? o.nutNgoai.aNgan : 0; }) },
         { ten: 'Mặt trong', mau: '#2471a3', diem: cap(function (o) { return o.nutTrong ? o.nutTrong.aNgan : 0; }) },
         { ten: 'Giới hạn [acrc]', mau: '#555', net: 'dut', diem: [[gh, Math.max.apply(null, d.map(function (o) { return o.z; }))], [gh, Math.min.apply(null, d.map(function (o) { return o.z; }))]] }] }
-    ];
+    ].concat(typeof ghDai === 'number' && isFinite(ghDai) ? [
+      { id: 'vet-nut-dai', tieuDe: 'Bề rộng vết nứt dài hạn', nhanX: 'acrc (mm)', gioiHanX: [0, ghDai], duong: [
+        { ten: 'Mặt ngoài', mau: '#c0392b', diem: cap(function (o) { return o.nutNgoai ? o.nutNgoai.aDai : 0; }) },
+        { ten: 'Mặt trong', mau: '#2471a3', diem: cap(function (o) { return o.nutTrong ? o.nutTrong.aDai : 0; }) },
+        { ten: 'Giới hạn [acrc]', mau: '#555', net: 'dut', diem: [[ghDai, Math.max.apply(null, d.map(function (o) { return o.z; }))], [ghDai, Math.min.apply(null, d.map(function (o) { return o.z; }))]] }] }] : []);
   }
 
   TV.hinh.bieuDo = bieuDo; TV.hinh.bacThang = bacThang; TV.hinh.svgSangPng = svgSangPng; TV.hinh.boBieuDo = boBieuDo;

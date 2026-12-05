@@ -168,7 +168,7 @@
   function wordChuyenVi(st, kq, o, tieuDe) {
     var w = CC1.word, f = w.f, ra = [].concat(w.tieuDeSo(o.so + '. ' + tieuDe, 1));
     if (kq.loi.length) { ra.push(w.doan('Chưa đủ số liệu: ' + kq.loi.join('; ') + '.', { bold: true, color: 'FF0000' })); return ra; }
-    ra.push(w.doan('Chuyển vị ngang tường vây theo từng giai đoạn đào (PLAXIS) so với giới hạn [δ] = H/' + kq.mau + ' = ' + f(kq.gh, 1) + ' mm (H = ' + st.Hmax + ' m). Mức độ ảnh hưởng tới công trình lân cận phân loại theo Rankin (1988) với Smax lấy bằng Ux tường (thận trọng); phạm vi 0,15 %H – 1 %H là thường gặp với semi top-down có tường vây (Long 2001; Hung & Phienwej 2015).'));
+    ra.push(w.doan('Chuyển vị ngang tường vây theo từng giai đoạn đào (PLAXIS) so với giới hạn [δ] = H/' + kq.mau + ' = ' + f(kq.gh, 1) + ' mm (H = ' + st.Hmax + ' m). Mức độ ảnh hưởng tới công trình lân cận phân loại theo Rankin (1988) với Smax lấy bằng Ux tường (thận trọng); phạm vi 0,15 %H – 1 %H là thường gặp với hố đào sâu có tường vây (Long 2001; Hung & Phienwej 2015).'));
     ra.push(HAM.capBang(o.dem('Bảng', o.so) + ' Chuyển vị tường và ngưỡng quan trắc'));
     ra.push(w.bangDayDu(['Giai đoạn', 'H (m)', 'Ux (mm)', '%H', 'Rankin', 'Cảnh báo (mm)', 'Dừng (mm)', 'Ux ≤ [δ]'], kq.rows.map(function (x) {
       return [x.ten, f(x.H, 1), f(x.Ux, 2), f(x.pH, 2) + '%', x.rankin.cap + ' – ' + x.rankin.ten, num(x.canh) ? f(x.canh, 0) : '–', num(x.dung) ? f(x.dung, 0) : '–', x.datGh ? 'ĐẠT' : 'KHÔNG ĐẠT'];

@@ -32,7 +32,7 @@ const url = 'file://' + path.join(__dirname, '..', 'index.html');
   const text = await pg.textContent('#vung-ket-qua');
   assert.ok(/KHÔNG ĐẠT|không đạt/i.test(text), 'dữ liệu mẫu có cao độ không đạt');
   const soHinh = await pg.locator('#vung-ket-qua svg').count();
-  assert.strictEqual(soHinh, 4, 'đủ 4 biểu đồ');
+  assert.strictEqual(soHinh, 5, 'đủ 5 biểu đồ (M, Q, N, nứt ngắn hạn, nứt dài hạn)');
   const soHang = await pg.locator('#vung-ket-qua table tbody tr').count();
   assert.ok(soHang >= 80, 'bảng đủ 80 nút: ' + soHang);
 

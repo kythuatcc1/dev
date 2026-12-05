@@ -131,7 +131,7 @@
         { nhan: 'Bề rộng vết nứt dài hạn', ky: 'a_{crc}', gt: f(n.aDai, 4), dv: 'mm', kl: n.aDai <= s.tinh.aDai ? 'OK' : 'FAIL' }
       ]));
     } else ra.push(w.doan('Tại mọi cao độ M ≤ M_{crc}: tường không nứt.'));
-    ra = ra.concat(dsHinh(hinh, ['vet-nut'], dem, { 'vet-nut': 'Bề rộng vết nứt ngắn hạn theo cao độ' }));
+    ra = ra.concat(dsHinh(hinh, ['vet-nut', 'vet-nut-dai'], dem, { 'vet-nut': 'Bề rộng vết nứt ngắn hạn theo cao độ', 'vet-nut-dai': 'Bề rộng vết nứt dài hạn theo cao độ' }));
     ra.push(w.doan('Kết quả: acrc lớn nhất / giới hạn = ' + (t.nutNgoai ? f(t.nutNgoai.v, 3) : '0') + ' (mặt ngoài) và ' + (t.nutTrong ? f(t.nutTrong.v, 3) : '0') + ' (mặt trong)' +
       (t.khongDatNut ? ' – CÓ ' + t.khongDatNut + ' cao độ KHÔNG ĐẠT.' : ' – ĐẠT.'), { bold: true }));
     return ra;

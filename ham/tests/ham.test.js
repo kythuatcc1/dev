@@ -9,10 +9,17 @@ for (const f of ['mac-dinh', 'calc/thuy-luc', 'calc/tinh-ung-dung', 'hinh', 'gia
   try { require('../../on-dinh-day/js/' + f + '.js'); } catch (e) { if (f !== 'giao-dien') throw e; }
 }
 globalThis.CC1.etabs = { coChuongTrinh: () => false };
-for (const f of ['bien-phap', 'bai/on-dinh-day', 'calc/vat-lieu', 'calc/san-chong', 'calc/ttgh2', 'calc/ttgh1', 'calc/lien-ket', 'calc/nhap-mo-hinh', 'cau-noi', 'bai/ea-san', 'bai/plaxis-tuong', 'bai/to-hop-tai', 'bai/ttgh2-dam', 'bai/ttgh1-dam', 'bai/xuyen-thung', 'bai/pmh-san', 'bai/lien-ket-kingpost', 'calc/bo-sung', 'bai/coc-kingpost', 'bai/gia-cuong-dam', 'bai/chuyen-vi-tuong', 'bai/lien-ket-bctt', 'mac-dinh', 'tinh', 'xuat/thuyet-minh', 'xuat/bai-ttgh', 'xuat/bai-ttgh1', 'xuat/bai-lien-ket', 'xuat/bai-bo-sung', 'xuat/excel']) require('../js/' + f + '.js');
+for (const f of ['data/he-so-phi-e', 'data/thep', 'calc/tiet-dien', 'calc/on-dinh', 'calc/kiem-tra']) require('../../kingpost/js/' + f + '.js');
+for (const f of ['bien-phap', 'bai/on-dinh-day', 'calc/vat-lieu', 'calc/san-chong', 'calc/ttgh2', 'calc/ttgh1', 'calc/lien-ket', 'calc/nhap-mo-hinh', 'cau-noi', 'bai/ea-san', 'bai/plaxis-tuong', 'bai/to-hop-tai', 'bai/ttgh2-dam', 'bai/ttgh1-dam', 'bai/xuyen-thung', 'bai/pmh-san', 'bai/lien-ket-kingpost', 'calc/bo-sung', 'bai/coc-kingpost', 'bai/gia-cuong-dam', 'bai/chuyen-vi-tuong', 'bai/lien-ket-bctt', 'calc/kiem-tra-ck', 'bai/kiem-tra-ck', 'calc/bottom-up', 'bai/bottom-up', 'mac-dinh', 'tinh', 'xuat/thuyet-minh', 'xuat/bai-ttgh', 'xuat/bai-ttgh1', 'xuat/bai-lien-ket', 'xuat/bai-bo-sung', 'xuat/bai-kt-ck', 'xuat/bai-bottom-up', 'xuat/excel']) require('../js/' + f + '.js');
 const HAM = globalThis.HAM;
 
 function trangThai() { const s = HAM.macDinhUngDung(); s.bienPhap = 'bottom-up'; s.chung = HAM.chungMau(); return s; }
+// Bổ sung số liệu để các bài bottom-up có sẵn trong phần mềm đều đạt (PLAXIS có kết quả, ụ bê tông bố trí 9 thanh).
+function duSoLieuBU(s) {
+  const p = s.bai['plaxis-tuong']; p.H = 14; p.msfYc = 1.4;
+  p.rows = HAM.calc.nhapMoHinh.plaxisTuSan({ giaiDoan: [], phase: [{ ma: 'P1', ux: [{ uxMax: -0.0300 }], msf: 1.8, neo: [{ ten: 'T1', F: 150 }] }] }).phase;
+  s.bai['lien-ket-chong'].u[0].n = 9; return s;
+}
 function docXml(buf) {
   const eocd = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   let p = buf.readUInt32LE(eocd + 16); const n = buf.readUInt16LE(eocd + 10);
@@ -26,10 +33,10 @@ function docXml(buf) {
   }
 }
 
-test('danh mục: 3 biện pháp, bottom-up đủ 7 bước, bước cuối là tổng hợp', () => {
+test('danh mục: 3 biện pháp, bottom-up đủ 16 bước, bước cuối là tổng hợp', () => {
   assert.deepEqual(HAM.thuTuBienPhap, ['bottom-up', 'semi-top-down', 'top-down']);
   const b = HAM.bienPhap['bottom-up'].buoc;
-  assert.equal(b.length, 7); assert.equal(b[b.length - 1].id, 'tong-hop');
+  assert.equal(b.length, 16); assert.equal(b[b.length - 1].id, 'tong-hop');
   assert.ok(b.every((x) => x.id === 'tong-hop' || x.huongDan));
 });
 
@@ -43,7 +50,7 @@ test('tính tất cả: chưa nhập số liệu chung thì chưa xong; có số
 });
 
 test('đánh dấu các bước ngoài xong thì hoàn tất', () => {
-  const s = trangThai();
+  const s = duSoLieuBU(trangThai());
   for (const b of HAM.bienPhap['bottom-up'].buoc) if (!b.bai && b.id !== 'du-lieu' && b.id !== 'tong-hop') s.buocNgoai[b.id] = { xong: true, ketQua: 'Đạt' };
   const k = HAM.tinhTatCa(s); assert.equal(k.hoanTat, true, JSON.stringify(k.thieu));
 });
@@ -53,6 +60,7 @@ test('thuyết minh Word: bản nháp có cảnh báo, bản đủ thì không',
   let buf = Buffer.from(await globalThis.docx.Packer.toBuffer(HAM.xuat.thuyetMinh(s, HAM.tinhTatCa(s), { hinh: {} })));
   let t = docXml(buf);
   assert.match(t, /BẢN NHÁP/); assert.match(t, /Cát sôi/); assert.match(t, /Chưa thực hiện kiểm tra bước này/);
+  duSoLieuBU(s);
   for (const b of HAM.bienPhap['bottom-up'].buoc) if (!b.bai && b.id !== 'du-lieu' && b.id !== 'tong-hop') s.buocNgoai[b.id] = { xong: true, ketQua: 'Kết quả riêng XYZ' };
   buf = Buffer.from(await globalThis.docx.Packer.toBuffer(HAM.xuat.thuyetMinh(s, HAM.tinhTatCa(s), { hinh: {} })));
   t = docXml(buf); assert.doesNotMatch(t, /BẢN NHÁP/); assert.match(t, /Kết quả riêng XYZ/);
@@ -69,13 +77,13 @@ test('Excel chung: có sheet tổng hợp, dữ liệu chung, bài; công thức
   assert.ok(ct >= 20, 'số công thức ' + ct);
 });
 
-test('semi top-down: đủ 17 bước theo trình tự ETABS → PLAXIS → ETABS → TTGH, đều có hướng dẫn, trộn bài ổn định đáy', () => {
+test('semi top-down: đủ 19 bước theo trình tự ETABS → PLAXIS → ETABS → TTGH, đều có hướng dẫn, trộn bài ổn định đáy', () => {
   const b = HAM.bienPhap['semi-top-down'].buoc.map((x) => x.id);
-  assert.deepEqual(b, ['du-lieu', 'etabs-do-cung', 'plaxis', 'tuong-vay', 'chuyen-vi', 'on-dinh-day', 'etabs-ket-cau', 'ttgh', 'gia-cuong', 'xuyen-thung', 'pmh', 'ttgh2', 'kingpost', 'lien-ket-kingpost', 'lien-ket-bctt', 'coc-kingpost', 'tong-hop']);
+  assert.deepEqual(b, ['du-lieu', 'etabs-do-cung', 'plaxis', 'tuong-vay', 'chuyen-vi', 'on-dinh-day', 'etabs-ket-cau', 'ttgh', 'gia-cuong', 'xuyen-thung', 'pmh', 'ttgh2', 'kt-dam', 'kt-san', 'kingpost', 'lien-ket-kingpost', 'lien-ket-bctt', 'coc-kingpost', 'tong-hop']);
   assert.ok(HAM.bienPhap['semi-top-down'].buoc.every((x) => x.huongDan));
   const s = trangThai(); s.bienPhap = 'semi-top-down';
   const k = HAM.tinhTatCa(s);
-  assert.equal(k.buoc.length, 17); assert.equal(k.buoc.find((x) => x.id === 'on-dinh-day').trangThai, true);
+  assert.equal(k.buoc.length, 19); assert.equal(k.buoc.find((x) => x.id === 'on-dinh-day').trangThai, true);
 });
 
 test('semi top-down: bài EA sàn, PLAXIS, TTGH2 dầm – tính, thuyết minh Word, Excel công thức', async () => {
@@ -99,7 +107,7 @@ test('semi top-down: bài EA sàn, PLAXIS, TTGH2 dầm – tính, thuyết minh 
   const buf = await globalThis.docx.Packer.toBuffer(doc); assert.ok(buf.length > 10000);
   const ExcelJS = require('../../nen-tang/vendor/exceljs-4.4.0.min.js'); const x = await HAM.xuat.excel(s, k, ExcelJS);
   const wb = new ExcelJS.Workbook(); await wb.xlsx.load(Buffer.from(x));
-  ['EA san', 'PLAXIS', 'To hop tai', 'TTGH2 dam', 'TTGH1 dam', 'Choc thung', 'Choc thung PMH', 'Lien ket KP', 'Coc do KP', 'Gia cuong dam san', 'Chuyen vi tuong', 'Lien ket KP BCTT'].forEach((n) => assert.ok(wb.getWorksheet(n), 'thiếu sheet ' + n));
+  ['EA san', 'PLAXIS', 'To hop tai', 'TTGH2 dam', 'TTGH1 dam', 'Choc thung', 'Choc thung PMH', 'Lien ket KP', 'Coc do KP', 'Gia cuong dam san', 'Chuyen vi tuong', 'Lien ket KP BCTT', 'KT dam', 'KT san'].forEach((n) => assert.ok(wb.getWorksheet(n), 'thiếu sheet ' + n));
   require('fs').writeFileSync(require('path').join(require('os').tmpdir(), 'ham-ttgh.xlsx'), Buffer.from(x));
 });
 

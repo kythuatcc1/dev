@@ -1,0 +1,66 @@
+// Bottom-up: ghim số liệu theo hồ sơ Tân Phong / thuyết minh BPTC bottom-up (xem huongDan từng bước).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+globalThis.window = globalThis;
+for (const f of ['data/he-so-phi-e', 'data/thep', 'calc/tiet-dien', 'calc/on-dinh', 'calc/kiem-tra']) require('../../kingpost/js/' + f + '.js');
+for (const f of ['bien-phap', 'calc/vat-lieu', 'calc/ttgh1', 'calc/ttgh2', 'calc/bo-sung', 'calc/bottom-up', 'bai/bottom-up']) require('../js/' + f + '.js');
+const HAM = globalThis.HAM, BU = HAM.calc.bottomUp;
+const gan = (a, b, e) => assert.ok(Math.abs(a - b) <= (e || 0.01), a + ' ≠ ' + b);
+const chay = (id, sua) => { const st = JSON.parse(JSON.stringify(HAM.bai[id].macDinh())); if (sua) sua(st); return HAM.bai[id].tinh(st); };
+
+test('cừ larsen: σ, τ, σtđ khớp Tân Phong; f = fy/γM tăng hệ số 5 %', () => {
+  const k = chay('cu-larsen');
+  gan(k.dong[0].s, 137.41); gan(k.dong[0].t, 6.11); gan(k.dong[0].std, 137.81);
+  gan(k.dong[0].heSoSd, 0.687, 0.001); gan(k.hoSo[0].heSoSd, 0.654, 0.001); assert.equal(k.dat, true);
+});
+
+test('cọc vây D350: biểu đồ tương tác – Mu 108,86 (M dương), 58,95 (M ngược chiều)', () => {
+  const k = chay('coc-vay');
+  gan(k.As, 2324.8, 0.1); gan(k.dong[0].Mu, 108.86); gan(k.dong[0].heSoSd, 0.904, 0.001);
+  gan(k.dong[1].M, -33.37); gan(k.dong[1].Mu, 58.95); assert.equal(k.dat, true);
+  // D400 – MC 4-4
+  const o = { D: 400, Rb: 7.735, Rs: 365, Rsc: 365, Es: 200000, lop: [{ n: 2, d: 22, y: 150 }, { n: 2, d: 16, y: 0 }, { n: 3, d: 22, y: -150 }] };
+  gan(BU.cocTron(o, [{ ten: '4-4', M: 195.21, N: 45.03, s: 0.6 }]).dong[0].Mu, 136.36);
+  // điểm nén / kéo đúng tâm
+  const r = BU.cocTron(o, []); gan(r.N0, (7.735 * Math.PI * 200 * 200 + 365 * r.As) / 1000, 1e-6);
+});
+
+test('hệ chống thép: shoring φx 0,853; wale bền 0,815, ổn định ngoài mặt phẳng 0,671', () => {
+  const k = chay('he-chong-thep');
+  gan(k.dong[0].k.phiEx, 0.853, 0.001); gan(k.dong[1].k.ktBen, 0.815, 0.001); gan(k.dong[1].k.ktOd, 0.671, 0.001);
+  assert.equal(k.dat, true);
+  const c = BU.cucBo({ H: 350, B: 350, tw: 12, tf: 19 }, 1, 210000, 200);
+  gan(c.gBung, 1.45 * Math.sqrt(1050), 1e-9); gan(c.gCanh, 0.46 * Math.sqrt(1050), 1e-9);
+});
+
+test('liên kết hệ chống: bu lông 6,58 / 3,17 / 0; ụ bê tông d20 cần 8,19 > 7 thanh → không đạt; chọc thủng 2122', () => {
+  let k = chay('lien-ket-chong');
+  gan(k.bu[0].Ncb, 93.85); gan(k.bu[0].Nvb, 109.48); gan(k.bu[0].nCan, 6.58); gan(k.bu[1].nCan, 3.17); gan(k.bu[2].nCan, 0);
+  gan(k.u[0].Q1, 60.46); gan(k.u[0].nCan, 8.19); assert.equal(k.u[0].dat, false); assert.equal(k.dat, false);
+  gan(k.ct[0].um, 4100, 1e-9); gan(k.ct[0].Fb, 2122.365, 0.001);
+  k = chay('lien-ket-chong', (st) => { st.u[0].n = 9; }); assert.equal(k.dat, true);
+});
+
+test('đầu cọc cắm kingpost (EN 1994): βc giới hạn 2,5; F 4585,5 ≥ 3466', () => {
+  const k = chay('dau-coc'), d = k.dong[0];
+  gan(d.As, 35610, 1e-6); gan(d.betaC0, 4.54, 0.001); gan(d.betaC, 2.5, 1e-9);
+  gan(d.Fp, 1904, 1e-9); gan(d.Fs, 2670.75, 1e-9); gan(d.F, 4585.48); gan(d.heSoSd, 0.756, 0.001);
+});
+
+test('nền dưới coppha (TCVN 9362): R dầm 118,511, sàn 112,541; h tính từ đáy đào → R ≈ 33,85, phải tính lún', () => {
+  const k = chay('nen-coppha');
+  gan(k.dong[0].R, 118.511, 0.001); gan(k.dong[1].R, 112.541, 0.001); gan(k.dong[2].R, 33.85);
+  assert.equal(k.dong[0].khongLun, true); assert.equal(k.dong[2].khongLun, false);
+  assert.equal(k.dong[2].datS, null, 'chưa nhập lớp đất → chưa kiểm tra lún, không được ghi ĐẠT');
+  const a = BU.heSoABD(0); gan(a.A, 0, 1e-9); gan(a.B, 1, 1e-9); gan(a.D, Math.PI, 1e-9);
+  gan(BU.kGoc(1, 1, 1e-9), 0.25, 1e-6);
+  const r = BU.nen9362({ b: 1, L: 1, h: 0, m1: 1, m2: 1, ktc: 1, phi: 10, c: 0, gII: 18, gIIp: 18, p: 100, pd: 0, lop: [{ ten: 'đất', day: 2, g: 18, E: 10000 }], beta: 0.8 });
+  assert.ok(r.s > 0 && r.lun.length > 0);
+});
+
+test('bottom-up: các bước có bài đều đăng ký, có Word và Excel', () => {
+  const ids = HAM.bienPhap['bottom-up'].buoc.map((b) => b.bai).filter(Boolean);
+  ['cu-larsen', 'coc-vay', 'he-chong-thep', 'lien-ket-chong', 'dau-coc', 'nen-coppha'].forEach((id) => {
+    assert.ok(ids.includes(id), id); assert.ok(HAM.bai[id], id);
+  });
+});

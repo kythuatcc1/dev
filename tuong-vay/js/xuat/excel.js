@@ -1,5 +1,5 @@
 // Xuất bảng kết quả tường vây ra Excel (.xlsx): thông số, khả năng chịu lực từng vùng thép, kết quả từng cao độ (giá trị, tô đỏ chỗ không đạt).
-//   TV.xuat.excel(state, kq) → Promise<ArrayBuffer>     TV.xuat.tenFile(state)
+//   TV.xuat.excel(state, kq, hinh?) → Promise<ArrayBuffer>   hinh: [{ id, tieuDe, data (PNG Uint8Array), w, h }] → sheet "Biểu đồ"     TV.xuat.tenFile(state)
 (function (TV, CC1) {
   'use strict';
   TV.xuat = TV.xuat || {};
@@ -11,7 +11,7 @@
     r.height = 30;
   }
 
-  function excel(state, kq) {
+  function excel(state, kq, hinh) {
     var ExcelJS = globalThis.ExcelJS;
     if (!ExcelJS) return Promise.reject(new Error('Chưa nạp thư viện ExcelJS.'));
     var wb = new ExcelJS.Workbook(); wb.creator = 'Tường vây CC1'; wb.created = new Date();
@@ -54,6 +54,16 @@
       [4, 7, 10, 11].forEach(function (k) { r.getCell(k).numFmt = '0.000'; });
       [14, 15, 17, 18].forEach(function (k) { r.getCell(k).numFmt = '0.000'; });
     });
+    // biểu đồ mô men, lực cắt, lực dọc, vết nứt ngắn / dài hạn (ảnh PNG giống thuyết minh), 2 hình mỗi hàng
+    if (hinh && hinh.length) {
+      var e = wb.addWorksheet('Biểu đồ');
+      e.getCell('A1').value = 'Biểu đồ theo cao độ – ' + (state.duAn.ten || ''); e.getCell('A1').font = { bold: true, size: 13 };
+      hinh.forEach(function (h, i) {
+        var id = wb.addImage({ buffer: h.data, extension: 'png' }), cot = (i % 2) * 9, hang = 2 + Math.floor(i / 2) * 32;
+        e.getCell(hang + 1, cot + 1).value = h.tieuDe || h.id; e.getCell(hang + 1, cot + 1).font = { bold: true };
+        e.addImage(id, { tl: { col: cot, row: hang + 1 }, ext: { width: Math.round(h.w * 0.9), height: Math.round(h.h * 0.9) } });
+      });
+    }
     return wb.xlsx.writeBuffer().then(function (buf) {
       // ExcelJS ghi thêm extLst rỗng (x14:id) cho thanh dữ liệu – Excel có thể báo sửa file: bỏ phần đó
       if (!globalThis.JSZip) return buf;

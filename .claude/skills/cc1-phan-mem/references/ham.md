@@ -15,3 +15,9 @@
 
 - 2026-12-05: semi top-down 17 bước – thêm `chuyen-vi-tuong` (Rankin, ngưỡng quan trắc), `gia-cuong-dam` (bảng uốn dầm/dải sàn: thép dạng chữ '3d18+2d16', 'd10a200'; võng L/250), `lien-ket-bctt` (đinh KP–cọc, KP–sàn [T]1+[T]2 và n·PRd(2), nối N1/N2), `coc-kingpost` (TCVN 10304:2025 vật liệu + SPT PL D). Lõi `calc/bo-sung.js`, xuất `xuat/bai-bo-sung.js`, test `tests/bo-sung.test.js` ghim số TM/BCTT. Bảng đối chiếu: `ket-qua-md31/DOI-CHIEU-TM-BCTT.md`.
 - Bài thêm (semi top-down, 13 bước): `to-hop-tai`, `ttgh1-dam` (đọc `ttgh2-dam` qua `HAM.xuat._ttgh2Ref`, thứ tự nạp bài quan trọng), `xuyen-thung`, `pmh-san`, `lien-ket-kingpost`. Lõi `calc/ttgh1.js`, `calc/lien-ket.js` ghim số theo Excel CC1 (PMH Q18 = 738,72; [N]bl+[N]ss = 4098,87; F cọc = 4154,85). Excel: LibreOffice recalculation khớp JS. Bảng liên kết sàn lấy Nmin = min(cắt, kéo), bảng nối lấy min(cắt, ép mặt) – giữ nguyên từng bảng; α đinh theo Excel khác EC4 (chưa xác nhận).
+
+## Bottom-up (2026-12-05)
+- 16 bước: du-lieu, plaxis, tuong-vay, cu-larsen, coc-vay, chuyen-vi, he-chong (he-chong-thep), lien-ket-chong, kingpost, on-dinh-day, dau-coc, coc-kingpost, kt-dam, kt-san, nen-coppha, tong-hop.
+- Lõi: `js/calc/bottom-up.js` (cuLarsen, cocTron tương tác M–N, cucBo, buLong, uBeTong, chocThung, dauCoc EN 1994, nen9362 + lún Boussinesq); bài `js/bai/bottom-up.js`; Excel/Word `js/xuat/bai-bottom-up.js`. Hệ chống thép dùng `KP.calc.kiemTra` ('tcvn').
+- Dầm / sàn tích hợp thép–cắt–nứt–võng: `calc/kiem-tra-ck.js`, `bai/kiem-tra-ck.js`, `xuat/bai-kt-ck.js` (sheet 'KT dam', 'KT san'), dùng cho cả semi top-down và bottom-up.
+- Đối chiếu hồ sơ: `ket-qua-bu/DOI-CHIEU-BOTTOM-UP.md`. Thử: `tools/thu-excel-bottom-up.js`, `tools/thu-giao-dien-bu.js`.
