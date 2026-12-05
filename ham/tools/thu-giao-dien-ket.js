@@ -30,6 +30,14 @@ may.listen(0, '127.0.0.1', async () => {
     t = await pg.textContent('#vung-ket-qua'); assert.match(t, /ĐẠT/); await pg.screenshot({ path: path.join(ra, 'ket-3-xuyen-thung.png'), fullPage: true });
     // TTGH1 + tổ hợp tải: chỉ mở trang
     for (const id of ['etabs-ket-cau', 'ttgh']) { await pg.click('[data-trang="b-' + id + '"]'); await pg.waitForSelector('#vung-ket-qua'); await pg.screenshot({ path: path.join(ra, 'ket-4-' + id + '.png'), fullPage: true }); }
+    // bài bổ sung theo TM / BCTT: mặc định là số liệu MD3-1
+    const kiem = [['coc-kingpost', /10\s?203/, 'bai.coc-kingpost.Nd'], ['gia-cuong', /37[,.]3/, 'bai.gia-cuong-dam.dong.0.M'], ['chuyen-vi', /Trung bình/, 'bai.chuyen-vi-tuong.Hmax'], ['lien-ket-bctt', /3\s?837/, 'bai.lien-ket-bctt.san.gc']];
+    for (const [id, re, o] of kiem) {
+      await pg.click('[data-trang="b-' + id + '"]'); await pg.waitForSelector('[data-bind="' + o + '"]');
+      t = await pg.textContent('#vung-ket-qua'); assert.match(t, re, id); await pg.screenshot({ path: path.join(ra, 'ket-5-' + id + '.png'), fullPage: true });
+    }
+    await pg.click('[data-trang="b-coc-kingpost"]'); await dien('bai.coc-kingpost.Nd', 6000); t = await pg.textContent('#vung-ket-qua'); assert.match(t, /KHÔNG ĐẠT/, 'Nd 6000 phải không đạt');
+    await pg.click('[data-trang="b-chuyen-vi"]'); t = await pg.textContent('#vung-ket-qua'); assert.match(t, /83/); assert.match(t, /cần xem lại/);
     assert.deepEqual(loi, [], 'lỗi trang: ' + loi.join(' | '));
     console.log('OK – ảnh tại', ra);
   } catch (e) { console.error('LỖI', e.message, loi); process.exitCode = 1; } finally { await b.close(); may.close(); }

@@ -30,57 +30,85 @@
   },
   {
    "so": 5,
-   "id": "on-dinh-day",
-   "ten": "Ổn định đáy hố đào",
+   "id": "chuyen-vi",
+   "ten": "Chuyển vị tường, ảnh hưởng lân cận (Rankin) và ngưỡng quan trắc",
    "trangThai": true,
    "ghi": ""
   },
   {
    "so": 6,
+   "id": "on-dinh-day",
+   "ten": "Ổn định đáy hố đào",
+   "trangThai": false,
+   "ghi": "có kiểm tra không đạt"
+  },
+  {
+   "so": 7,
    "id": "etabs-ket-cau",
    "ten": "ETABS – kết cấu sàn có lỗ mở, tải thi công, tổ hợp",
    "trangThai": true,
    "ghi": ""
   },
   {
-   "so": 7,
+   "so": 8,
    "id": "ttgh",
    "ten": "Kiểm tra TTGH1: khả năng chịu uốn, chịu cắt dầm",
    "trangThai": false,
    "ghi": "có kiểm tra không đạt"
   },
   {
-   "so": 8,
+   "so": 9,
+   "id": "gia-cuong",
+   "ten": "Gia cường dầm, dải sàn và độ võng sàn (bảng ETABS)",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": 10,
    "id": "xuyen-thung",
    "ten": "Kiểm tra chọc thủng sàn mũ nấm tại kingpost",
    "trangThai": true,
    "ghi": ""
   },
   {
-   "so": 9,
+   "so": 11,
    "id": "pmh",
    "ten": "Chọc thủng sàn theo lực dọc (bảng PMH)",
    "trangThai": true,
    "ghi": ""
   },
   {
-   "so": 10,
+   "so": 12,
    "id": "ttgh2",
    "ten": "Kiểm tra TTGH2: bề rộng vết nứt và độ võng dầm",
    "trangThai": false,
    "ghi": "có kiểm tra không đạt"
   },
   {
-   "so": 11,
+   "so": 13,
    "id": "kingpost",
    "ten": "Kingpost dưới hệ giằng",
    "trangThai": null,
    "ghi": "chưa kiểm tra"
   },
   {
-   "so": 12,
+   "so": 14,
    "id": "lien-ket-kingpost",
    "ten": "Liên kết kingpost: sàn T1, nối bu lông, cọc nhồi",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": 15,
+   "id": "lien-ket-bctt",
+   "ten": "Liên kết và nối kingpost theo bảng thẩm tra",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": 16,
+   "id": "coc-kingpost",
+   "ten": "Cọc khoan nhồi đỡ kingpost bổ sung",
    "trangThai": true,
    "ghi": ""
   },
@@ -123,7 +151,7 @@
    "datMsf": true
   },
   "onDinhDay": {
-   "trangThai": true,
+   "trangThai": false,
    "tomTat": [
     {
      "ten": "Cát sôi – Eurocode 7 (EN 1997-1, HYD)",
@@ -142,6 +170,12 @@
      "fs": 1.8090566037735842,
      "yc": 1.5,
      "dat": true
+    },
+    {
+     "ten": "Bùng nền – đẩy trồi do nước có áp",
+     "fs": 1.135294117647059,
+     "yc": 1.2,
+     "dat": false
     }
    ]
   },
@@ -352,6 +386,54 @@
     "Fb": 738.72,
     "P": 507.6,
     "r": 0.6871345029239766,
+    "dat": true
+   }
+  ],
+  "chuyen-vi-tuong": [
+   {
+    "ten": "Chuyển vị tường lớn nhất / [δ] = H/200 (Đào hầm B3 và đáy pit)",
+    "fs": 0.839,
+    "dat": true
+   }
+  ],
+  "gia-cuong-dam": [
+   {
+    "ten": "Gia cường dầm/sàn – M/Mu lớn nhất (T1.HB3.1)",
+    "fs": 0.9588314069466741,
+    "dat": true
+   },
+   {
+    "ten": "Độ võng sàn – f/[f] lớn nhất (Sàn tầng 1 (L = 11 m))",
+    "fs": 0.46136363636363636,
+    "dat": true
+   }
+  ],
+  "lien-ket-bctt": [
+   {
+    "ten": "Đinh chống cắt kingpost – cọc: Fp / n·PRd (C17)",
+    "fs": 0.6745938457749694,
+    "dat": true
+   },
+   {
+    "ten": "Liên kết kingpost – sàn (Sàn T1)",
+    "fs": 0.6931054710513763,
+    "dat": true
+   },
+   {
+    "ten": "Nối kingpost bu lông (T1 C14)",
+    "fs": 0.36811099853978235,
+    "dat": true
+   }
+  ],
+  "coc-kingpost": [
+   {
+    "ten": "Cọc đỡ kingpost – γn·Nd / (γ0·Rc,u/γk)",
+    "fs": 0.5611664202396512,
+    "dat": true
+   },
+   {
+    "ten": "Cọc đỡ kingpost – Nd / Qvl",
+    "fs": 0.4251903670137742,
     "dat": true
    }
   ],

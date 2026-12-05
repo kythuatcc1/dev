@@ -124,6 +124,67 @@
       "gammaP": "",
       "bienKhongTham": ""
      }
+    },
+    {
+     "ten": "BCTT 2.7.4 – bùng nền",
+     "giaiDoan": "Đào tới đáy móng",
+     "ghiChu": "",
+     "dungChung": false,
+     "hinhHoc": {
+      "chanTuong": -24.5,
+      "daiHo": -12.7,
+      "mnnNgoai": -0.8,
+      "mnnTrong": -13.7,
+      "bienThamNgoai": "",
+      "bienKhongTham": -29.7,
+      "beRongDay": 24
+     },
+     "dat": {
+      "ten": "Cát xốp",
+      "gamma": 20.2,
+      "Gs": 2.67,
+      "e": 0.57
+     },
+     "fs": {
+      "gradient": 2,
+      "terzaghi": 1.5,
+      "bungNen": 1.2,
+      "xoiNgam": 1.4
+     },
+     "bat": {
+      "catSoi": false,
+      "bungNen": true,
+      "xoiNgam": false
+     },
+     "bungNen": {
+      "dayLop": -29.7,
+      "lop": [
+       {
+        "ten": "Lớp 2",
+        "cotDay": -18.9,
+        "gamma": 19.3
+       },
+       {
+        "ten": "Lớp 3",
+        "cotDay": -23.4,
+        "gamma": 20
+       },
+       {
+        "ten": "Lớp 4",
+        "cotDay": -29.7,
+        "gamma": 18.8
+       }
+      ]
+     },
+     "xoiNgam": {
+      "Nf": 5,
+      "Ne": 9,
+      "n": 4,
+      "k": 0.0000072,
+      "haMNN": "",
+      "gammaP": "",
+      "bienKhongTham": ""
+     }
     }
    ]
   },
@@ -598,6 +659,266 @@
     "k": 0.7
    },
    "ghiChu": ""
+  },
+  "coc-kingpost": {
+   "betong": "B35",
+   "thep": "CB500-V",
+   "d": 800,
+   "nThep": 16,
+   "dThep": 20,
+   "gcb": 0.85,
+   "gcb2": 0.7,
+   "phi": 0.933,
+   "thiCong": "khoan",
+   "dau": 12.9,
+   "L": 25,
+   "g0": 1,
+   "gn": 1.2,
+   "gk": 1.5,
+   "Nd": 3181,
+   "lop": [
+    {
+     "ten": "SL – Đất đắp",
+     "loai": "dinh",
+     "day": 2.5,
+     "N": 5
+    },
+    {
+     "ten": "1 – Bùn sét",
+     "loai": "dinh",
+     "day": 13.4,
+     "N": 1.8
+    },
+    {
+     "ten": "2 – Sét nửa cứng",
+     "loai": "dinh",
+     "day": 19.7,
+     "N": 21.3
+    },
+    {
+     "ten": "3 – Á sét dẻo cứng",
+     "loai": "dinh",
+     "day": 23.6,
+     "N": 17
+    },
+    {
+     "ten": "4 – Sét dẻo cứng",
+     "loai": "dinh",
+     "day": 30.2,
+     "N": 15.3
+    },
+    {
+     "ten": "5 – Cát chặt vừa",
+     "loai": "roi",
+     "day": 50,
+     "N": 45.1
+    }
+   ]
+  },
+  "gia-cuong-dam": {
+   "betong": "B25",
+   "thep": "CB500-V",
+   "kRb": 1,
+   "kRs": 1,
+   "nVong": 250,
+   "dong": [
+    {
+     "ten": "T1.HB1.1",
+     "vt": "Gối 1",
+     "M": -113,
+     "b": 0.5,
+     "h": 0.6,
+     "a0": 0.0755,
+     "tk": "3d18+2d16",
+     "gc": "",
+     "nen": ""
+    },
+    {
+     "ten": "T1.HB3.1",
+     "vt": "Gối 1",
+     "M": -460,
+     "b": 0.8,
+     "h": 0.6,
+     "a0": 0.0755,
+     "tk": "5d18+4d18",
+     "gc": "",
+     "nen": ""
+    },
+    {
+     "ten": "T1.HB7.5",
+     "vt": "Gối 2",
+     "M": -700,
+     "b": 0.6,
+     "h": 0.6,
+     "a0": 0.0755,
+     "tk": "4d18+3d25",
+     "gc": "7d18",
+     "nen": ""
+    },
+    {
+     "ten": "T1.HB8.1",
+     "vt": "Nhịp",
+     "M": 160,
+     "b": 0.6,
+     "h": 0.6,
+     "a0": 0.054,
+     "tk": "3d18",
+     "gc": "2d16",
+     "nen": ""
+    }
+   ],
+   "vong": [
+    {
+     "ten": "Sàn tầng 1 (L = 11 m)",
+     "f": 20.3,
+     "L": 11
+    },
+    {
+     "ten": "Sàn B1 (L = 8,3 m)",
+     "f": 12.6,
+     "L": 8.3
+    },
+    {
+     "ten": "Sàn B2 (L = 8,3 m)",
+     "f": 11.75,
+     "L": 8.3
+    }
+   ]
+  },
+  "chuyen-vi-tuong": {
+   "Hmax": 14,
+   "mau": 200,
+   "dong": [
+    {
+     "ten": "Đào thi công T1",
+     "H": 2,
+     "Ux": 25.18,
+     "canh": 25,
+     "dung": 35
+    },
+    {
+     "ten": "Đào thi công hầm B1",
+     "H": 5.7,
+     "Ux": 31.71,
+     "canh": 31,
+     "dung": 44
+    },
+    {
+     "ten": "Đào thi công hầm B2",
+     "H": 9.2,
+     "Ux": 42.45,
+     "canh": 46,
+     "dung": 65
+    },
+    {
+     "ten": "Đào hầm B3 và đáy pit",
+     "H": 14,
+     "Ux": 58.73,
+     "canh": 65,
+     "dung": 83
+    }
+   ]
+  },
+  "lien-ket-bctt": {
+   "coc": {
+    "d": 19,
+    "h": 100,
+    "fu": 420,
+    "fck": 28,
+    "Ecm": 32000,
+    "gv": 1.25,
+    "n": 80,
+    "dong": [
+     {
+      "ten": "C17",
+      "Fp": -4113
+     },
+     {
+      "ten": "C21",
+      "Fp": -3999
+     },
+     {
+      "ten": "C9",
+      "Fp": -3839
+     }
+    ]
+   },
+   "san": {
+    "gc": 0.9,
+    "gb": 0.9,
+    "fck": 28,
+    "Ecm": 32000,
+    "gv": 1.25,
+    "bl": {
+     "d": 22,
+     "cap": "8.8",
+     "fcb": 670,
+     "tmin": 30
+    },
+    "dinh": {
+     "d": 19,
+     "fvb": 160,
+     "fcb": 670,
+     "tmin": 16
+    },
+    "dong": [
+     {
+      "ten": "Sàn T1",
+      "V": 2660,
+      "n1": 30,
+      "n2": 24
+     },
+     {
+      "ten": "Sàn B1, B2",
+      "V": 907,
+      "n1": 18,
+      "n2": 12
+     }
+    ]
+   },
+   "noi": {
+    "h": 0.4,
+    "b": 0.4,
+    "a": 0.075,
+    "n1": 4,
+    "n2": 10,
+    "gb": 0.9,
+    "blC": {
+     "d": 27,
+     "cap": "8.8",
+     "fcb": 710,
+     "tmin": 20
+    },
+    "blB": {
+     "d": 22,
+     "cap": "8.8",
+     "fcb": 710,
+     "tmin": 20
+    },
+    "dong": [
+     {
+      "ten": "T1 C6",
+      "M2": -40,
+      "M3": -93,
+      "V2": 31,
+      "V3": 16
+     },
+     {
+      "ten": "T1 C14",
+      "M2": 118,
+      "M3": 54,
+      "V2": -18,
+      "V3": -41
+     },
+     {
+      "ten": "T1 C21",
+      "M2": -18,
+      "M3": 157,
+      "V2": 63,
+      "V3": -9
+     }
+    ]
+   }
   }
  },
  "buocNgoai": {}

@@ -79,7 +79,7 @@
     ct('Qb1', 'Qb,1 = 0,5Rbt·b·h0 (94)', '', '0.5*$Rbt*[b]*[h0]/1000', '0.0', 'kN'); ct('Qsw1', 'Qsw,1 = qsw·h0 (95)', '', 'IF([cx]=1,[qsw]*[h0]/1000,0)', '0.0', 'kN'); ct('Qu', 'Qb,1 + Qsw,1 (93)', '', '[Qb1]+[Qsw1]', '0.0', 'kN');
     ct('Qmax', 'Qmax = 0,3Rb·b·h0 (88)', '', '0.3*$Rb*[b]*[h0]/1000', '0.0', 'kN'); ct('sMax', 'sw,max = Rbt·b·h0²/Q (98)', '', 'IF([Q]>0,$Rbt*[b]*[h0]^2/[Q],1E+99)', '0', 'mm');
     ct('rQ', 'Hệ số sử dụng Q/(Qb,1 + Qsw,1)', '', '[Q]/1000/[Qu]', '0.000');
-    ct('kQ', 'Kết luận cắt', '', 'IF(AND([Q]/1000<=[Qmax],[Q]/1000<=[Qu],OR([cx]=0,[n]*[d]*[s]=0,[s]<=[sMax],[Q]/1000<=[Qb1])),"ĐẠT","KHÔNG ĐẠT"))', '@');
+    ct('kQ', 'Kết luận cắt', '', 'IF([Q]=0,"–",IF(AND([Q]/1000<=[Qmax],[Q]/1000<=[Qu],OR([cx]=0,[n]*[d]*[s]=0,[s]<=[sMax],[Q]/1000<=[Qb1])),"ĐẠT","KHÔNG ĐẠT"))', '@');
     r++; khoi(ws, r++, 'KẾT QUẢ', 4);
     var S = "'TTGH1 dam'!", kqo = function (nhan, f, fmt) { ws.getCell(r, 1).value = nhan; dat(ws.getCell(r, 3), f, { fmt: fmt, dam: true }); return '$C$' + (r++); };
     var rg = function (k) { return 'C' + R[k] + ':I' + R[k]; };

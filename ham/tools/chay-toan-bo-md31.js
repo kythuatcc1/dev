@@ -9,7 +9,7 @@ globalThis.docx = require('../../nen-tang/vendor/docx-9.15.3.umd.js');
 require('../../nen-tang/js/word.js');
 for (const f of ['mac-dinh', 'calc/thuy-luc', 'calc/tinh-ung-dung', 'hinh', 'giao-dien', 'bao-cao/thuyet-minh', 'xuat/excel']) { try { require('../../on-dinh-day/js/' + f + '.js'); } catch (e) { if (f !== 'giao-dien') throw e; } }
 globalThis.CC1.etabs = { coChuongTrinh: () => false };
-for (const f of ['bien-phap', 'bai/on-dinh-day', 'calc/vat-lieu', 'calc/san-chong', 'calc/ttgh2', 'calc/ttgh1', 'calc/lien-ket', 'calc/nhap-mo-hinh', 'cau-noi', 'bai/ea-san', 'bai/plaxis-tuong', 'bai/to-hop-tai', 'bai/ttgh2-dam', 'bai/ttgh1-dam', 'bai/xuyen-thung', 'bai/pmh-san', 'bai/lien-ket-kingpost', 'mac-dinh', 'tinh', 'xuat/thuyet-minh', 'xuat/bai-ttgh', 'xuat/bai-ttgh1', 'xuat/bai-lien-ket', 'xuat/excel']) require('../js/' + f + '.js');
+for (const f of ['bien-phap', 'bai/on-dinh-day', 'calc/vat-lieu', 'calc/san-chong', 'calc/ttgh2', 'calc/ttgh1', 'calc/lien-ket', 'calc/nhap-mo-hinh', 'cau-noi', 'bai/ea-san', 'bai/plaxis-tuong', 'bai/to-hop-tai', 'bai/ttgh2-dam', 'bai/ttgh1-dam', 'bai/xuyen-thung', 'bai/pmh-san', 'bai/lien-ket-kingpost', 'calc/bo-sung', 'bai/coc-kingpost', 'bai/gia-cuong-dam', 'bai/chuyen-vi-tuong', 'bai/lien-ket-bctt', 'mac-dinh', 'tinh', 'xuat/thuyet-minh', 'xuat/bai-ttgh', 'xuat/bai-ttgh1', 'xuat/bai-lien-ket', 'xuat/bai-bo-sung', 'xuat/excel']) require('../js/' + f + '.js');
 const HAM = globalThis.HAM;
 
 function trangThaiMd31() {
@@ -37,6 +37,12 @@ function trangThaiMd31() {
   pm.cot = [['C-1', '1-A', 60, 2, 197.7], ['C-2', '2-A', 60, 4, 369.4], ['C-2', '1-B', 60, 2, 336.6], ['C-2A', '2-B', 60, 3, 649.4], ['C-3', '1-C', 70, 2, 315.3], ['C-4', '3-A', 70, 4, 461.5], ['C-5', '3-B', 60, 2, 507.6]]
     .map(([ten, vt, cy, ca, P]) => ({ ten, vt, h: 20, a0: 2, cx: 150, cy, ca, P }));
   // Bước 12 – liên kết kingpost: mặc định = số liệu 3 bảng tính CC1 (MD3-1)
+  // Ổn định đáy: thêm mặt cắt bùng nền theo BCTT 2.7.4 (đáy hố −12,7; MNN ngoài −0,8; đáy lớp cách nước −29,7)
+  const mc = OD.matCatMoi('BCTT 2.7.4 – bùng nền', { dungChung: false });
+  Object.assign(mc.hinhHoc, { chanTuong: -24.5, daiHo: -12.7, mnnNgoai: -0.8, mnnTrong: -13.7, bienKhongTham: -29.7 });
+  mc.bat = { catSoi: false, bungNen: true, xoiNgam: false }; mc.giaiDoan = 'Đào tới đáy móng';
+  s.bai['on-dinh-day'].matCat.push(mc);
+  // Các bài bổ sung theo TM / BCTT (chuyển vị – Rankin, gia cường dầm sàn, liên kết BCTT, cọc đỡ kingpost): mặc định = số liệu MD3-1
   return s;
 }
 
@@ -51,6 +57,7 @@ function trangThaiMd31() {
   const t2 = B['ttgh2-dam']; tom.bai.ttgh2 = { vong: { f: t2.vong.f, fu: t2.vong.fu, dat: t2.vong.dat }, datNut: t2.datNut, nut: t2.nut.map((x) => ({ ten: x.ten, aDai: x.aDai, aNgan: x.aNgan, gioiHanDai: x.gioiHanDai, gioiHanNgan: x.gioiHanNgan, dat: x.dat, khongNut: x.khongNut })) };
   tom.bai.xuyenThung = B['xuyen-thung'].cot.map((x) => ({ ten: x.ten, u: x.u, Fbu: x.Fbu, Mbu: x.Mbx, r: x.heSoSd, dat: x.dat }));
   tom.bai.pmh = B['pmh-san'].cot.map((x) => ({ ten: x.ten, vt: x.vt, um: x.um, Fb: x.Fb, P: x.in.P, r: x.heSoSd, dat: x.dat }));
+  for (const id of ['chuyen-vi-tuong', 'gia-cuong-dam', 'lien-ket-bctt', 'coc-kingpost']) tom.bai[id] = HAM.bai[id].tomTat(s.bai[id], B[id]).map((x) => ({ ten: x.ten, fs: x.fs, dat: x.dat }));
   const lk = B['lien-ket-kingpost']; tom.bai.lienKet = { tong: lk.san.tong, Nmax: lk.san.Nmax, han: [lk.san.han.twf, lk.san.han.tws], cat: lk.cat.V1, catN: lk.cat.bl.Nmin, mom: lk.mom.V1, momN: lk.mom.bl.Nmin, coc: lk.coc.F, dat: lk.dat };
   // Word + Excel
   const doc = HAM.xuat.thuyetMinh(s, k, { hinh: {} }); fs.writeFileSync(path.join(ra, 'MD3-1-semi-top-down.docx'), await globalThis.docx.Packer.toBuffer(doc));
