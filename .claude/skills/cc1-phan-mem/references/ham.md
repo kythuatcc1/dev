@@ -17,7 +17,8 @@
 - Bài thêm (semi top-down, 13 bước): `to-hop-tai`, `ttgh1-dam` (đọc `ttgh2-dam` qua `HAM.xuat._ttgh2Ref`, thứ tự nạp bài quan trọng), `xuyen-thung`, `pmh-san`, `lien-ket-kingpost`. Lõi `calc/ttgh1.js`, `calc/lien-ket.js` ghim số theo Excel CC1 (PMH Q18 = 738,72; [N]bl+[N]ss = 4098,87; F cọc = 4154,85). Excel: LibreOffice recalculation khớp JS. Bảng liên kết sàn lấy Nmin = min(cắt, kéo), bảng nối lấy min(cắt, ép mặt) – giữ nguyên từng bảng; α đinh theo Excel khác EC4 (chưa xác nhận).
 
 ## Bottom-up (2026-12-05)
-- 16 bước: du-lieu, plaxis, tuong-vay, cu-larsen, coc-vay, chuyen-vi, he-chong (he-chong-thep), lien-ket-chong, kingpost, on-dinh-day, dau-coc, coc-kingpost, kt-dam, kt-san, nen-coppha, tong-hop.
+- Bottom-up 13 bước (mẫu Tân Phong): du-lieu, plaxis, tuong-vay, cu-larsen, coc-vay, chuyen-vi, he-chong, lien-ket-chong, kingpost, on-dinh-day, coc-kingpost, kt-dam, tong-hop.
+- Semi top-down 23 bước: thêm he-chong-semi, lien-ket-semi (bản sao `banSao` của he-chong-thep / lien-ket-chong, sheet 'Shoring semi', 'Lien ket semi'), dau-coc, nen-coppha (mẫu THUYẾT_MINH_BPTC.docx barrette W800).
 - Lõi: `js/calc/bottom-up.js` (cuLarsen, cocTron tương tác M–N, cucBo, buLong, uBeTong, chocThung, dauCoc EN 1994, nen9362 + lún Boussinesq); bài `js/bai/bottom-up.js`; Excel/Word `js/xuat/bai-bottom-up.js`. Hệ chống thép dùng `KP.calc.kiemTra` ('tcvn').
 - Dầm / sàn tích hợp thép–cắt–nứt–võng: `calc/kiem-tra-ck.js`, `bai/kiem-tra-ck.js`, `xuat/bai-kt-ck.js` (sheet 'KT dam', 'KT san'), dùng cho cả semi top-down và bottom-up.
-- Đối chiếu hồ sơ: `ket-qua-bu/DOI-CHIEU-BOTTOM-UP.md`. Thử: `tools/thu-excel-bottom-up.js`, `tools/thu-giao-dien-bu.js`.
+- Đối chiếu hồ sơ: `ket-qua-bu/DOI-CHIEU-BOTTOM-UP.md` (cả phần semi từ docx); bộ mẫu `ket-qua-bu/`, `ket-qua-semi/`. Thử: `tools/thu-excel-bottom-up.js`, `tools/thu-giao-dien-bu.js`.

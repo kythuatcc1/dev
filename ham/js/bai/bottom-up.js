@@ -110,9 +110,17 @@
     var s = KP.calc.tietDien.tinh({ ten: 'H' + r.H, kieu: 'H', H: r.H, B: r.B, tw: r.tw, tf: r.tf }), f = st.fy / st.gM;
     var Lx = r.L * (num(r.muX) ? r.muX : 1), Ly = r.L * (num(r.muY) ? r.muY : 1);
     var k = KP.calc.kiemTra({ P: num(r.P) ? r.P : 0, M2: num(r.M2) ? r.M2 : 0, M3: num(r.M3) ? r.M3 : 0, V2: r.V2, V3: r.V3, Lx: Lx, Ly: Ly }, s, { E: st.E, f: f, gammaC: st.gc, n: 1 }, { cheDo: 'tcvn' });
+    // M trục yếu = 0: các tỷ số dùng φe,y / φe,xy (lệch tâm ngoài mặt phẳng) không áp dụng → bỏ giá trị không xác định
+    if (!isFinite(k.ktOd)) {
+      k.ktOd = Math.max.apply(null, k.kt.filter(function (x) { return isFinite(x); }));
+      k.alphaLam = Math.max(0.5, Math.min(1, k.ktOd)); k.lamGH = 180 - 60 * k.alphaLam; k.ktDoManh = k.lamMax / k.lamGH;
+    }
     var cb = C().bottomUp.cucBo(r, Math.min(k.lqx, k.lqy), st.E, f), nen = num(r.P) && r.P > 0;
-    var hs = [k.ktBen, k.ktOd, k.ktCat || 0, k.ktDoManh].concat(nen ? [cb.heSoSd] : []);
-    return { in: r, s: s, f: f, Lx: Lx, Ly: Ly, k: k, cb: nen ? cb : null, heSoSd: Math.max.apply(null, hs), dat: Math.max.apply(null, hs) <= 1 + 1e-9 };
+    // TCVN 5575 (SP 16.13330 9.1.1): cấu kiện đặc nén lệch tâm, me ≤ 20, không giảm yếu → không bắt buộc kiểm tra bền
+    var me = nen ? Math.max(isFinite(k.etaX * k.mx) ? k.etaX * k.mx : 0, isFinite(k.etaY * k.my) ? k.etaY * k.my : 0) : Infinity;
+    var benBatBuoc = !nen || me > 20 || !!st.luonBen;
+    var hs = [benBatBuoc ? k.ktBen : 0, k.ktOd, k.ktCat || 0, k.ktDoManh].concat(nen ? [cb.heSoSd] : []);
+    return { in: r, s: s, f: f, Lx: Lx, Ly: Ly, k: k, me: me, benBatBuoc: benBatBuoc, cb: nen ? cb : null, heSoSd: Math.max.apply(null, hs), dat: Math.max.apply(null, hs) <= 1 + 1e-9 };
   }
   dangKy({ id: 'he-chong-thep', ten: 'Hệ chống thép: shoring, wale, chống xiên, dầm thép', chuong: 'KIỂM TRA HỆ CHỐNG THÉP (SHORING, WALE, CHỐNG XIÊN)',
     macDinh: function () {
@@ -136,7 +144,8 @@
       nhap: function (a, ctx) {
         var P = ctx.P;
         return U().the('Vật liệu', '<div class="params">' + a.oNhapSo(P + 'fy', 'Cường độ tiêu chuẩn', 'fy', 'MPa', 'CCT34: 210; SS400 t ≤ 16: 245') + a.oNhapSo(P + 'gM', 'Hệ số vật liệu', 'γM', '', '1,05') +
-            a.oNhapSo(P + 'E', 'Mô đun đàn hồi', 'E', 'MPa') + a.oNhapSo(P + 'gc', 'Hệ số điều kiện làm việc', 'γc', '', '0,95') + '</div>') +
+            a.oNhapSo(P + 'E', 'Mô đun đàn hồi', 'E', 'MPa') + a.oNhapSo(P + 'gc', 'Hệ số điều kiện làm việc', 'γc', '', '0,95') + '</div>' +
+            '<p>' + a.oTick(P + 'luonBen', 'Luôn kiểm tra bền (bỏ chọn: theo TCVN 5575 – cấu kiện đặc nén lệch tâm me ≤ 20, không giảm yếu thì không bắt buộc kiểm tra bền)') + '</p>') +
           U().the('Thanh thép hình H (nội lực từ PLAXIS / SAP / ETABS)', bangNhap(a, P, 'dong', ctx.st.dong, [{ k: 'ten', n: 'Thanh', chu: true, w: 120 }, { k: 'loai', n: 'Loại', chon: LOAI_TH },
             { k: 'H', n: 'H', w: 45 }, { k: 'B', n: 'B', w: 45 }, { k: 'tw', n: 'tw', w: 40 }, { k: 'tf', n: 'tf', w: 40 }, { k: 'L', n: 'L (m)', w: 45 }, { k: 'muX', n: 'μ trục khoẻ', w: 45 }, { k: 'muY', n: 'μ trục yếu', w: 45 },
             { k: 'P', n: 'N nén (kN)', w: 60 }, { k: 'M3', n: 'M trục khoẻ', w: 60 }, { k: 'M2', n: 'M trục yếu', w: 60 }, { k: 'V2', n: 'V bụng', w: 50 }]) +
@@ -146,7 +155,7 @@
         var kq = ctx.kq, f = U().so, e = U().esc; if (kq.loi.length) return loiHtml(kq);
         return U().the('Kết quả (f = ' + f(kq.dong[0].f, 1) + ' MPa)', U().bang(['Thanh', 'λx / λy', 'φx / φy', 'φe,x / φe,y', 'Bền', 'Ổn định', 'Độ mảnh', 'Cục bộ bụng / cánh', 'Max', 'KL'], kq.dong.map(function (x) {
           var k = x.k;
-          return [e(x.in.ten), f(k.lx, 1) + ' / ' + f(k.ly, 1), f(k.phiX, 3) + ' / ' + f(k.phiY, 3), f(k.phiEx, 3) + ' / ' + f(k.phiEy, 3), f(k.ktBen, 3), f(k.ktOd, 3), f(k.ktDoManh, 3),
+          return [e(x.in.ten), f(k.lx, 1) + ' / ' + f(k.ly, 1), f(k.phiX, 3) + ' / ' + f(k.phiY, 3), f(k.phiEx, 3) + ' / ' + f(k.phiEy, 3), f(k.ktBen, 3) + (x.benBatBuoc ? '' : ' (me = ' + f(x.me, 1) + ' ≤ 20, không bắt buộc)'), f(k.ktOd, 3), f(k.ktDoManh, 3),
             x.cb ? f(x.cb.rBung, 1) + '≤' + f(x.cb.gBung, 1) + ' / ' + f(x.cb.rCanh, 2) + '≤' + f(x.cb.gCanh, 2) : '–', f(x.heSoSd, 3), U().nhanKl(x.dat)];
         }), { lop: 'tbl-kq', canhTrai: [0] }));
       }
@@ -158,7 +167,7 @@
       return { bl: { d: 22, fvb: 320, fcb: 395, gb: 0.9, tmin: 12, nv: 1, gc: 0.95 },
         bu: [{ ten: 'SR1-A Zone 1', N: 830, alpha: 45, n: 8 }, { ten: 'SR1-A Zone 2a', N: 400, alpha: 45, n: 6 }, { ten: 'SR1-A Zone 2b', N: 370, alpha: 90, n: 4 }],
         u: [{ ten: 'Ụ bê tông capping beam (D20 CB400-V)', N: 700, alpha: 45, d: 20, fy: 365, gM: 1.1, n: 7 }],
-        ct: [{ ten: 'Chống xiên vào vách W800', F: 167.9, a: 350, b: 250, h: 800, a0: 75, Rbt: 0.714 }] };
+        ct: [{ ten: '', F: '', a: '', b: '', h: '', a0: '', Rbt: '' }] };
     },
     tinh: function (st) {
       var B = C().bottomUp, loi = [], bl = st.bl || {};
@@ -206,6 +215,31 @@
         return h;
       }
     } });
+
+  // ================= BẢN SAO CHO SEMI TOP-DOWN (số liệu mẫu riêng, trạng thái riêng) =================
+  // Thuyết minh BPTC semi top-down (tường barrette W800): shoring gia cường sàn, chống xiên, bu lông, chọc thủng vách / sàn.
+  function banSao(gocId, id, ten, chuong, sheet, macDinh) {
+    var g = HAM.bai[gocId], d = Object.assign({}, g, { id: id, ten: ten, chuong: chuong, macDinh: macDinh });
+    d.chuongWord = function (st, kq, o) { return X()['word_' + gocId](st, kq, o, this.chuong); };
+    d.excel = function (wb, EJ, st, kq) { return X()['sheet_' + gocId](wb, st, kq, sheet); };
+    HAM.bai[id] = d;
+  }
+  banSao('he-chong-thep', 'he-chong-semi', 'Hệ shoring gia cường sàn và chống xiên', 'KIỂM TRA HỆ SHORING GIA CƯỜNG SÀN VÀ CHỐNG XIÊN', 'Shoring semi', function () {
+    return { fy: 210, gM: 1.05, E: 210000, gc: 0.95,
+      dong: [{ ten: 'Shoring H400 nguy hiểm nhất (mục 3.2.2)', loai: 'Shoring', H: 400, B: 400, tw: 13, tf: 21, L: 9.5, muX: 1, muY: 1, P: 2033, M2: 7, M3: 14 },
+        { ten: 'Chống xiên H200 (mục 4.3)', loai: 'Chống xiên', H: 200, B: 200, tw: 8, tf: 12, L: 5, muX: 0.7, muY: 0.7, P: 237.45, M2: 20, M3: 20 },
+        { ten: 'Shoring gia cường sàn H1 – H400 (mục 6.6)', loai: 'Shoring', H: 400, B: 400, tw: 13, tf: 21, L: 10, muX: 0.7, muY: 0.7, P: 2283, M2: 0, M3: 25 },
+        { ten: 'Shoring gia cường sàn H2 – H400 (mục 7.6)', loai: 'Shoring', H: 400, B: 400, tw: 13, tf: 21, L: 10, muX: 0.7, muY: 0.7, P: 1675, M2: 0, M3: 25 }] };
+  });
+  banSao('lien-ket-chong', 'lien-ket-semi', 'Liên kết shoring, chống xiên; chọc thủng vách và sàn', 'KIỂM TRA LIÊN KẾT HỆ SHORING VÀ CHỐNG XIÊN', 'Lien ket semi', function () {
+    return { bl: { d: 22, fvb: 320, fcb: 395, gb: 0.9, tmin: 21, nv: 1, gc: 1 },
+      bu: [{ ten: 'KV1 (mục 3.3)', N: 1415, alpha: 45, n: 10 }, { ten: 'KV2', N: 2090, alpha: 45, n: 14 }, { ten: 'KV3', N: 2304, alpha: 45, n: 16 }, { ten: 'KV4', N: 1387, alpha: 45, n: 10 },
+        { ten: 'KV5 (α = 72°)', N: 1400, alpha: 72, n: 4 }, { ten: 'KV5', N: 1036, alpha: 45, n: 8 }, { ten: 'KV5', N: 1284, alpha: 45, n: 10 }, { ten: 'KV6', N: 676, alpha: 45, n: 6 },
+        { ten: 'Shoring sàn T1 (mục 5.7)', N: 154, alpha: 45, n: 4 }, { ten: 'Shoring sàn H1 (mục 6.7)', N: 1634, alpha: 45, n: 12 }, { ten: 'Shoring sàn H2 (mục 7.7)', N: 1419, alpha: 45, n: 14 }],
+      u: [{ ten: '', N: '', alpha: '', d: '', fy: '', gM: '', n: '' }],
+      ct: [{ ten: 'Chống xiên vào vách W800 (mục 4.6)', F: 167.9, a: 350, b: 250, h: 800, a0: 75, Rbt: 0.714 },
+        { ten: 'Chống xiên vào sàn 200 (mục 4.7)', F: 167.9, a: 600, b: 450, h: 200, a0: 25, Rbt: 1.02 }] };
+  });
 
   // ================= ĐẦU CỌC CẮM KINGPOST =================
   dangKy({ id: 'dau-coc', ten: 'Chống phá hoại đầu cọc cắm kingpost', chuong: 'KIỂM TRA CHỐNG PHÁ HOẠI ĐẦU CỌC CẮM KINGPOST',

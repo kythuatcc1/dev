@@ -100,29 +100,57 @@
   },
   {
    "so": 15,
+   "id": "he-chong-semi",
+   "ten": "Hệ shoring gia cường sàn và chống xiên (thép hình)",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": 16,
+   "id": "lien-ket-semi",
+   "ten": "Liên kết shoring, chống xiên; chọc thủng vách và sàn",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": 17,
    "id": "kingpost",
    "ten": "Kingpost dưới hệ giằng",
    "trangThai": null,
    "ghi": "chưa kiểm tra"
   },
   {
-   "so": 16,
+   "so": 18,
    "id": "lien-ket-kingpost",
    "ten": "Liên kết kingpost: sàn T1, nối bu lông, cọc nhồi",
    "trangThai": true,
    "ghi": ""
   },
   {
-   "so": 17,
+   "so": 19,
    "id": "lien-ket-bctt",
    "ten": "Liên kết và nối kingpost theo bảng thẩm tra",
    "trangThai": true,
    "ghi": ""
   },
   {
-   "so": 18,
+   "so": 20,
+   "id": "dau-coc",
+   "ten": "Chống phá hoại đầu cọc cắm kingpost",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": 21,
    "id": "coc-kingpost",
    "ten": "Cọc khoan nhồi đỡ kingpost bổ sung",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": 22,
+   "id": "nen-coppha",
+   "ten": "Nền đất dưới coppha dầm, sàn (TCVN 9362)",
    "trangThai": true,
    "ghi": ""
   },

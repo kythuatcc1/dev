@@ -3,7 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 globalThis.window = globalThis;
 for (const f of ['data/he-so-phi-e', 'data/thep', 'calc/tiet-dien', 'calc/on-dinh', 'calc/kiem-tra']) require('../../kingpost/js/' + f + '.js');
-for (const f of ['bien-phap', 'calc/vat-lieu', 'calc/ttgh1', 'calc/ttgh2', 'calc/bo-sung', 'calc/bottom-up', 'bai/bottom-up']) require('../js/' + f + '.js');
+for (const f of ['bien-phap', 'calc/vat-lieu', 'calc/ttgh1', 'calc/ttgh2', 'calc/bo-sung', 'calc/kiem-tra-ck', 'bai/kiem-tra-ck', 'calc/bottom-up', 'bai/bottom-up']) require('../js/' + f + '.js');
 const HAM = globalThis.HAM, BU = HAM.calc.bottomUp;
 const gan = (a, b, e) => assert.ok(Math.abs(a - b) <= (e || 0.01), a + ' ≠ ' + b);
 const chay = (id, sua) => { const st = JSON.parse(JSON.stringify(HAM.bai[id].macDinh())); if (sua) sua(st); return HAM.bai[id].tinh(st); };
@@ -33,12 +33,32 @@ test('hệ chống thép: shoring φx 0,853; wale bền 0,815, ổn định ngo�
   gan(c.gBung, 1.45 * Math.sqrt(1050), 1e-9); gan(c.gCanh, 0.46 * Math.sqrt(1050), 1e-9);
 });
 
-test('liên kết hệ chống: bu lông 6,58 / 3,17 / 0; ụ bê tông d20 cần 8,19 > 7 thanh → không đạt; chọc thủng 2122', () => {
+test('liên kết hệ chống (Tân Phong): bu lông 6,58 / 3,17 / 0; ụ bê tông d20 cần 8,19 > 7 thanh → không đạt', () => {
   let k = chay('lien-ket-chong');
   gan(k.bu[0].Ncb, 93.85); gan(k.bu[0].Nvb, 109.48); gan(k.bu[0].nCan, 6.58); gan(k.bu[1].nCan, 3.17); gan(k.bu[2].nCan, 0);
   gan(k.u[0].Q1, 60.46); gan(k.u[0].nCan, 8.19); assert.equal(k.u[0].dat, false); assert.equal(k.dat, false);
-  gan(k.ct[0].um, 4100, 1e-9); gan(k.ct[0].Fb, 2122.365, 0.001);
+  assert.equal(k.ct.length, 0);
   k = chay('lien-ket-chong', (st) => { st.u[0].n = 9; }); assert.equal(k.dat, true);
+});
+
+test('semi top-down (thuyết minh barrette W800): shoring, chống xiên, shoring gia cường sàn', () => {
+  const k = chay('he-chong-semi'), d = k.dong;
+  gan(d[0].heSoSd, 0.878, 0.001); gan(d[2].heSoSd, 0.812, 0.001); gan(d[3].heSoSd, 0.606, 0.001);
+  // chống xiên H200: bền đàn hồi 1,087 nhưng me = 2,78 ≤ 20 → không bắt buộc (TCVN 5575), ổn định 0,742 → đạt như hồ sơ
+  gan(d[1].k.ktBen, 1.087, 0.001); assert.equal(d[1].benBatBuoc, false); gan(d[1].heSoSd, 0.742, 0.001); assert.equal(k.dat, true);
+  gan(d[1].k.lx, 40.6, 0.05); gan(d[1].k.ly, 68.9, 0.05);
+  // My = 0: không ra NaN
+  assert.ok(isFinite(d[2].k.ktDoManh) && isFinite(d[2].heSoSd));
+  const b = chay('he-chong-semi', (st) => { st.luonBen = true; }); assert.equal(b.dong[1].dat, false);
+  // trạng thái riêng, không dùng chung với bottom-up
+  assert.notEqual(HAM.bai['he-chong-semi'].macDinh().dong[0].P, HAM.bai['he-chong-thep'].macDinh().dong[0].P);
+});
+
+test('semi top-down: bu lông KV1–KV6, sàn T1/H1/H2 khớp hồ sơ; chọc thủng vách 2122,37, sàn 499,8', () => {
+  const k = chay('lien-ket-semi');
+  [9.1, 13.5, 14.9, 9.0, 4.0, 6.7, 8.3, 4.4, 1.0, 10.6, 9.2].forEach((n, i) => gan(k.bu[i].nCan, n, 0.06));
+  gan(k.bu[0].Nmin, 109.48); gan(k.ct[0].Fb, 2122.365, 0.001); gan(k.ct[1].um, 2800, 1e-9); gan(k.ct[1].Fb, 499.8, 0.001);
+  assert.equal(k.u.length, 0); assert.equal(k.dat, true);
 });
 
 test('đầu cọc cắm kingpost (EN 1994): βc giới hạn 2,5; F 4585,5 ≥ 3466', () => {
@@ -58,9 +78,10 @@ test('nền dưới coppha (TCVN 9362): R dầm 118,511, sàn 112,541; h tính t
   assert.ok(r.s > 0 && r.lun.length > 0);
 });
 
-test('bottom-up: các bước có bài đều đăng ký, có Word và Excel', () => {
+test('phân biện pháp: bottom-up theo Tân Phong; đầu cọc, nền coppha, chống xiên thuộc semi top-down', () => {
   const ids = HAM.bienPhap['bottom-up'].buoc.map((b) => b.bai).filter(Boolean);
-  ['cu-larsen', 'coc-vay', 'he-chong-thep', 'lien-ket-chong', 'dau-coc', 'nen-coppha'].forEach((id) => {
-    assert.ok(ids.includes(id), id); assert.ok(HAM.bai[id], id);
-  });
+  ['cu-larsen', 'coc-vay', 'he-chong-thep', 'lien-ket-chong', 'kt-dam'].forEach((id) => { assert.ok(ids.includes(id), id); assert.ok(HAM.bai[id], id); });
+  ['dau-coc', 'nen-coppha', 'kt-san'].forEach((id) => assert.ok(!ids.includes(id), id + ' thuộc semi top-down'));
+  const semi = HAM.bienPhap['semi-top-down'].buoc.map((b) => b.bai).filter(Boolean);
+  ['he-chong-semi', 'lien-ket-semi', 'dau-coc', 'nen-coppha', 'kt-dam', 'kt-san'].forEach((id) => assert.ok(semi.includes(id), id));
 });

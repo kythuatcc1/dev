@@ -10,16 +10,20 @@ may.listen(0, '127.0.0.1', async () => {
   const cong = may.address().port, b = await chromium.launch(), loi = [];
   try {
     const pg = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
-    pg.on('pageerror', (e) => loi.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error') loi.push(m.text()); });
+    pg.on('dialog', (d) => d.accept()); pg.on('pageerror', (e) => loi.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error') loi.push(m.text()); });
     await pg.goto(`http://127.0.0.1:${cong}/ham/index.html`); await pg.evaluate(() => localStorage.clear()); await pg.reload(); await pg.waitForSelector('#content h1');
     await pg.click('[data-action="chon-bien-phap"][data-id="bottom-up"]'); await pg.waitForSelector('#content h1');
-    const kiem = [['cu-larsen', /0[,.]687/], ['coc-vay', /108[,.]86/], ['he-chong', /0[,.]815/], ['lien-ket-chong', /KHÔNG ĐẠT/], ['dau-coc', /4\s?585/], ['nen-coppha', /118[,.]5/], ['kt-dam', /CB01/], ['kt-san', /0[,.]201|0[,.]20/]];
+    const kiem = [['cu-larsen', /0[,.]687/], ['coc-vay', /108[,.]86/], ['he-chong', /0[,.]671/], ['lien-ket-chong', /KHÔNG ĐẠT/], ['kt-dam', /CB01/]];
     let i = 1;
-    for (const [id, re] of kiem) {
+    const chup = async (kiem, tien) => { for (const [id, re] of kiem) {
       await pg.click('[data-trang="b-' + id + '"]'); await pg.waitForSelector('#vung-ket-qua');
       const t = await pg.textContent('#vung-ket-qua'); assert.match(t, re, id);
-      await pg.screenshot({ path: path.join(ra, 'bu-' + (i++) + '-' + id + '.png'), fullPage: true });
-    }
+      await pg.screenshot({ path: path.join(ra, tien + (i++) + '-' + id + '.png'), fullPage: true });
+    } };
+    await chup(kiem, 'bu-');
+    await pg.click('[data-trang="chon"]'); await pg.click('[data-action="chon-bien-phap"][data-id="semi-top-down"]');
+    await pg.waitForSelector('#content h1');
+    await chup([['he-chong-semi', /0[,.]878/], ['lien-ket-semi', /2\s?122/], ['dau-coc', /4\s?585/], ['nen-coppha', /118[,.]5/], ['kt-san', /0[,.]20/]], 'semi-');
     assert.deepEqual(loi, [], 'lỗi trang: ' + loi.join(' | '));
     console.log('OK – ảnh tại', ra);
   } catch (e) { console.error('LỖI', e.message, loi); process.exitCode = 1; } finally { await b.close(); may.close(); }

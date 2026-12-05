@@ -140,13 +140,15 @@
   };
 
   // ===================== HỆ CHỐNG THÉP =====================
-  XN['sheet_he-chong-thep'] = function (wb, st, kq) {
-    var ws = moSheet(wb, 'He chong thep', 'KIỂM TRA HỆ CHỐNG THÉP – TCVN 5575:2024', 'Đặc trưng tiết diện và hệ số φ, φe, c tra bảng do phần mềm (lõi kingpost) điền; các tỷ số ứng suất, độ mảnh, ổn định cục bộ là công thức.',
-      [18, 11, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 11]), S = "'He chong thep'!";
+  XN['sheet_he-chong-thep'] = function (wb, st, kq, tenSheet) {
+    var TEN = tenSheet || 'He chong thep';
+    var ws = moSheet(wb, TEN, 'KIỂM TRA HỆ CHỐNG THÉP – TCVN 5575:2024', 'Đặc trưng tiết diện và hệ số φ, φe, c tra bảng do phần mềm (lõi kingpost) điền; các tỷ số ứng suất, độ mảnh, ổn định cục bộ là công thức.',
+      [18, 11, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 11]), S = "'" + TEN + "'!";
     if (!kq || kq.loi.length) { ws.getCell('A4').value = 'Chưa đủ số liệu.'; return []; }
     var r = 3, P = {}; khoi(ws, r++, 'VẬT LIỆU', 30);
     P.fy = thamSo(ws, r++, 'fy (MPa)', st.fy, { nhap: true, fmt: '0' }); P.gM = thamSo(ws, r++, 'γM', st.gM, { nhap: true, fmt: '0.00' }); P.E = thamSo(ws, r++, 'E (MPa)', st.E, { nhap: true, fmt: '0' });
     P.gc = thamSo(ws, r++, 'γc', st.gc, { nhap: true, fmt: '0.00' }); P.f = thamSo(ws, r++, 'f = fy/γM (MPa)', '=' + P.fy + '/' + P.gM, { fmt: '0.0' });
+    P.lb = thamSo(ws, r++, 'Luôn kiểm tra bền (1 = có; 0 = theo TCVN 5575: me ≤ 20 không bắt buộc)', st.luonBen ? 1 : 0, { nhap: true, fmt: '0' });
     r++; khoi(ws, r++, 'KIỂM TRA TỪNG THANH', 30);
     var fg = P.f + '*' + P.gc;
     var b = bangDong(ws, r, [{ t: 'Thanh', v: function (x) { return x.in.ten; } }, { t: 'Loại', v: function (x) { return x.in.loai || ''; } },
@@ -157,12 +159,13 @@
       { k: 'P', t: 'N (kN)', nhap: true, fmt: '0.0', v: function (x) { return num(x.in.P) ? x.in.P : 0; } }, { k: 'M3', t: 'M khoẻ', nhap: true, fmt: '0.0', v: function (x) { return num(x.in.M3) ? x.in.M3 : 0; } }, { k: 'M2', t: 'M yếu', nhap: true, fmt: '0.0', v: function (x) { return num(x.in.M2) ? x.in.M2 : 0; } },
       { k: 'ben', t: 'Bền σ/(fγc)', v: function () { return '=(ABS([P])*10/[A]+ABS([M3])*1000/[Wx]+ABS([M2])*1000/[Wy])/(' + fg + ')'; } },
       { k: 'lx', t: 'λx', fmt: '0.0', v: function () { return '=[Lx]*100/[ix]'; } }, { k: 'ly', t: 'λy', fmt: '0.0', v: function () { return '=[Ly]*100/[iy]'; } },
-      { k: 'phi', t: 'φmin (tra)', v: function (x) { return Math.min(x.k.phiX, x.k.phiY); } }, { k: 'pex', t: 'φe,x (tra)', v: function (x) { return x.k.phiEx; } }, { k: 'pey', t: 'φe,y (tra)', v: function (x) { return x.k.phiEy; } }, { k: 'cpy', t: 'c·φy (tra)', v: function (x) { return x.k.c * x.k.phiY; } },
-      { k: 'od', t: 'Ổn định max', v: function (x) { return x.k.dang === 'Uốn xiên' ? x.k.ktOd : '=MAX(ABS([P])*10/([phi]*[A]),ABS([P])*10/([pex]*[A]),ABS([P])*10/([cpy]*[A]),ABS([P])*10/([pey]*[A]),' + (x.k.phiExy ? 'ABS([P])*10/(' + x.k.phiExy + '*[A])' : '0') + ')/(' + fg + ')'; } },
+      { k: 'phi', t: 'φmin (tra)', v: function (x) { return Math.min(x.k.phiX, x.k.phiY); } }, { k: 'pex', t: 'φe,x (tra)', v: function (x) { return x.k.phiEx; } }, { k: 'pey', t: 'φe,y (tra)', v: function (x) { return isFinite(x.k.phiEy) ? x.k.phiEy : '–'; } }, { k: 'cpy', t: 'c·φy (tra)', v: function (x) { return x.k.c * x.k.phiY; } },
+      { k: 'od', t: 'Ổn định max', v: function (x) { return x.k.dang === 'Uốn xiên' ? x.k.ktOd : '=MAX(ABS([P])*10/([phi]*[A]),ABS([P])*10/([pex]*[A]),ABS([P])*10/([cpy]*[A]),' + (isFinite(x.k.phiEy) ? 'ABS([P])*10/([pey]*[A]),' : '') + (isFinite(x.k.phiExy) && x.k.phiExy ? 'ABS([P])*10/(' + x.k.phiExy + '*[A])' : '0') + ')/(' + fg + ')'; } },
+      { k: 'me', t: 'me max (tra)', fmt: '0.00', v: function (x) { return isFinite(x.me) ? x.me : 999; } },
       { k: 'dm', t: 'λ/[λ]', v: function (x) { return '=MAX([lx],[ly])/' + x.k.lamGH; } },
       { k: 'lb', t: 'λ̄ min', fmt: '0.00', v: function () { return '=MIN([lx],[ly])*SQRT(' + P.f + '/' + P.E + ')'; } },
       { k: 'cb', t: 'Cục bộ max', v: function (x) { return x.cb ? '=MAX(([H]-2*[tf])/[tw]/(IF([lb]<2,1.3+0.15*[lb]^2,MIN(1.2+0.35*[lb],2.3))*SQRT(' + P.E + '/' + P.f + ')),(([B]-[tw])/2/[tf])/((0.36+0.1*MAX(0.8,MIN(4,[lb])))*SQRT(' + P.E + '/' + P.f + ')))' : 0; } },
-      { k: 'mx', t: 'Hệ số max', dam: true, v: function (x) { return '=MAX([ben],[od],[dm],[cb],' + (x.k.ktCat || 0) + ')'; } }, { k: 'kl', t: 'Kết luận', fmt: '@', dam: true, v: function () { return KL('[mx]<=1'); } }], kq.dong);
+      { k: 'mx', t: 'Hệ số max', dam: true, v: function (x) { return '=MAX(IF(OR([me]>20,' + P.lb + '=1),[ben],0),[od],[dm],[cb],' + (x.k.ktCat || 0) + ')'; } }, { k: 'kl', t: 'Kết luận', fmt: '@', dam: true, v: function () { return KL('[mx]<=1'); } }], kq.dong);
     r = b.r + 1;
     var hs = maxCot(ws, r++, 'Hệ số sử dụng lớn nhất', b, 'mx'), kl = ketLuanCot(ws, r++, 'Kết luận', b, 'kl'), gh = thamSo(ws, r++, 'Giới hạn', 1, { fmt: '0' });
     return [{ gh: true, mc: 'Hệ chống', ma: 'Bền, ổn định', ten: 'Hệ chống thép – hệ số sử dụng lớn nhất (' + kq.mx.in.ten + ')', fs: S + hs, fsYc: S + gh, dat: S + kl }];
@@ -173,14 +176,16 @@
     if (wLoi(ra, kq)) return ra;
     ra.push(W().doan('Thép fy = ' + st.fy + ' MPa, γM = ' + st.gM + ' → f = ' + f(st.fy / st.gM, 1) + ' MPa; E = ' + st.E + ' MPa; γc = ' + st.gc + '.'));
     wBang(ra, o, 'Kiểm tra hệ chống thép', ['Thanh', 'Tiết diện', 'Ltt x/y (m)', 'N / Mx / My', 'Bền', 'Ổn định', 'Độ mảnh', 'Cục bộ', 'KL'], kq.dong.map(function (x) {
-      return [x.in.ten, 'H' + x.in.H + '×' + x.in.B + '×' + x.in.tw + '×' + x.in.tf, f(x.Lx, 2) + ' / ' + f(x.Ly, 2), f(x.in.P || 0, 0) + ' / ' + f(x.in.M3 || 0, 0) + ' / ' + f(x.in.M2 || 0, 0), f(x.k.ktBen, 3), f(x.k.ktOd, 3), f(x.k.ktDoManh, 3), x.cb ? f(x.cb.heSoSd, 3) : '–', KLW(x.dat)];
+      return [x.in.ten, 'H' + x.in.H + '×' + x.in.B + '×' + x.in.tw + '×' + x.in.tf, f(x.Lx, 2) + ' / ' + f(x.Ly, 2), f(x.in.P || 0, 0) + ' / ' + f(x.in.M3 || 0, 0) + ' / ' + f(x.in.M2 || 0, 0), f(x.k.ktBen, 3) + (x.benBatBuoc ? '' : '*'), f(x.k.ktOd, 3), f(x.k.ktDoManh, 3), x.cb ? f(x.cb.heSoSd, 3) : '–', KLW(x.dat)];
     }), [1500, 1500, 1000, 1300, 700, 800, 800, 700, 638]);
+    if (kq.dong.some(function (x) { return !x.benBatBuoc; })) ra.push(W().doan('(*) Cấu kiện đặc chịu nén lệch tâm có độ lệch tâm tính đổi me ≤ 20, tiết diện không giảm yếu: theo TCVN 5575 không bắt buộc kiểm tra bền – hệ số bền chỉ để tham khảo, không dùng để kết luận.'));
     return ra;
   };
 
   // ===================== LIÊN KẾT HỆ CHỐNG =====================
-  XN['sheet_lien-ket-chong'] = function (wb, st, kq) {
-    var ws = moSheet(wb, 'Lien ket chong', 'LIÊN KẾT HỆ CHỐNG: BU LÔNG, Ụ BÊ TÔNG, CHỌC THỦNG', 'Bu lông: [N]vb = fvb·γb·A·nv; [N]cb = fcb·γb·d·Σt; n ≥ N·cosα/([N]min·γc). Ụ bê tông: n ≥ N·cosα/(πd²/4·0,58fy/γM). Chọc thủng: F ≤ α·Rbt·um·h0.', [30, 11, 11, 11, 11, 11, 11, 11, 11, 11, 12]), S = "'Lien ket chong'!";
+  XN['sheet_lien-ket-chong'] = function (wb, st, kq, tenSheet) {
+    var TEN = tenSheet || 'Lien ket chong';
+    var ws = moSheet(wb, TEN, 'LIÊN KẾT HỆ CHỐNG: BU LÔNG, Ụ BÊ TÔNG, CHỌC THỦNG', 'Bu lông: [N]vb = fvb·γb·A·nv; [N]cb = fcb·γb·d·Σt; n ≥ N·cosα/([N]min·γc). Ụ bê tông: n ≥ N·cosα/(πd²/4·0,58fy/γM). Chọc thủng: F ≤ α·Rbt·um·h0.', [30, 11, 11, 11, 11, 11, 11, 11, 11, 11, 12]), S = "'" + TEN + "'!";
     if (!kq || kq.loi.length) { ws.getCell('A4').value = 'Chưa đủ số liệu.'; return []; }
     var r = 3, out = [], bl = st.bl;
     if (kq.bu.length) {
