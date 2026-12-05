@@ -29,7 +29,7 @@
     st.san.forEach(function (t, i) {
       ws.getCell(r, 1).value = t.ten || ('Sàn ' + (i + 1));
       [['N', '0.00'], ['L', '0.00'], ['delta1', '0.000'], ['delta2', '0.000'], ['gamma', '0.00']].forEach(function (k, j) { dat(ws.getCell(r, 2 + j), num(t[k[0]]) ? t[k[0]] : (k[0] === 'gamma' ? 1 : ''), { nhap: true, fmt: k[1] }); });
-      dat(ws.getCell(r, 7), '=B' + r + '*C' + r + '/(SUM(D' + r + ':E' + r + ')/1000)', { fmt: '#,##0' }); dat(ws.getCell(r, 8), '=F' + r + '*G' + r, { fmt: '#,##0', dam: true });
+      dat(ws.getCell(r, 7), '=IF(SUM(D' + r + ':E' + r + ')>0,B' + r + '*C' + r + '/(SUM(D' + r + ':E' + r + ')/1000),"chưa nhập Δ")', { fmt: '#,##0' }); dat(ws.getCell(r, 8), '=IF(ISNUMBER(G' + r + '),F' + r + '*G' + r + ',"chưa kiểm tra")', { fmt: '#,##0', dam: true });
       if (t.nguon) ws.getCell(r, 9).value = t.nguon; r++;
     });
     r++; tieuDeKhoi(ws, r++, 'TẢI XE THI CÔNG', 8);
@@ -37,7 +37,7 @@
     var x = st.xe, xL = d('Chiều dài vệt bánh', 'L', num(x.L) ? x.L : '', 'm', { nhap: true, fmt: '0.00' }), xB = d('Chiều rộng vệt bánh', 'B', num(x.B) ? x.B : '', 'm', { nhap: true, fmt: '0.00' }),
       w1 = d('Tải trục 1', 'W1', num(x.W1) ? x.W1 : '', 'kN', { nhap: true, fmt: '0.0' }), w2 = d('Tải trục 2', 'W2', num(x.W2) ? x.W2 : '', 'kN', { nhap: true, fmt: '0.0' }), gq = d('Hệ số tải trọng', 'γQ', num(x.gammaQ) ? x.gammaQ : 1.3, '', { nhap: true, fmt: '0.00' });
     var W = d('Tải tính toán', 'W', '=(' + w1 + '+' + w2 + ')*' + gq, 'kN', { fmt: '0.0' });
-    d('Tải phân bố quy đổi', 'q', '=' + W + '/(' + xL + '*' + xB + ')', 'kN/m²', { dam: true });
+    d('Tải phân bố quy đổi', 'q', '=IF(' + xL + '*' + xB + '>0,' + W + '/(' + xL + '*' + xB + '),"chưa nhập L, B")', 'kN/m²', { dam: true });
     return [];
   }
 
@@ -58,13 +58,13 @@
     if (num(kq.msfMin && kq.msfMin.msf)) {
       var ms = d('ΣMsf nhỏ nhất', '=MIN(C' + a + ':C' + b + ')', '', { fmt: '0.000' }), yc = d('ΣMsf yêu cầu', kq.msfYc == null ? '' : kq.msfYc, '', { nhap: true, fmt: '0.00' });
       var kl2 = d('Kết luận ổn định', '=IF(' + ms + '>=' + yc + ',"ĐẠT","KHÔNG ĐẠT")', '', { dam: true });
-      if (kq.msfYc != null) ra.push({ gh: true, mc: 'Tường vây', ma: 'Msf', ten: 'ΣMsf nhỏ nhất ≥ yêu cầu', fs: "PLAXIS!" + ms, fsYc: "PLAXIS!" + yc, dat: "PLAXIS!" + kl2 });
+      if (kq.msfYc != null) ra.push({ gh: true, mc: 'Tường vây', ma: 'Msf', ten: 'Hệ số ổn định ΣMsf nhỏ nhất ≥ yêu cầu', fs: "PLAXIS!" + ms, fsYc: "PLAXIS!" + yc, dat: "PLAXIS!" + kl2 });
     }
     if (kq.neo && kq.neo.length) {
       r++; tieuDeKhoi(ws, r++, 'LỰC LỚN NHẤT TRONG ANCHOR / THANH CHỐNG', 4);
       kq.neo.forEach(function (n) { ws.getCell(r, 1).value = n.ten; dat(ws.getCell(r, 2), n.F, { nhap: true, fmt: '0.0' }); ws.getCell(r, 3).value = 'kN/m'; ws.getCell(r, 4).value = n.pha; r++; });
     }
-    if (kq.gioiHan != null) ra.unshift({ gh: true, mc: 'Tường vây', ma: 'Ux', ten: 'Chuyển vị ngang tường lớn nhất ≤ H/' + kq.mau, fs: 'PLAXIS!' + ux, fsYc: 'PLAXIS!' + gh, dat: 'PLAXIS!' + kl });
+    if (kq.gioiHan != null) ra.unshift({ gh: true, mc: 'Tường vây', ma: 'Ux', ten: 'Chuyển vị ngang tường lớn nhất (mm) ≤ H/' + kq.mau, fs: 'PLAXIS!' + ux, fsYc: 'PLAXIS!' + gh, dat: 'PLAXIS!' + kl });
     return ra;
   }
 

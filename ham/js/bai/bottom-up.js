@@ -198,7 +198,7 @@
       var r = [], m;
       if (kq.bu.length) { m = maxBy(kq.bu, function (x) { return x.heSoSd; }); r.push({ gh: true, mc: 'Liên kết', ma: 'Bu lông', ten: 'Bu lông shoring – wale: n cần / n bố trí (' + m.in.ten + ')', fs: m.heSoSd, fsYc: 1, dat: kq.bu.every(function (x) { return x.dat; }) }); }
       if (kq.u.length) { m = maxBy(kq.u, function (x) { return x.heSoSd; }); r.push({ gh: true, mc: 'Liên kết', ma: 'Ụ BT', ten: 'Thép chống trượt ụ bê tông: n cần / n bố trí (' + m.in.ten + ')', fs: m.heSoSd, fsYc: 1, dat: kq.u.every(function (x) { return x.dat; }) }); }
-      if (kq.ct.length) { m = maxBy(kq.ct, function (x) { return x.heSoSd; }); r.push({ gh: true, mc: 'Liên kết', ma: 'Chọc thủng', ten: 'Chọc thủng do thanh chống: F/Fb (' + m.in.ten + ')', fs: m.heSoSd, fsYc: 1, dat: kq.ct.every(function (x) { return x.dat; }) }); }
+      if (kq.ct.length) { m = maxBy(kq.ct, function (x) { return x.heSoSd; }); r.push({ gh: true, mc: 'Liên kết', ma: 'Chọc thủng', ten: 'Chọc thủng: F/Fu (' + m.in.ten + ')', fs: m.heSoSd, fsYc: 1, dat: kq.ct.every(function (x) { return x.dat; }) }); }
       return r;
     },
     trang: {

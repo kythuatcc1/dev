@@ -49,7 +49,8 @@ function trangThaiMd31() {
   return s;
 }
 
-(async () => {
+module.exports = { trangThaiMd31 };
+if (require.main === module) (async () => {
   const s = trangThaiMd31(), k = HAM.tinhTatCa(s);
   const tom = { buoc: k.buoc.map((b) => ({ so: b.so, id: b.id, ten: b.ten, trangThai: b.trangThai, ghi: b.ghi })), bai: {} };
   const B = k.bai;

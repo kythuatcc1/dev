@@ -29,3 +29,7 @@
 - Lệnh cầu nối `thanh-doc` (LenhKingpost.cs, moiHuong) + `ham/js/etabs-tu-dong.js` (thẻ "Lấy nội lực tự động từ ETABS (API)" tự chèn trước trang nhập của bài có `HAM.etabsTuDong.ap[id]`; hành động `etd-lay` / `etd-file`, trạng thái `st.etabsTD`).
 - Bài nối: he-chong-thep/semi, lien-ket-chong/semi, dau-coc, coc-kingpost, lien-ket-kingpost, lien-ket-bctt (mối nối theo cao độ zNoi), kt-dam, kt-san (vỏ: AreaForceShell M11/M22; giả lập: dòng A/AP/PS/GA/CHONA/NLV trong GiaLapKingpost.cs). Tài liệu: `ham/docs/etabs-tu-dong.md`. Excel: dòng A3 sheet 'Tong hop' ghi nguồn.
 - Thử: `tools/thu-cau-noi-thanh.js` (.NET 8), `tests/etabs-tu-dong.test.js`, `tools/thu-giao-dien-etabs.js`.
+
+## Kiểm tra lại toàn bộ Excel (2026-12-05)
+- `node ham/tools/kiem-tra-excel-toan-bo.js [ra]`: mỗi biện pháp (semi dùng trạng thái MD3-1 của `chay-toan-bo-md31.js`, đã export `trangThaiMd31`) → xuất workbook → LibreOffice tính lại → 0 ô lỗi, bảng 'Tong hop' khớp giá trị + kết luận phần mềm (khớp tên dòng, cho phép Excel bỏ phần '(dòng lớn nhất)'). Chạy sau mọi sửa công thức.
+- Cọc vây: Excel tính Mu đúng tại c (ô nhập 'c tại N', kiểm N(c) = N cọc), chỉ nội suy biểu đồ khi người dùng sửa N mà không sửa c.

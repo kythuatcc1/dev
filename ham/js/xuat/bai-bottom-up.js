@@ -71,7 +71,7 @@
 
   // ===================== CỌC VÂY TRÒN =====================
   XN['sheet_coc-vay'] = function (wb, st, kq) {
-    var ws = moSheet(wb, 'Coc vay', 'CỌC VÂY BTCT TRÒN – BIỂU ĐỒ TƯƠNG TÁC M–N (TCVN 5574:2018)', 'Tương thích biến dạng: εb2 = 0,0035, khối ứng suất Rb cao 0,8x, σs = Es·εs trong ±Rs. Mu(N) nội suy tuyến tính giữa các điểm của biểu đồ.', [30, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12]), S = "'Coc vay'!";
+    var ws = moSheet(wb, 'Coc vay', 'CỌC VÂY BTCT TRÒN – BIỂU ĐỒ TƯƠNG TÁC M–N (TCVN 5574:2018)', 'Tương thích biến dạng: εb2 = 0,0035, khối ứng suất Rb cao 0,8x, σs = Es·εs trong ±Rs. Mu(N) tính đúng tại c (ô nhập, kiểm N(c) = N cọc); sửa N mà không sửa c → nội suy biểu đồ.', [30, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12]), S = "'Coc vay'!";
     if (!kq || kq.loi.length) { ws.getCell('A4').value = 'Chưa đủ số liệu.'; return []; }
     var r = 3, P = {}; khoi(ws, r++, 'TIẾT DIỆN VÀ VẬT LIỆU', 12);
     P.D = thamSo(ws, r++, 'D (mm)', st.D, { nhap: true, fmt: '0' }); P.R = thamSo(ws, r++, 'R = D/2 (mm)', '=' + P.D + '/2', { fmt: '0.0' });
@@ -102,9 +102,19 @@
       var rn = cN + a0 + ':' + cN + a1, rm = cM + a0 + ':' + cM + a1, k = 'MATCH(' + Nc + ',' + rn + ',1)';
       return 'IF(' + Nc + '<' + cN + a0 + ',0,IF(' + Nc + '>=' + cN + a1 + ',INDEX(' + rm + ',' + (a1 - a0 + 1) + '),INDEX(' + rm + ',' + k + ')+(' + Nc + '-INDEX(' + rn + ',' + k + '))*(INDEX(' + rm + ',' + k + '+1)-INDEX(' + rm + ',' + k + '))/(INDEX(' + rn + ',' + k + '+1)-INDEX(' + rn + ',' + k + '))))';
     };
+    // N, M tại chiều cao vùng nén c (ô tham chiếu) – cùng công thức các cột biểu đồ; Mu lấy đúng tại c khi N(c) = N cọc, nếu không thì nội suy biểu đồ
+    var sg = function (c, sv) { var e = P.Es + '*0.0035*(' + c + '-(' + P.R + '-(' + sv + ')*' + rY + '))/' + c; return '(ABS(' + e + '+' + P.Rs + ')-ABS(' + e + '-' + P.Rs + '))/2'; };
+    var thC = function (c) { return 'ACOS(MAX(-1,MIN(1,(' + P.R + '-MIN(0.8*' + c + ',' + P.D + '))/' + P.R + ')))'; };
+    var acC = function (c) { var t = thC(c); return P.R + '^2*(' + t + '-SIN(' + t + ')*COS(' + t + '))'; };
+    var ycAc = function (c) { return '2/3*(' + P.R + '*SIN(' + thC(c) + '))^3'; };   // Ac·yc
+    var nTai = function (c, sv) { return '(' + P.Rb + '*' + acC(c) + '+SUMPRODUCT(' + rA + ',' + sg(c, sv) + '))/1000'; };
+    var mTai = function (c, sv) { return '(' + P.Rb + '*' + ycAc(c) + (sv === '1' ? '+' : '-') + 'SUMPRODUCT(' + rA + ',' + sg(c, sv) + ',' + rY + '))/1000000'; };
     var b = bangDong(ws, r, [{ t: 'Trường hợp', v: function (x) { return x.ten; } }, { k: 'M', t: 'M (kN·m/m)', nhap: true, fmt: '0.00', v: function (x) { return x.in.M; } }, { k: 'N', t: 'N (kN/m)', nhap: true, fmt: '0.00', v: function (x) { return x.in.N; } },
       { k: 's', t: 's (m)', nhap: true, fmt: '0.00', v: function (x) { return x.in.s; } }, { k: 'Mc', t: 'M cọc (kN·m)', fmt: '0.00', v: function () { return '=[M]*[s]'; } }, { k: 'Nc', t: 'N cọc (kN)', fmt: '0.00', v: function () { return '=[N]*[s]'; } },
-      { k: 'Mu', t: 'Mu(N) (kN·m)', fmt: '0.00', v: function () { return '=IF([Mc]>=0,' + ip('F', 'G', '[Nc]') + ',' + ip('H', 'I', '[Nc]') + ')'; } },
+      { k: 'c', t: 'c tại N (mm) – phần mềm tìm', nhap: true, fmt: '0.000', v: function (x) { return Math.max(x.c || 0, 0.001); } },
+      { k: 'Nk', t: 'N(c) kiểm (kN)', fmt: '0.00', v: function () { return '=IF([Mc]>=0,' + nTai('[c]', '1') + ',' + nTai('[c]', '-1') + ')'; } },
+      { k: 'Mu', t: 'Mu(N) (kN·m)', fmt: '0.00', v: function () {
+        return '=IF(ABS([Nk]-[Nc])<=MAX(0.01,0.00001*ABS([Nc])),IF([Mc]>=0,' + mTai('[c]', '1') + ',' + mTai('[c]', '-1') + '),IF([Mc]>=0,' + ip('F', 'G', '[Nc]') + ',' + ip('H', 'I', '[Nc]') + '))'; } },
       { k: 'k', t: 'M/Mu', v: function () { return '=IF([Mu]>0,ABS([Mc])/[Mu],99)'; } }, { k: 'kl', t: 'Kết luận', fmt: '@', dam: true, v: function () { return KL('[k]<=1'); } }],
       kq.dong.map(function (x, i) { return Object.assign({}, x, { in: (st.dong || []).filter(function (q) { return num(q.M) && num(q.N); })[i] }); }));
     r = b.r + 1;
