@@ -27,5 +27,5 @@
 
 ## ETABS tự động (2026-12-05)
 - Lệnh cầu nối `thanh-doc` (LenhKingpost.cs, moiHuong) + `ham/js/etabs-tu-dong.js` (thẻ "Lấy nội lực tự động từ ETABS (API)" tự chèn trước trang nhập của bài có `HAM.etabsTuDong.ap[id]`; hành động `etd-lay` / `etd-file`, trạng thái `st.etabsTD`).
-- Bài nối: he-chong-thep/semi, lien-ket-chong/semi, dau-coc, coc-kingpost, lien-ket-kingpost, lien-ket-bctt, kt-dam. Chưa: kt-san (cần AreaForceShell). Tài liệu: `ham/docs/etabs-tu-dong.md`. Excel: dòng A3 sheet 'Tong hop' ghi nguồn.
+- Bài nối: he-chong-thep/semi, lien-ket-chong/semi, dau-coc, coc-kingpost, lien-ket-kingpost, lien-ket-bctt (mối nối theo cao độ zNoi), kt-dam, kt-san (vỏ: AreaForceShell M11/M22; giả lập: dòng A/AP/PS/GA/CHONA/NLV trong GiaLapKingpost.cs). Tài liệu: `ham/docs/etabs-tu-dong.md`. Excel: dòng A3 sheet 'Tong hop' ghi nguồn.
 - Thử: `tools/thu-cau-noi-thanh.js` (.NET 8), `tests/etabs-tu-dong.test.js`, `tools/thu-giao-dien-etabs.js`.

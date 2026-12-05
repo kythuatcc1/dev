@@ -24,11 +24,11 @@
     return { laI: laI, laChuNhat: s.loai === 'Rectangular' || s.loai === '8', H: mm(s.T3), B: mm(s.T2), tw: laI ? mm(s.Tw) : '', tf: laI ? mm(s.Tf) : '' };
   }
   // Bao nội lực thanh i: N nén / kéo lớn nhất, |M2|, |M3|, |V2|, |V3| lớn nhất; M3 nhỏ / lớn nhất theo trạm (cho dầm)
-  function thongKe(kq, i, tenToHop) {
+  function thongKe(kq, i, tenToHop, locTram) {
     var th = kq.toHop || [], chon = tenToHop && tenToHop.length ? tenToHop.map(function (x) { return x.toLowerCase(); }) : null;
     var o = { so: 0, Nnen: 0, Nkeo: 0, M2: 0, M3: 0, V2: 0, V3: 0, thNnen: '', tram: {} };
     (kq.noiLuc || []).forEach(function (r) {
-      if (r[0] !== i) return;
+      if (r[0] !== i || (locTram && !locTram(r[2]))) return;
       var ten = th[r[1]] || ''; if (chon && chon.indexOf(ten.toLowerCase()) < 0) return;
       o.so++;
       if (-r[3] > o.Nnen) { o.Nnen = -r[3]; o.thNnen = ten; }
@@ -41,8 +41,8 @@
   }
   function kiemTraKq(kq) {
     var loi = [];
-    if (!kq || !dsThanh(kq).length) loi.push('Kết quả cầu nối không có thanh nào (cần lệnh "thanh-doc" hoặc "kingpost-doc").');
-    else if (!(kq.noiLuc || []).length) loi.push('Kết quả cầu nối chưa có nội lực – nhập tên tổ hợp rồi lấy lại.');
+    if (!kq || (!dsThanh(kq).length && !(kq.vo || []).length)) loi.push('Kết quả cầu nối không có thanh / vỏ nào (cần lệnh "thanh-doc" hoặc "kingpost-doc").');
+    else if (!(kq.noiLuc || []).length && !(kq.noiLucVo || []).length) loi.push('Kết quả cầu nối chưa có nội lực – nhập tên tổ hợp rồi lấy lại.');
     return loi;
   }
   // giữ các ô người dùng đã nhập (μ, e0, fy riêng, α, n bố trí…) theo tên dòng
@@ -106,16 +106,38 @@
     return { so: 1, canhBao: ['Đã gán Nmax = P cọc = ' + tron(mx, 1) + ' kN (N nén lớn nhất). Lực cắt / mô men mối nối kiểm tra lại theo vị trí nối.'] };
   };
   // Liên kết kingpost theo BCTT: mối nối (M2, M3, V2, V3 có dấu theo trị tuyệt đối lớn nhất) và đinh chân cọc (Fp = P nén, âm)
+  // Trạm gần cao độ z nhất của thanh đứng t (null nếu thanh không đi qua z)
+  function tramTaiZ(kq, i, t, z) {
+    var z1 = Math.min(t.zI, t.zJ), z2 = Math.max(t.zI, t.zJ); if (!num(z) || z < z1 - 1e-6 || z > z2 + 1e-6) return null;
+    var L = t.L || (z2 - z1) || 1, tot = null, d = Infinity;
+    (kq.noiLuc || []).forEach(function (r) {
+      if (r[0] !== i) return;
+      var zz = num(t.xI) ? t.zI + r[2] / L * (t.zJ - t.zI) : z1 + r[2];   // kingpost-doc: zI = đáy, trạm tính từ đáy (gần đúng)
+      if (Math.abs(zz - z) < d - 1e-9) { d = Math.abs(zz - z); tot = r[2]; }
+    });
+    return tot;
+  }
   ap['lien-ket-bctt'] = function (st, kq) {
-    var noi = [], coc = [];
+    var noi = [], coc = [], zN = st.etabsTD && st.etabsTD.zNoi, coZ = num(zN), boQua = 0;
     dsThanh(kq).forEach(function (t, i) {
       var s = thongKe(kq, i, thChon(st)); if (!s.so) return;
-      var ten = tenThanh(t), c = cu(st.noi && st.noi.dong, ten);
-      noi.push(Object.assign({}, c, { ten: ten, M2: tron(s.M2), M3: tron(s.M3), V2: tron(s.V2), V3: tron(s.V3) }));
+      var ten = tenThanh(t);
       coc.push({ ten: ten, Fp: -tron(s.Nnen) });
+      var sn = s;
+      if (coZ) {
+        var tram = tramTaiZ(kq, i, t, zN);
+        if (tram == null) { boQua++; return; }
+        sn = thongKe(kq, i, thChon(st), function (x) { return Math.abs(x - tram) < 1e-6; });
+      }
+      var c = cu(st.noi && st.noi.dong, ten + (coZ ? ' @' + zN : ''));
+      noi.push(Object.assign({}, c, { ten: ten + (coZ ? ' @' + zN : ''), M2: tron(sn.M2), M3: tron(sn.M3), V2: tron(sn.V2), V3: tron(sn.V3) }));
     });
-    if (noi.length) { st.noi = st.noi || {}; st.noi.dong = noi; st.coc = st.coc || {}; st.coc.dong = coc; }
-    return { so: noi.length, canhBao: noi.length ? ['Mối nối: M, V lấy bao trị tuyệt đối trên cả thanh – nếu mối nối ở một cao độ xác định, sửa lại theo trạm tương ứng.'] : [] };
+    if (coc.length) { st.coc = st.coc || {}; st.coc.dong = coc; }
+    if (noi.length) { st.noi = st.noi || {}; st.noi.dong = noi; }
+    var cb = [];
+    if (!coZ && noi.length) cb.push('Mối nối: chưa nhập cao độ mối nối → M, V lấy bao trị tuyệt đối trên cả thanh.');
+    if (coZ && boQua) cb.push(boQua + ' thanh không đi qua cao độ mối nối ' + zN + ' m – không đưa vào bảng mối nối.');
+    return { so: coc.length, canhBao: cb };
   };
   // Kiểm tra dầm (TCVN 5574:2018): gối trái / nhịp / gối phải của mỗi dầm ngang; M tính toán từ tổ hợp cực hạn,
   // Mtc / Mdh từ tổ hợp tiêu chuẩn toàn phần / dài hạn (để trống → chưa kiểm tra nứt). ETABS: M3 âm ở gối (đảo dấu nếu mô hình ngược).
@@ -148,17 +170,50 @@
     return { so: dong.length, canhBao: cb };
   };
 
-  var BAI_DAM = { 'kt-dam': true };
-  function macDinhTD() { return { nguon: 'group', group: '', toHop: '', toHopTc: '', toHopDh: '', chayPT: false, dauM3: false, nguonDaLay: '' }; }
+  // Kiểm tra sàn (dải b = 1 000 mm): mô men vỏ M11 hoặc M22 (kN·m/m) cực trị trên các nút của từng ô vỏ → dòng gối (M âm) và nhịp (M dương).
+  ap['kt-san'] = function (st, kq) {
+    var e = st.etabsTD || {}, dau = e.dauM3 ? -1 : 1, k = e.phuongM === 'M22' ? 4 : 3, th = kq.toHop || [], mau = (st.dong || [])[0] || {};
+    var tt = cat(e.toHop), tc = cat(e.toHopTc), dh = cat(e.toHopDh), dong = [], cb = [];
+    var cuc = function (vi, ds) {   // { goi: M âm nhất, nhip: M dương lớn nhất } trên các nút, theo nhóm tổ hợp
+      if (!ds.length) return null;
+      var c = ds.map(function (x) { return x.toLowerCase(); }), o = { goi: 0, nhip: 0, so: 0 };
+      (kq.noiLucVo || []).forEach(function (r) {
+        if (r[0] !== vi || c.indexOf(String(th[r[1]] || '').toLowerCase()) < 0) return;
+        var M = dau * r[k]; o.so++; o.goi = Math.min(o.goi, M); o.nhip = Math.max(o.nhip, M);
+      });
+      return o.so ? o : null;
+    };
+    (kq.vo || []).forEach(function (v, vi) {
+      var u = cuc(vi, tt); if (!u) return;
+      var c1 = cuc(vi, tc), c2 = cuc(vi, dh), ten = v.ten + ' (' + (k === 3 ? 'M11' : 'M22') + ')', h = num(v.day) ? tron(v.day * 1000, 0) : mau.h;
+      [['goiT', 'goi'], ['nhip', 'nhip']].forEach(function (x) {
+        if (!(x[1] === 'goi' ? u.goi < 0 : u.nhip > 0)) return;
+        var cc = (st.dong || []).filter(function (r) { return r.ten === ten && r.viTri === x[0]; })[0] || {};
+        dong.push(Object.assign({}, mau, { keo: '', nen: '' }, cc, { ten: ten, viTri: x[0], b: 1000, h: h,
+          M: tron(u[x[1]]), Mtc: c1 ? tron(c1[x[1]]) : '', Mdh: c2 ? tron(c2[x[1]]) : '' }));
+      });
+      if (!(st.nhip || []).some(function (r) { return r.ten === ten; })) (st.nhip = st.nhip || []).push({ ten: ten, L: '', n: 250, fEtabs: '' });
+    });
+    if (dong.length) { st.dong = dong; st.nhip = (st.nhip || []).filter(function (r) { return dong.some(function (d) { return d.ten === r.ten; }); }); }
+    if (dong.length) cb.push('Mô men vỏ lấy cực trị tại nút: gần cột / kingpost có đỉnh cục bộ – nên lấy theo group dải sàn (giữa nhịp, mép gối) và xem lại với biểu đồ ETABS.');
+    if (dong.length && !tc.length) cb.push('Chưa nhập tổ hợp tiêu chuẩn → Mtc, Mdh để trống: chưa kiểm tra nứt / võng.');
+    if (dong.some(function (d) { return !d.keo; })) cb.push('Nhập cốt thép kéo / nén cho các dải mới; nhập L nhịp để tính võng.');
+    return { so: dong.length, canhBao: cb };
+  };
+
+  var BAI_DAM = { 'kt-dam': true, 'kt-san': true }, BAI_NOI = { 'lien-ket-bctt': true };
+  function macDinhTD() { return { nguon: 'group', group: '', toHop: '', toHopTc: '', toHopDh: '', chayPT: false, dauM3: false, phuongM: 'M11', zNoi: '', nguonDaLay: '' }; }
   function the(a, ctx, id) {
     var st = ctx.st, P = ctx.P; if (!st.etabsTD) st.etabsTD = macDinhTD();
-    var e = st.etabsTD, U = CC1.ui, dam = BAI_DAM[id];
+    var e = st.etabsTD, U = CC1.ui, dam = BAI_DAM[id], san = id === 'kt-san';
     return U.the('Lấy nội lực tự động từ ETABS (API)',
       '<div class="params">' + a.oChon(P + 'etabsTD.nguon', [{ v: 'group', t: 'Theo group' }, { v: 'chon', t: 'Các thanh đang chọn trong ETABS' }], 'Lấy thanh', '', '') + '</div>' +
       '<div class="grid-2">' + (e.nguon === 'chon' ? '' : a.oChu(P + 'etabsTD.group', 'Group trong ETABS')) +
       a.oChu(P + 'etabsTD.toHop', dam ? 'Tổ hợp cực hạn (nhiều tên cách dấu phẩy → bao)' : 'Tổ hợp (nhiều tên cách dấu phẩy → bao; "*" = mọi tổ hợp)') +
       (dam ? a.oChu(P + 'etabsTD.toHopTc', 'Tổ hợp tiêu chuẩn toàn phần (nứt ngắn hạn)') + a.oChu(P + 'etabsTD.toHopDh', 'Tổ hợp tiêu chuẩn dài hạn (nứt dài hạn, võng)') : '') + '</div>' +
-      '<p>' + a.oTick(P + 'etabsTD.chayPT', 'Mô hình chưa có kết quả thì tự chạy phân tích') + (dam ? ' ' + a.oTick(P + 'etabsTD.dauM3', 'Đảo dấu M3 (mô hình cho gối dương)') : '') + '</p>' +
+      (san || BAI_NOI[id] ? '<div class="params">' + (san ? a.oChon(P + 'etabsTD.phuongM', [{ v: 'M11', t: 'M11 (theo trục 1 của vỏ)' }, { v: 'M22', t: 'M22 (theo trục 2 của vỏ)' }], 'Mô men dải sàn', '', '') : '') +
+        (BAI_NOI[id] ? a.oNhapSo(P + 'etabsTD.zNoi', 'Cao độ mối nối kingpost (trống = bao cả thanh)', 'z', 'm') : '') + '</div>' : '') +
+      '<p>' + a.oTick(P + 'etabsTD.chayPT', 'Mô hình chưa có kết quả thì tự chạy phân tích') + (dam ? ' ' + a.oTick(P + 'etabsTD.dauM3', san ? 'Đảo dấu M (mô hình cho gối dương)' : 'Đảo dấu M3 (mô hình cho gối dương)') : '') + '</p>' +
       '<p class="hang-nut"><button type="button" class="btn" data-action="etd-lay" data-bai="' + id + '">Lấy nội lực từ ETABS</button>' +
       '<button type="button" class="btn btn-ghost" data-action="etd-file" data-bai="' + id + '">Mở file kết quả cầu nối (.json)</button></p>' +
       (e.nguonDaLay ? '<p class="hint">Đang dùng: ' + U.esc(e.nguonDaLay) + '</p>' : '') +

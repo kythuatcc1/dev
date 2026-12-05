@@ -11,7 +11,8 @@
 //   Đơn vị kN, m (đặt kN_m_C khi đọc rồi trả lại đơn vị cũ của người dùng). App (kingpost/js/calc/etabs-nhap.js) đổi đơn vị.
 // Lệnh "thanh-doc" (HAM – mọi bài kiểm tra lấy nội lực thanh): như trên nhưng giữ thanh MỌI phương (cột, dầm, thanh chống xiên),
 //   trả ketQua.thanh = [{ ten, label, story, tietDien, goc, xI, yI, zI, xJ, yJ, zJ, L }] thay cho cot; tiết diện chữ nhật đọc thêm T3, T2;
-//   vật liệu bê tông đọc thêm Fc. App: ham/js/etabs-tu-dong.js.
+//   vật liệu bê tông đọc thêm Fc. Vỏ (sàn, ObjectType 5) trong group / vùng chọn: ketQua.vo = [{ ten, tietDien, day, diem: [[x,y,z]], tenDiem }],
+//   noiLucVo = [[chỉ số vỏ, chỉ số tổ hợp, chỉ số điểm trong vỏ, M11, M22, M12, V13, V23]] (AreaForceShell, kN·m/m, kN/m). App: ham/js/etabs-tu-dong.js.
 // Mỗi lệnh API ghi vào thuHam (thành công / lỗi) để chẩn đoán trên máy thật.
 using System;
 using System.Collections.Generic;
@@ -122,7 +123,8 @@ namespace MctEtabs
                 int[] loai = SoNguyen(a3[1]);
                 string[] tenDt = Chu(a3[2]);
                 var tenThanh = tenDt.Where((x, i) => i < loai.Length && loai[i] == 2).Distinct().ToList();
-                if (tenThanh.Count == 0)
+                var tenVo = moiHuong ? tenDt.Where((x, i) => i < loai.Length && loai[i] == 5).Distinct().ToList() : new List<string>();
+                if (tenThanh.Count == 0 && tenVo.Count == 0)
                     throw new LoiEtabs(nguon == "chon" ? "Chua chon thanh nao trong ETABS (hay quet chon cac cot kingpost)." : "Group \"" + tenGroup + "\" khong co thanh nao.");
 
                 var cot = new JsonArray();
@@ -159,9 +161,37 @@ namespace MctEtabs
                     });
                 }
                 ra[moiHuong ? "thanh" : "cot"] = cot;
-                kq.GhiBuoc(buoc, cot.Count > 0, cot.Count + (moiHuong ? " thanh" : " cot") + (boQua > 0 ? " (bo qua " + boQua + " thanh khong dung)" : "") +
+                // vỏ (sàn): điểm, toạ độ, tiết diện, chiều dày
+                var voRa = new JsonArray();
+                var chiSoVo = new Dictionary<string, int>(StringComparer.Ordinal);
+                var diemVo = new List<string[]>();
+                foreach (string ten in tenVo)
+                {
+                    var p = new object[] { ten, 0, null };
+                    e.Goi("AreaObj", "cAreaObj", "GetPoints", p, true);
+                    string[] ds = Chu(p[2]);
+                    var toaDo = new JsonArray();
+                    foreach (string dm in ds)
+                    {
+                        var c = new object[] { dm, 0.0, 0.0, 0.0 }; e.Goi("PointObj", "cPointObj", "GetCoordCartesian", c, true);
+                        toaDo.Add(new JsonArray(Tron(Convert.ToDouble(c[1]), 4), Tron(Convert.ToDouble(c[2]), 4), Tron(Convert.ToDouble(c[3]), 4)));
+                    }
+                    string td = (string)kq.Thu("AreaObj.GetProperty " + ten, () => { var a = new object[] { ten, "" }; e.Goi("AreaObj", "cAreaObj", "GetProperty", a, true); return a[1]; });
+                    object day = td == null ? null : kq.Thu("PropArea.GetSlab " + td, () =>
+                    {
+                        var a = new object[] { td, 0, 0, "", 0.0, 0, "", "" }; e.Goi("PropArea", "cPropArea", "GetSlab", a, true); return a[4];
+                    });
+                    chiSoVo[ten] = voRa.Count; diemVo.Add(ds);
+                    voRa.Add(new JsonObject
+                    {
+                        ["ten"] = ten, ["tietDien"] = td, ["day"] = day == null ? null : Tron(Convert.ToDouble(day, CultureInfo.InvariantCulture), 4),
+                        ["diem"] = toaDo, ["tenDiem"] = Mang(ds)
+                    });
+                }
+                if (moiHuong) ra["vo"] = voRa;
+                kq.GhiBuoc(buoc, cot.Count + voRa.Count > 0, cot.Count + (moiHuong ? " thanh" + (voRa.Count > 0 ? ", " + voRa.Count + " vo" : "") : " cot") + (boQua > 0 ? " (bo qua " + boQua + " thanh khong dung)" : "") +
                                               " tu " + (nguon == "chon" ? "doi tuong dang chon" : "group " + tenGroup));
-                if (cot.Count == 0) throw new LoiEtabs(moiHuong ? "Khong co thanh nao trong danh sach." : "Khong co cot dung nao trong danh sach.");
+                if (cot.Count == 0 && voRa.Count == 0) throw new LoiEtabs(moiHuong ? "Khong co thanh nao trong danh sach." : "Khong co cot dung nao trong danh sach.");
 
                 // 4. Tiết diện và vật liệu
                 buoc = "tiet-dien";
@@ -294,10 +324,25 @@ namespace MctEtabs
                                                    Tron(M2[k], 3), Tron(M3[k], 3), k < buocTH.Length ? buocTH[k] ?? "" : ""));
                         }
                     }
+                    var dongVo = new JsonArray();
+                    foreach (var kv in chiSoVo)
+                    {
+                        var r = new object[26]; r[0] = kv.Key; r[1] = "ObjectElm"; r[2] = 0;
+                        e.Goi("Results", "cAnalysisResults", "AreaForceShell", r, true);
+                        int n = Convert.ToInt32(r[2]);
+                        string[] diem = Chu(r[5]), ca = Chu(r[6]);
+                        double[] M11 = So(r[16]), M22 = So(r[17]), M12 = So(r[18]), V13 = So(r[22]), V23 = So(r[23]);
+                        for (int k = 0; k < n; k++)
+                        {
+                            if (!chiSoTH.TryGetValue(ca[k], out int ci)) continue;
+                            dongVo.Add(new JsonArray(kv.Value, ci, Array.IndexOf(diemVo[kv.Value], diem[k]), Tron(M11[k], 3), Tron(M22[k], 3), Tron(M12[k], 3), Tron(V13[k], 3), Tron(V23[k], 3)));
+                        }
+                    }
+                    if (moiHuong) ra["noiLucVo"] = dongVo;
                     ra["toHop"] = Mang(daChon);
                     ra["noiLuc"] = dong;
-                    kq.GhiBuoc(buoc, dong.Count > 0, dong.Count + " dong noi luc cho " + chiSoCot.Count + (moiHuong ? " thanh" : " cot"));
-                    if (dong.Count == 0) throw new LoiEtabs("FrameForce khong tra ket qua nao cho cac to hop da chon.");
+                    kq.GhiBuoc(buoc, dong.Count + dongVo.Count > 0, dong.Count + " dong noi luc cho " + chiSoCot.Count + (moiHuong ? " thanh" + (chiSoVo.Count > 0 ? ", " + dongVo.Count + " dong cho " + chiSoVo.Count + " vo" : "") : " cot"));
+                    if (dong.Count + dongVo.Count == 0) throw new LoiEtabs("FrameForce khong tra ket qua nao cho cac to hop da chon.");
                 }
 
                 kq.Goc["ketQua"] = ra;

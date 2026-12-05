@@ -116,6 +116,7 @@ namespace ETABSv1
     public interface cPropArea
     {
         int SetSlab(string Name, eSlabType SlabType, eShellType ShellType, string MatProp, double Thickness, int color = -1, string notes = "", string GUID = "");
+        int GetSlab(string Name, ref eSlabType SlabType, ref eShellType ShellType, ref string MatProp, ref double Thickness, ref int color, ref string notes, ref string GUID);
     }
     public interface cPointObj
     {
@@ -184,6 +185,7 @@ namespace ETABSv1
         int GetNameList(ref int NumberNames, ref string[] MyName);
         int Delete(string Name, eItemType ItemType = eItemType.Objects);
         int GetPoints(string Name, ref int NumberPoints, ref string[] Point);
+        int GetProperty(string Name, ref string PropName);
     }
     public interface cLoadPatterns
     {
@@ -434,6 +436,9 @@ namespace ETABSv1
                                   ref double[] V23, ref double[] VMax, ref double[] VAngle)
         {
             if (!M.DaPhanTich || !TenVo.TryGetValue(Name, out int chiSoVo)) return 1;
+            if (M.Kp != null && M.Kp.NoiLucVo.Count > 0)
+                return KpAreaForceShell(Name, ref NumberResults, ref Obj, ref Elm, ref PointElm, ref LoadCase, ref StepType, ref StepNum, ref F11, ref F22, ref F12, ref FMax, ref FMin, ref FAngle,
+                                        ref FVM, ref M11, ref M22, ref M12, ref MMax, ref MMin, ref MAngle, ref V13, ref V23, ref VMax, ref VAngle);
             string[] diem = M.Vo[chiSoVo];
             int n = diem.Length * M.ToHopXuat.Count;
             NumberResults = n;

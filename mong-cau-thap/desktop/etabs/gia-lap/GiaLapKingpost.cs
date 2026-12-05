@@ -5,6 +5,8 @@
 //   TD|tên|loại (I, General…)|vật liệu|T3|T2|Tf|Tw|T2b|Tfb|A|As2|As3|J|I22|I33|S22|S33|Z22|Z33|R22|R33
 //   VL|tên|E|Fy|Fu              G|group|thanh1,thanh2,…  CHON|thanh1,…  TH|tổ hợp  LC|load case
 //   NL|thanh|tổ hợp|trạm|P|V2|V3|T|M2|M3                  CHUA_PHAN_TICH (nếu có: mô hình chưa chạy)
+//   Vỏ (sàn, lệnh thanh-doc): A|vỏ|điểm1,điểm2,…  AP|vỏ|tiết diện vỏ  PS|tiết diện vỏ|vật liệu|chiều dày  GA|group|vỏ1,…  CHONA|vỏ1,…
+//   NLV|vỏ|tổ hợp|điểm|M11|M22|M12|V13|V23   (kN·m/m, kN/m)
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -22,6 +24,11 @@ namespace ETABSv1
         public List<string> Chon = new List<string>();
         public Dictionary<string, List<double[]>> NoiLuc = new Dictionary<string, List<double[]>>();  // thanh → [chỉ số tổ hợp, trạm, P, V2, V3, T, M2, M3]
         public List<string> TenToHop = new List<string>();
+        public Dictionary<string, List<string>> GroupVo = new Dictionary<string, List<string>>();
+        public List<string> ChonVo = new List<string>();
+        public Dictionary<string, string> TietDienVoCua = new Dictionary<string, string>();          // vỏ → tiết diện
+        public Dictionary<string, string[]> Slab = new Dictionary<string, string[]>();             // tiết diện → [vật liệu, chiều dày]
+        public Dictionary<string, List<object[]>> NoiLucVo = new Dictionary<string, List<object[]>>(); // vỏ → [tổ hợp, điểm, M11, M22, M12, V13, V23]
     }
 
     internal sealed partial class MoHinh
@@ -53,6 +60,15 @@ namespace ETABSv1
                     case "TH": m.ToHop[x[1]] = new List<string>(); m.Kp.TenToHop.Add(x[1]); break;
                     case "LC": m.Mau.Add(x[1]); m.Kp.TenToHop.Add(x[1]); break;
                     case "CHUA_PHAN_TICH": m.DaPhanTich = false; break;
+                    case "A": m.TenVo[x[1]] = m.Vo.Count; m.Vo.Add(x[2].Split(',')); break;
+                    case "AP": m.Kp.TietDienVoCua[x[1]] = x[2]; break;
+                    case "PS": m.Kp.Slab[x[1]] = new[] { x[2], x[3] }; break;
+                    case "GA": m.Kp.GroupVo[x[1]] = x[2].Split(',').ToList(); if (!m.Kp.Group.ContainsKey(x[1])) m.Kp.Group[x[1]] = new List<string>(); break;
+                    case "CHONA": m.Kp.ChonVo = x[1].Split(',').ToList(); break;
+                    case "NLV":
+                        if (!m.Kp.NoiLucVo.TryGetValue(x[1], out var dv)) m.Kp.NoiLucVo[x[1]] = dv = new List<object[]>();
+                        dv.Add(new object[] { x[2], x[3], so(x[4]), so(x[5]), so(x[6]), so(x[7]), so(x[8]) });
+                        break;
                     case "NL":
                         if (!m.Kp.NoiLuc.TryGetValue(x[1], out var ds)) m.Kp.NoiLuc[x[1]] = ds = new List<double[]>();
                         ds.Add(new[] { m.Kp.TenToHop.IndexOf(x[2]), so(x[3]), so(x[4]), so(x[5]), so(x[6]), so(x[7]), so(x[8]), so(x[9]) });
@@ -79,14 +95,15 @@ namespace ETABSv1
             // trả kèm vài điểm (ObjectType 1) như ETABS thật – cầu nối phải lọc chỉ lấy thanh (2)
             var ten = KP.Group[khoa];
             var diemG = KP.DiemGroup.TryGetValue(khoa, out var dg) ? dg : new List<string>();
-            ObjectName = ten.Concat(new[] { "P_LE" }).Concat(diemG).ToArray();
-            ObjectType = ten.Select(_ => 2).Concat(new[] { 1 }).Concat(diemG.Select(_ => 1)).ToArray();
+            var voG = KP.GroupVo.TryGetValue(khoa, out var gv) ? gv : new List<string>();
+            ObjectName = ten.Concat(new[] { "P_LE" }).Concat(diemG).Concat(voG).ToArray();
+            ObjectType = ten.Select(_ => 2).Concat(new[] { 1 }).Concat(diemG.Select(_ => 1)).Concat(voG.Select(_ => 5)).ToArray();
             NumberItems = ObjectName.Length;
             return 0;
         }
         int cSelect.GetSelected(ref int NumberItems, ref int[] ObjectType, ref string[] ObjectName)
         {
-            ObjectName = KP.Chon.ToArray(); ObjectType = KP.Chon.Select(_ => 2).ToArray(); NumberItems = ObjectName.Length; return 0;
+            ObjectName = KP.Chon.Concat(KP.ChonVo).ToArray(); ObjectType = KP.Chon.Select(_ => 2).Concat(KP.ChonVo.Select(_ => 5)).ToArray(); NumberItems = ObjectName.Length; return 0;
         }
         int cLoadCases.GetNameList(ref int NumberNames, ref string[] MyName) { MyName = M.Mau.ToArray(); NumberNames = MyName.Length; return 0; }
 
@@ -165,6 +182,37 @@ namespace ETABSv1
         {
             CaseName = M.Mau.Count > 0 ? M.Mau.ToArray() : new[] { "Dead" };
             Status = CaseName.Select(_ => M.DaPhanTich ? 4 : 1).ToArray(); NumberItems = CaseName.Length; return 0;
+        }
+
+        int cAreaObj.GetProperty(string Name, ref string PropName)
+        {
+            if (!KP.TietDienVoCua.TryGetValue(Name, out string p)) return 1;
+            PropName = p; return 0;
+        }
+        public int GetSlab(string Name, ref eSlabType SlabType, ref eShellType ShellType, ref string MatProp, ref double Thickness, ref int color, ref string notes, ref string GUID)
+        {
+            if (!KP.Slab.TryGetValue(Name, out string[] s)) return 1;
+            SlabType = eSlabType.Slab; ShellType = eShellType.ShellThin; MatProp = s[0]; Thickness = DV(double.Parse(s[1], CultureInfo.InvariantCulture), 1); color = 0; notes = ""; GUID = ""; return 0;
+        }
+        int KpAreaForceShell(string Name, ref int NumberResults, ref string[] Obj, ref string[] Elm, ref string[] PointElm, ref string[] LoadCase,
+                                  ref string[] StepType, ref double[] StepNum, ref double[] F11, ref double[] F22, ref double[] F12, ref double[] FMax, ref double[] FMin, ref double[] FAngle,
+                                  ref double[] FVM, ref double[] M11, ref double[] M22, ref double[] M12, ref double[] MMax, ref double[] MMin, ref double[] MAngle, ref double[] V13,
+                                  ref double[] V23, ref double[] VMax, ref double[] VAngle)
+        {
+            var ds = (KP.NoiLucVo.TryGetValue(Name, out var x0) ? x0 : new List<object[]>()).Where(r => M.ToHopXuat.Contains((string)r[0])).ToList();
+            int n = ds.Count;
+            NumberResults = n;
+            Obj = new string[n]; Elm = new string[n]; PointElm = new string[n]; LoadCase = new string[n]; StepType = new string[n]; StepNum = new double[n];
+            F11 = new double[n]; F22 = new double[n]; F12 = new double[n]; FMax = new double[n]; FMin = new double[n]; FAngle = new double[n]; FVM = new double[n];
+            M11 = new double[n]; M22 = new double[n]; M12 = new double[n]; MMax = new double[n]; MMin = new double[n]; MAngle = new double[n];
+            V13 = new double[n]; V23 = new double[n]; VMax = new double[n]; VAngle = new double[n];
+            for (int i = 0; i < n; i++)
+            {
+                object[] r = ds[i];
+                Obj[i] = Name; Elm[i] = Name; PointElm[i] = (string)r[1]; LoadCase[i] = (string)r[0]; StepType[i] = "";
+                M11[i] = (double)r[2]; M22[i] = (double)r[3]; M12[i] = (double)r[4]; V13[i] = (double)r[5]; V23[i] = (double)r[6];
+            }
+            return 0;
         }
 
         int KpFrameForce(string Name, eItemTypeElm ItemTypeElm, ref int NumberResults, ref string[] Obj, ref double[] ObjSta, ref string[] Elm, ref double[] ElmSta,

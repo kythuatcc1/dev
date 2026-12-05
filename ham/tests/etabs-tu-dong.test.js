@@ -36,3 +36,13 @@ test('ô "Tổ hợp" lọc cả khi mở file .json nhiều tổ hợp', () => 
   const s = st0('he-chong-thep'); s.etabsTD = { toHop: 'SLS' }; E.ap['he-chong-thep'](s, K);
   gan(s.dong.find((x) => x.ten === 'S1 B1').P, 667.5);
 });
+test('sàn: M11 / M22 từ lực vỏ, h theo chiều dày vỏ; thiếu tổ hợp tiêu chuẩn → chưa kiểm tra nứt', () => {
+  const s = st0('kt-san'); s.etabsTD = { toHop: 'ULS', phuongM: 'M22' }; const a = E.ap['kt-san'](s, K);
+  assert.deepEqual(s.dong.map((x) => [x.viTri, x.h, x.M, x.Mtc]), [['goiT', 180, -20, ''], ['nhip', 180, 12, '']]);
+  assert.ok(a.canhBao.some((x) => /chưa kiểm tra nứt/.test(x)));
+});
+test('mối nối kingpost theo cao độ: lấy trạm gần nhất; thanh không qua cao độ bị bỏ khỏi bảng mối nối', () => {
+  const b = { etabsTD: { zNoi: -3.9 }, noi: { dong: [] }, coc: { dong: [] } }; const a = E.ap['lien-ket-bctt'](b, K);
+  assert.deepEqual(b.noi.dong.map((x) => x.ten), ['X1 B1 @-3.9', 'C1 T1 @-3.9']); gan(b.noi.dong[1].M3, 30);
+  assert.equal(b.coc.dong.length, 4); assert.ok(a.canhBao.some((x) => /không đi qua/.test(x)));
+});

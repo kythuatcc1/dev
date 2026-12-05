@@ -35,6 +35,11 @@ function viet(file) {
   }
   d.push(['TD', 'D400x600', 'Rectangular', 'C30', 0.6, 0.4, 0, 0, 0, 0, 0.24, 0.2, 0.2, 0.005, 0.0032, 0.0072, 0.016, 0.024, 0, 0, 0.115, 0.173].join('|'));
   d.push('VL|SS400|210000000|245000|400000', 'VL|C30|32500000|17000|0');
+  // ô sàn S180 (vỏ 4 nút, dày 0,18 m) – M11 âm ở mép (gối), dương ở giữa; M22 nhỏ hơn
+  d.push('DIEM|A1|0|20|0', 'DIEM|A2|6|20|0', 'DIEM|A3|6|26|0', 'DIEM|A4|0|26|0', 'A|S180|A1,A2,A3,A4', 'AP|S180|SAN180', 'PS|SAN180|C30|0.18', 'GA|HE_CHONG|S180');
+  [['A1', -46, -20], ['A2', -40, -18], ['A3', 30, 12], ['A4', 28, 10]].forEach(([p, m11, m22]) => {
+    d.push(['NLV', 'S180', 'ULS', p, m11, m22, 0, 15, 8].join('|'), ['NLV', 'S180', 'SLS', p, m11 / 1.25, m22 / 1.25, 0, 12, 6].join('|'), ['NLV', 'S180', 'SLSDH', p, m11 / 2, m22 / 2, 0, 7, 4].join('|'));
+  });
   d.push('G|HE_CHONG|S1,X1,C1,D1', 'GP|HE_CHONG|S1_I', 'CHON|D1', 'TH|ULS', 'TH|SLS', 'TH|SLSDH', 'LC|Dead');
   const nl = (t, th, sta, P, V2, V3, T, M2, M3) => d.push(['NL', t, th, sta, P, V2, V3, T, M2, M3].join('|'));
   // S1: nén 890 kN (ULS); M3 lớn nhất |−25| tại đầu J
@@ -64,6 +69,8 @@ const st0 = (id) => JSON.parse(JSON.stringify(HAM.bai[id].macDinh()));
 const r = chay({ nguon: 'group', group: 'HE_CHONG', toHop: ['ULS', 'SLS', 'SLSDH'] });
 assert.strictEqual(r.ok, true, r.loi);
 const k = r.ketQua;
+assert.strictEqual(k.vo.length, 1); assert.strictEqual(k.vo[0].tietDien, 'SAN180'); assert.strictEqual(k.vo[0].day, 0.18); assert.strictEqual(k.vo[0].diem.length, 4);
+assert.strictEqual(k.noiLucVo.length, 12); assert.deepStrictEqual(k.noiLucVo[0].slice(0, 4), [0, 0, 0, -46]);
 assert.strictEqual(k.cot, undefined); assert.strictEqual(k.thanh.length, 4, 'đủ 4 thanh (không bỏ thanh ngang / xiên)');
 const th = Object.fromEntries(k.thanh.map((t) => [t.ten, t]));
 gan(th.S1.L, 10); gan(th.X1.L, 4.2426); gan(th.C1.L, 4); gan(th.D1.L, 8); assert.strictEqual(th.X1.zJ, -1);
@@ -116,6 +123,19 @@ if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify(r, null, 1
   const c = { Nd: 0 }; E.ap['coc-kingpost'](c, k); gan(c.Nd, 890);
   const b = { noi: { dong: [] }, coc: { dong: [] } }; E.ap['lien-ket-bctt'](b, k); gan(b.coc.dong.find((x) => x.ten === 'C1 T1').Fp, -598.6); gan(b.noi.dong.find((x) => x.ten === 'C1 T1').M3, 35);
   ok('đầu cọc, cọc đỡ kingpost (Nd), liên kết BCTT (mối nối, Fp)');
+}
+// 5b. kiểm tra sàn từ lực vỏ; mối nối kingpost theo cao độ
+{
+  const s = st0('kt-san'); s.etabsTD = { toHop: 'ULS', toHopTc: 'SLS', toHopDh: 'SLSDH', phuongM: 'M11' };
+  const a = E.ap['kt-san'](s, k); assert.strictEqual(a.so, 2);
+  assert.deepStrictEqual(s.dong.map((x) => [x.ten, x.viTri, x.h, x.M, x.Mtc, x.Mdh]), [['S180 (M11)', 'goiT', 180, -46, -36.8, -23], ['S180 (M11)', 'nhip', 180, 30, 24, 15]]);
+  s.dong.forEach((x) => { x.keo = '10d12'; x.nen = '5d10'; });
+  assert.deepStrictEqual(HAM.bai['kt-san'].tinh(s).loi, []);
+  const b = { etabsTD: { zNoi: 0 }, noi: { dong: [] }, coc: { dong: [] } }; E.ap['lien-ket-bctt'](b, k);
+  const n0 = b.noi.dong.find((x) => /^C1 T1/.test(x.ten)); gan(n0.M3, 35); gan(n0.M2, 12);
+  b.etabsTD.zNoi = -4; E.ap['lien-ket-bctt'](b, k); const n4 = b.noi.dong.find((x) => /^C1 T1/.test(x.ten)); gan(n4.M3, 30); gan(n4.M2, 10);
+  assert.ok(b.noi.dong.every((x) => !/^S1 /.test(x.ten)), 'thanh ngang không qua cao độ mối nối');
+  ok('kiểm tra sàn: M11 gối / nhịp từ lực vỏ (ULS, SLS, SLSDH), h = chiều dày vỏ; mối nối kingpost theo cao độ z');
 }
 // 6. đọc theo đối tượng đang chọn
 {

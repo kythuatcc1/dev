@@ -16,6 +16,7 @@ ham/js/etabs-tu-dong.js  → HAM.etabsTuDong.ap[bài](st, ketQua) điền bảng
 ## Lệnh `thanh-doc`
 - `duLieu = { nguon: 'group' | 'chon', group, toHop: ['ULS', …] | ['*'], chayPhanTich }`.
 - Lấy **mọi thanh** (cột, dầm, chống ngang, chống xiên) trong group / đang chọn; trả `thanh: [{ ten, label, story, tietDien, goc, xI, yI, zI, xJ, yJ, zJ, L }]`,
+  `vo: [{ ten, tietDien, day, diem, tenDiem }]` (sàn – vỏ trong group / vùng chọn), `noiLucVo: [[vỏ, tổ hợp, điểm, M11, M22, M12, V13, V23]]` (AreaForceShell),
   `tietDien` (chữ I: T3, T2, Tf, Tw…; chữ nhật: T3, T2; đặc trưng A, I22, I33…), `vatLieu` (E, Fy, Fu; bê tông Fc), `noiLuc: [[thanh, tổ hợp, trạm, P, V2, V3, T, M2, M3, bước]]`.
 - Đọc bằng kN, m rồi trả lại đơn vị của người dùng. Mã: `MctEtabs/LenhKingpost.cs` (cùng mã với `kingpost-doc`, tham số `moiHuong`).
 
@@ -27,8 +28,9 @@ ham/js/etabs-tu-dong.js  → HAM.etabsTuDong.ap[bài](st, ketQua) điền bảng
 | dau-coc | tiết diện + N nén từng kingpost (thông số bê tông theo dòng mẫu) | bao |
 | coc-kingpost | Nd = N nén lớn nhất | bao |
 | lien-ket-kingpost | Nmax, P cọc = N nén lớn nhất | bao |
-| lien-ket-bctt | mối nối M2, M3, V2, V3; đinh chân cọc Fp = −N | bao trị tuyệt đối |
+| lien-ket-bctt | mối nối M2, M3, V2, V3 tại cao độ mối nối z (trạm gần nhất; trống = bao cả thanh); đinh chân cọc Fp = −N | theo trạm |
 | kt-dam | gối trái / nhịp / gối phải: M (cực hạn), Mtc (tiêu chuẩn), Mdh (dài hạn), Q, b × h, L nhịp | theo trạm |
+| kt-san | dải b = 1 000: M11 hoặc M22 (kN·m/m) gối (âm nhất) / nhịp (dương nhất) trên các nút của ô vỏ; h = chiều dày vỏ; Mtc, Mdh | cực trị nút |
 | (đã có trước) ttgh1-dam, ttgh2-dam, ea-san | `san-doc` | |
 | (đã có trước) xuyen-thung | `kingpost-doc` | |
 | (module) kingpost, tường vây | `kingpost-doc`, `tuong-vay-doc` | |
@@ -38,8 +40,8 @@ Quy ước: ETABS P < 0 là nén. "Bao" = lấy riêng giá trị lớn nhất c
 
 ## Chưa làm / cần người dùng
 - **Chưa thử với ETABS thật** (chỉ ETABSv1 giả lập trên Linux). Lần đầu trên máy thật: chạy `kiem-tra`, rồi `thanh-doc` trên một group nhỏ; kiểm dấu M3 của dầm (có ô "Đảo dấu M3").
-- kt-san (dải sàn): cần lực vỏ `AreaForceShell` (M11, M22) theo dải – chưa làm; hiện vẫn nhập tay / SAFE.
-- Mối nối kingpost tại cao độ cụ thể: hiện bao trên cả thanh; nếu cần đúng cao độ, sửa tay theo trạm.
+- kt-san: mô men vỏ lấy cực trị tại nút → gần cột / kingpost có đỉnh cục bộ; nên lấy theo group dải sàn (giữa nhịp, mép gối). Chiều dương M11/M22 và trục vỏ phải kiểm trên ETABS thật (có ô "Đảo dấu M").
+- Ô vỏ: L nhịp để tính võng chưa tự lấy (nhập tay).
 
 ## Thử
 - `node ham/tools/thu-cau-noi-thanh.js` (cần .NET 8): dựng ETABS giả lập → cầu nối → điền 6 bài → tính.
