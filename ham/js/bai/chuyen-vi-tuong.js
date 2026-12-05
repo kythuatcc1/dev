@@ -10,7 +10,7 @@
     if (!rows.length) loi.push('nhập chiều sâu đào H và Ux của ít nhất một giai đoạn');
     if (!num(st.Hmax) || st.Hmax <= 0) loi.push('nhập chiều sâu hố đào H');
     if (loi.length) return { loi: loi };
-    var r = C().boSung.chuyenVi(rows.map(function (x) { return { ten: x.ten, H: x.H, Ux: Math.abs(x.Ux), canh: x.canh, dung: x.dung }; }), st.Hmax, num(st.mau) && st.mau > 0 ? st.mau : 200);
+    var r = C().boSung.chuyenVi(rows.map(function (x) { return { ten: x.ten, H: x.H, Ux: Math.abs(x.Ux), canh: x.canh, dung: x.dung, Sv: x.Sv }; }), st.Hmax, num(st.mau) && st.mau > 0 ? st.mau : 200, st.svGh);
     r.loi = []; r.mau = num(st.mau) && st.mau > 0 ? st.mau : 200;
     return r;
   }
@@ -24,19 +24,20 @@
     tinh: tinh,
     trangThai: function (st, kq) { return kq.loi.length ? null : kq.dat; },
     tomTat: function (st, kq) {
-      return kq.loi.length ? [] : [{ gh: false, mc: 'Tường vây', ma: 'Ux', ten: 'Chuyển vị tường lớn nhất / [δ] = H/' + kq.mau + ' (' + kq.max.ten + ')', fs: kq.max.Ux / kq.gh, fsYc: 1, dat: kq.dat }];
+      return kq.loi.length ? [] : [{ gh: false, mc: 'Tường vây', ma: 'Ux', ten: 'Chuyển vị tường lớn nhất / [δ] = H/' + kq.mau + ' (' + kq.max.ten + ')', fs: kq.max.Ux / kq.gh, fsYc: 1, dat: kq.rows.every(function (x) { return x.datGh; }) }]
+        .concat(kq.coSv ? [{ gh: false, mc: 'Lân cận', ma: 'Sv', ten: 'Lún mặt đất lớn nhất / [Sv] = ' + kq.svGh + ' mm (' + kq.maxSv.ten + ')', fs: kq.maxSv.Sv / kq.svGh, fsYc: 1, dat: kq.rows.every(function (x) { return x.datSv !== false; }) }] : []);
     },
     trang: {
       nhap: function (a, ctx) {
         var P = ctx.P, st = ctx.st;
         var hang = st.dong.map(function (r, i) {
           var p = P + 'dong.' + i + '.';
-          return '<tr><td>' + a.oChuBang(p + 'ten', 'Giai đoạn', 170) + '</td><td>' + a.oSoBang(p + 'H', 'H', 60) + '</td><td>' + a.oSoBang(p + 'Ux', 'Ux', 70) + '</td><td>' + a.oSoBang(p + 'canh', 'Cảnh báo', 70) + '</td><td>' + a.oSoBang(p + 'dung', 'Dừng', 70) +
+          return '<tr><td>' + a.oChuBang(p + 'ten', 'Giai đoạn', 170) + '</td><td>' + a.oSoBang(p + 'H', 'H', 60) + '</td><td>' + a.oSoBang(p + 'Ux', 'Ux', 70) + '</td><td>' + a.oSoBang(p + 'canh', 'Cảnh báo', 70) + '</td><td>' + a.oSoBang(p + 'dung', 'Dừng', 70) + '</td><td>' + a.oSoBang(p + 'Sv', 'Lún', 70) +
             '</td><td>' + (st.dong.length > 1 ? '<button type="button" class="btn btn-ghost" data-action="xoa-dong" data-ds="' + P + 'dong" data-i="' + i + '">Xoá</button>' : '') + '</td></tr>';
         }).join('');
-        return U().the('Chuyển vị tường theo giai đoạn (PLAXIS)', '<div class="params">' + a.oNhapSo(P + 'Hmax', 'Chiều sâu hố đào', 'H', 'm') + a.oNhapSo(P + 'mau', 'Giới hạn [δ] = H / n', 'n', '') + '</div>' +
-          '<div class="table-wrap"><table class="tbl compact"><thead><tr><th>Giai đoạn</th><th>H đào (m)</th><th>Ux tính (mm)</th><th>Ngưỡng cảnh báo (mm)</th><th>Ngưỡng dừng (mm)</th><th></th></tr></thead><tbody>' + hang + '</tbody></table></div><p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="them-dong" data-ds="' + P + 'dong">+ Thêm giai đoạn</button></p>' +
-          '<p class="hint">Phân loại Rankin (1988) theo độ lún lớn nhất S<sub>max</sub>: &lt; 10 mm không đáng kể; 10–50 nhẹ; 50–75 trung bình; &gt; 75 cao. Ở đây lấy Ux tường làm đại lượng thay thế (thận trọng) khi chưa có lún công trình lân cận. Khoảng 0,15 %H – 1 %H: phạm vi thường gặp với semi top-down (Long 2001; Hung &amp; Phienwej 2015).</p>');
+        return U().the('Chuyển vị tường theo giai đoạn (PLAXIS)', '<div class="params">' + a.oNhapSo(P + 'Hmax', 'Chiều sâu hố đào', 'H', 'm') + a.oNhapSo(P + 'mau', 'Giới hạn [δ] = H / n', 'n', '') + a.oNhapSo(P + 'svGh', 'Giới hạn lún mặt đất xung quanh', '[Sv]', 'mm', 'Tây Hồ: 100 mm (10 cm)') + '</div>' +
+          '<div class="table-wrap"><table class="tbl compact"><thead><tr><th>Giai đoạn</th><th>H đào (m)</th><th>Ux tính (mm)</th><th>Ngưỡng cảnh báo (mm)</th><th>Ngưỡng dừng (mm)</th><th>Lún mặt đất Sv (mm)</th><th></th></tr></thead><tbody>' + hang + '</tbody></table></div><p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="them-dong" data-ds="' + P + 'dong">+ Thêm giai đoạn</button></p>' +
+          '<p class="hint">Phân loại Rankin (1988) theo độ lún lớn nhất S<sub>max</sub>: &lt; 10 mm không đáng kể; 10–50 nhẹ; 50–75 trung bình; &gt; 75 cao. Nhập lún mặt đất Sv (PLAXIS, δy khu vực xung quanh) thì Rankin dùng Sv và kiểm tra Sv ≤ [Sv]; để trống thì lấy Ux tường thay thế (thận trọng). Khoảng 0,15 %H – 1 %H: phạm vi thường gặp với semi top-down (Long 2001; Hung &amp; Phienwej 2015).</p>');
       },
       ketQua: function (a, ctx) {
         var kq = ctx.kq, f = U().so, e = U().esc;
@@ -47,8 +48,8 @@
           if (x.canhHop === false) cb.push(e(x.ten) + ': Ux tính ' + f(x.Ux, 2) + ' mm đã vượt ngưỡng cảnh báo ' + f(x.canh, 1) + ' mm');
         });
         return (cb.length ? U().canhBao('warn', 'Ngưỡng quan trắc cần xem lại: ' + cb.join('; ') + '.') : '') +
-          U().the('Kết quả ([δ] = H/' + kq.mau + ' = ' + f(kq.gh, 1) + ' mm)', U().bang(['Giai đoạn', 'H (m)', 'Ux (mm)', '%H', 'Rankin (Ux)', 'Cảnh báo / dừng (mm)', 'Ux ≤ [δ]'], kq.rows.map(function (x) {
-            return [e(x.ten), f(x.H, 1), f(x.Ux, 2), f(x.pH, 2) + ' %', x.rankin.cap + ' – ' + x.rankin.ten, (num(x.canh) ? f(x.canh, 0) : '–') + ' / ' + (num(x.dung) ? f(x.dung, 0) : '–'), U().nhanKl(x.datGh)];
+          U().the('Kết quả ([δ] = H/' + kq.mau + ' = ' + f(kq.gh, 1) + ' mm)', U().bang(['Giai đoạn', 'H (m)', 'Ux (mm)', '%H', 'Sv (mm)', 'Rankin', 'Cảnh báo / dừng (mm)', 'Ux ≤ [δ]', 'Sv ≤ ' + kq.svGh], kq.rows.map(function (x) {
+            return [e(x.ten), f(x.H, 1), f(x.Ux, 2), f(x.pH, 2) + ' %', x.Sv !== null ? f(x.Sv, 1) : '–', x.rankin.cap + ' – ' + x.rankin.ten + ' (' + x.rankinTheo + ')', (num(x.canh) ? f(x.canh, 0) : '–') + ' / ' + (num(x.dung) ? f(x.dung, 0) : '–'), U().nhanKl(x.datGh), x.datSv === null ? '–' : U().nhanKl(x.datSv)];
           }), { lop: 'tbl-kq', canhTrai: [0, 4] }));
       }
     },

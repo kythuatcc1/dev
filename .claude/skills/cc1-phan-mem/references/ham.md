@@ -22,3 +22,5 @@
 - Lõi: `js/calc/bottom-up.js` (cuLarsen, cocTron tương tác M–N, cucBo, buLong, uBeTong, chocThung, dauCoc EN 1994, nen9362 + lún Boussinesq); bài `js/bai/bottom-up.js`; Excel/Word `js/xuat/bai-bottom-up.js`. Hệ chống thép dùng `KP.calc.kiemTra` ('tcvn').
 - Dầm / sàn tích hợp thép–cắt–nứt–võng: `calc/kiem-tra-ck.js`, `bai/kiem-tra-ck.js`, `xuat/bai-kt-ck.js` (sheet 'KT dam', 'KT san'), dùng cho cả semi top-down và bottom-up.
 - Đối chiếu hồ sơ: `ket-qua-bu/DOI-CHIEU-BOTTOM-UP.md` (cả phần semi từ docx); bộ mẫu `ket-qua-bu/`, `ket-qua-semi/`. Thử: `tools/thu-excel-bottom-up.js`, `tools/thu-giao-dien-bu.js`.
+
+- 2026-12-05: semi top-down 24 bước (thêm `san-thao-tac`: thép tấm/sườn, nhịp đơn giản qL²/8 – 5qL⁴/384EI, liên tục qL²/10 – qL⁴/145EI; sheet 'San thao tac'). `lien-ket-semi` có bu lông riêng từng dòng, ụ bê tông theo Rsw, chọc thủng có cốt ngang (um nhập, Fsw ≤ Fb). Bảng BCTT MD3-1 đầy đủ ở `js/data/bctt-md31.js` (77 cọc, 509 nối). Chuyển vị tường có Sv ≤ [Sv] (Tây Hồ).

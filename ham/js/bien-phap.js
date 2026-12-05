@@ -45,7 +45,7 @@
         soLieu: ['Ux lớn nhất của tường theo từng giai đoạn (PLAXIS)', 'Chiều sâu đào từng giai đoạn và chiều sâu hố đào H', 'Ngưỡng cảnh báo, ngưỡng dừng đề xuất cho quan trắc'],
         cacBuoc: ['Nhập Ux theo giai đoạn (mẫu: TM MD3-1 Bảng 3.1).', 'Kiểm tra Ux ≤ [δ]; xem cấp Rankin và %H.', 'Kiểm tra ngưỡng dừng ≤ [δ] và ngưỡng cảnh báo ≥ Ux tính.'],
         tieuChuan: ['[δ] = H/200 theo thuyết minh / thẩm tra MD3-1', 'Rankin (1988) – phân loại ảnh hưởng theo Smax; Long (2001), Hung & Phienwej (2015) – 0,15 %H ÷ 1 %H'],
-        luuY: ['Rankin dùng độ lún công trình lân cận; khi chưa có, lấy Ux tường làm đại lượng thay thế (thận trọng). BCTT ghi 54,4 mm là "ảnh hưởng nhẹ" theo %H nhưng theo Smax 50–75 mm là cấp 3 (trung bình).', 'TM Bảng 3.1: ngưỡng dừng giai đoạn cuối 83 mm > [δ] = 70 mm – cần xem lại.'] } };
+        luuY: ['Tây Hồ (semi top-down): mỗi giai đoạn kiểm tra δx ≤ H/200 và lún mặt đất xung quanh δy < 10 cm (3,77 – 6,02 cm, đạt) – nhập cột Sv và [Sv] = 100 mm; Rankin khi đó phân cấp theo Sv.', 'Rankin dùng độ lún công trình lân cận; khi chưa có, lấy Ux tường làm đại lượng thay thế (thận trọng). BCTT ghi 54,4 mm là "ảnh hưởng nhẹ" theo %H nhưng theo Smax 50–75 mm là cấp 3 (trung bình).', 'TM Bảng 3.1: ngưỡng dừng giai đoạn cuối 83 mm > [δ] = 70 mm – cần xem lại.'] } };
   var BUOC_COC_KP = { id: 'coc-kingpost', ten: 'Cọc khoan nhồi đỡ kingpost bổ sung', bai: 'coc-kingpost', module: null, huongDan: {
         mucDich: 'Kiểm tra sức chịu tải cọc khoan nhồi đỡ kingpost bổ sung theo vật liệu và theo đất nền (SPT).',
         soLieu: ['Phản lực kingpost Nd', 'Đường kính, thép dọc, bê tông cọc; độ sâu đầu cọc (đáy hố đào) và chiều dài trong đất', 'Hố khoan gần nhất: các lớp, đáy lớp, N SPT, loại đất'],
@@ -70,13 +70,21 @@
     soLieu: ['Nội lực N, Mx, My từng thanh từ mô hình ETABS hệ shoring + sàn (áp lực ngang từ PLAXIS)', 'Lực chống xiên = lực PLAXIS × khoảng cách / cosα', 'Tiết diện H, L, μ hai phương; mác thép'],
     cacBuoc: ['Lấy thanh nguy hiểm nhất mỗi tầng.', 'Nhập tiết diện, L, μ; đọc hệ số bền, ổn định, độ mảnh, cục bộ.'],
     tieuChuan: ['TCVN 5575:2024 – Kết cấu thép (lõi tính module Kingpost)'],
-    luuY: ['Số liệu mẫu: thuyết minh BPTC semi top-down (tường barrette W800) mục 3.2.2, 4.3, 6.6, 7.6 – hồ sơ tính theo TCVN 5575:2012 và kiểm tra tự động AISC 360-10.', 'Quy ước: M trục khoẻ = Mx hồ sơ, M trục yếu = My.'] } };
-  var BUOC_LK_SEMI = { id: 'lien-ket-semi', ten: 'Liên kết shoring, chống xiên; chọc thủng vách và sàn', bai: 'lien-ket-semi', module: null, huongDan: {
-    mucDich: 'Semi top-down: bu lông liên kết shoring – wale / shoring – sàn, ụ bê tông chống trượt chân chống xiên, chọc thủng vách và sàn tại đầu chống xiên.',
-    soLieu: ['N, góc α từng vùng liên kết', 'Bu lông: d, cấp bền, Σt', 'Kích thước bản đế, chiều dày vách / sàn, Rbt theo tuổi bê tông'],
-    cacBuoc: ['Bu lông: n ≥ N·cosα/([N]min·γc).', 'Ụ bê tông: n ≥ N·cosα/(πd²/4·0,58fy/γM).', 'Chọc thủng: F ≤ α·Rbt·um·h0.'],
-    tieuChuan: ['TCVN 5575:2024 (bu lông)', 'TCVN 5574:2018 mục 8.1.6 (chọc thủng)'],
-    luuY: ['Số liệu mẫu: thuyết minh BPTC semi top-down mục 3.3, 5.7, 6.7, 7.7 (bu lông M22 8.8, [N]min = 109,48 kN, γc = 1), 4.6 vách W800 Fcx = 2 122,37 kN, 4.7 sàn 200 Fcx = 499,8 kN – khớp.', 'Bu lông chống xiên vào vách (M20 6.6, [N]min = 65,03, n = 2,7 ≤ 8) dùng thông số khác – tạo dự án riêng hoặc tính ở bảng bu lông với d = 20, fvb = 230, Σt = 12, γc = 0,95.', 'Ụ bê tông chống xiên vào sàn (nhánh d22 CB500-V): công thức trong hồ sơ ở dạng ảnh – nhập fy, γM theo hồ sơ rồi kiểm tra.'] } };
+    luuY: ['Số liệu mẫu: thuyết minh BPTC semi top-down (tường barrette W800) mục 3.2.2, 4.3, 6.6, 7.6 – hồ sơ tính theo TCVN 5575:2012 và kiểm tra tự động AISC 360-10.', 'Quy ước: M trục khoẻ = Mx hồ sơ, M trục yếu = My.', 'Cột chống sàn thao tác H350 Q345 (mục 15.2): fy riêng 325 MPa; hồ sơ cộng thêm độ lệch tâm thi công 0,5 %L – phần mềm chưa cộng, nhập M đã gồm nếu cần.'] } };
+  var BUOC_LK_SEMI = { id: 'lien-ket-semi', ten: 'Liên kết shoring, chống xiên; chọc thủng vách, sàn, mũ nấm', bai: 'lien-ket-semi', module: null, huongDan: {
+    mucDich: 'Semi top-down: bu lông liên kết shoring – wale / shoring – sàn / chống xiên – vách, ụ bê tông chống trượt chân chống xiên, chọc thủng vách và sàn tại đầu chống xiên, chọc thủng mũ nấm tại kingpost lệch dầm (có cốt thép ngang).',
+    soLieu: ['N, góc α từng vùng liên kết', 'Bu lông: d, cấp bền, Σt (nhóm khác thông số: nhập cột "riêng")', 'Kích thước bản đế / kingpost, chiều dày vách / sàn / mũ nấm, Rbt theo tuổi bê tông', 'Cốt thép ngang chống chọc thủng: số thanh trong vùng h0/2, đường kính, Rsw'],
+    cacBuoc: ['Bu lông: n ≥ N·cosα/([N]min·γc).', 'Ụ bê tông: n ≥ N·cosα/Q1 (Q1 = As·0,58fy/γM hoặc As·Rsw).', 'Chọc thủng: F ≤ Fb + Fsw, Fsw = 0,8·n·Rsw·Asw ≤ Fb.'],
+    tieuChuan: ['TCVN 5575:2024 (bu lông)', 'TCVN 5574:2018 mục 8.1.6 (chọc thủng, cốt thép ngang)'],
+    luuY: ['Số liệu mẫu: thuyết minh BPTC semi top-down mục 3.3, 4.4–4.7, 5.7, 6.7, 7.7, 14 – bu lông, ụ bê tông (6 nhánh d22, 684 kN), chọc thủng vách 2 122,37 / sàn 499,8 / kingpost lên mũ nấm 1 493,55 kN khớp.',
+      'Mũ nấm lên sàn thường (mục 14.2): hồ sơ lấy Fsw = 931,02 > Fb = 472,23 → Fu = 1 403,25 kN đạt. Theo TCVN 5574:2018 8.1.6.3 Fsw lấy không lớn hơn Fb → Fu ≤ 2Fb = 944,46 kN < F = 1 192,5 kN: KHÔNG ĐẠT – cần tăng chiều dày sàn tại mũ nấm hoặc mở rộng mũ nấm.',
+      'Chu vi um nhập tay theo hồ sơ (1 600 và 2 650 mm – giới hạn theo kích thước mũ nấm); chu vi tính theo kích thước tải là 3 260 và 2 860 mm.'] } };
+  var BUOC_SAN_THAO_TAC = { id: 'san-thao-tac', ten: 'Sàn thao tác: thép tấm, sườn phụ, sườn chính', bai: 'san-thao-tac', module: null, huongDan: {
+    mucDich: 'Kiểm tra bản thép tấm và các sườn của sàn thao tác chịu tải thi công: uốn và độ võng. Cột chống (kingpost) sàn thao tác kiểm tra ở bước hệ shoring.',
+    soLieu: ['Tải thi công (kN/m²), hệ số vượt tải, khoảng cách sườn', 'Tiết diện: W, J từng cấu kiện; nhịp, sơ đồ'],
+    cacBuoc: ['Quy tải về kN/m trên từng cấu kiện (gồm trọng lượng bản thân).', 'Chọn sơ đồ đơn giản / liên tục; đọc σ, độ võng.'],
+    tieuChuan: ['TCVN 5575:2024 – Kết cấu thép'],
+    luuY: ['Số liệu mẫu: thuyết minh BPTC semi top-down mục 15.1 – M = 3,65 / 160,03 / 421,91 kN·m; độ võng 4,45 / 7,31 / 11,64 mm khớp.', 'Hồ sơ lấy f = 210 MPa cho CCT34 (không chia γM), trong khi phần hệ chống lại dùng f = fy/γM = 200 MPa – kiểm tra lại mác thép.'] } };
   var BOTTOM_UP = {
     id: 'bottom-up', ten: 'Bottom-up',
     moTa: 'Đào hở toàn bộ hố móng, chống giữ bằng hệ chống / giằng (hoặc neo) rồi thi công kết cấu hầm từ đáy lên. Kingpost đỡ hệ giằng; tường cừ larsen / cọc vây, capping beam, hệ shoring – wale (số liệu mẫu: TTTM Ven sông Tân Phong).',
@@ -190,7 +198,7 @@
         tieuChuan: ['TCVN 5574:2018 mục 8.2.2 (nứt: công thức 166–176, Bảng 17) và 8.2.3, Phụ lục M (võng, Bảng M.1)', 'Chỉ dẫn tính võng nứt theo TCVN 5574:2018 (Đào Hà Thiệp) và bảng tính CC1'],
         luuY: ['Chế độ mặc định: hiệu chỉnh theo TCVN 5574:2018 (ψs = 1 trước, không đạt thì tính lại theo công thức 176); chế độ \"đúng như Excel\" chỉ để đối chiếu.', 'Dấu M3 trong ETABS có thể ngược với quy ước (dương căng thớ dưới): phần mềm cảnh báo khi nghi ngờ, dùng "Đảo dấu M3".'] } },
       BUOC_KT_DAM, BUOC_KT_SAN,
-      BUOC_CHONG_SEMI, BUOC_LK_SEMI,
+      BUOC_CHONG_SEMI, BUOC_LK_SEMI, BUOC_SAN_THAO_TAC,
       buocBU('kingpost'),
       { id: 'lien-ket-kingpost', ten: 'Liên kết kingpost: sàn T1, nối bu lông, cọc nhồi', bai: 'lien-ket-kingpost', module: null, huongDan: {
         mucDich: 'Kiểm tra các liên kết của kingpost: với sàn T1 (bu lông và đinh chống cắt, đường hàn), mối nối bu lông giữa các đoạn kingpost, và lực dính bám với cọc nhồi.',

@@ -147,37 +147,49 @@
   // ======================= CHUYỂN VỊ TƯỜNG – RANKIN =======================
   function sheetChuyenVi(wb, st, kq) {
     var ws = wb.addWorksheet('Chuyen vi tuong'), S = "'Chuyen vi tuong'!";
-    dau(ws, 'CHUYỂN VỊ TƯỜNG VÂY, ẢNH HƯỞNG LÂN CẬN (RANKIN 1988), NGƯỠNG QUAN TRẮC', 'Rankin theo Smax: < 10 mm (1) không đáng kể; 10–50 (2) nhẹ; 50–75 (3) trung bình; > 75 (4) cao – lấy Ux tường thay Smax. Chữ xanh: số liệu nhập.', [28, 10, 12, 10, 10, 12, 12, 14, 14, 12]);
+    dau(ws, 'CHUYỂN VỊ TƯỜNG VÂY, ẢNH HƯỞNG LÂN CẬN (RANKIN 1988), NGƯỠNG QUAN TRẮC', 'Rankin theo Smax: < 10 mm (1) không đáng kể; 10–50 (2) nhẹ; 50–75 (3) trung bình; > 75 (4) cao – dùng lún mặt đất Sv nếu có, không thì lấy Ux tường thay Smax. Chữ xanh: số liệu nhập.', [28, 10, 12, 10, 10, 12, 12, 14, 14, 12, 12, 12]);
     if (!kq || kq.loi.length) { ws.getCell('A4').value = 'Chưa đủ số liệu.'; return []; }
     var r = 3; khoi(ws, r++, 'THÔNG SỐ', 10);
-    var H = thamSo(ws, r++, 'Chiều sâu hố đào H (m)', st.Hmax, { nhap: true, fmt: '0.00' }), n = thamSo(ws, r++, '[δ] = H / n, n =', kq.mau, { nhap: true, fmt: '0' }), gh = thamSo(ws, r++, '[δ] (mm)', '=' + H + '*1000/' + n, { fmt: '0.0', dam: true });
-    r++; tieuDeCot(ws, r++, ['Giai đoạn', 'H đào (m)', 'Ux (mm)', '%H', 'Cấp Rankin', 'Cảnh báo (mm)', 'Dừng (mm)', 'Ux ≤ [δ]', 'Dừng ≤ [δ]', 'Ux ≤ cảnh báo']);
+    var H = thamSo(ws, r++, 'Chiều sâu hố đào H (m)', st.Hmax, { nhap: true, fmt: '0.00' }), n = thamSo(ws, r++, '[δ] = H / n, n =', kq.mau, { nhap: true, fmt: '0' }), gh = thamSo(ws, r++, '[δ] (mm)', '=' + H + '*1000/' + n, { fmt: '0.0', dam: true }), sg = thamSo(ws, r++, '[Sv] lún mặt đất (mm)', kq.svGh, { nhap: true, fmt: '0' });
+    r++; tieuDeCot(ws, r++, ['Giai đoạn', 'H đào (m)', 'Ux (mm)', '%H', 'Cấp Rankin', 'Cảnh báo (mm)', 'Dừng (mm)', 'Ux ≤ [δ]', 'Dừng ≤ [δ]', 'Ux ≤ cảnh báo', 'Sv (mm)', 'Sv ≤ [Sv]']);
     var a = r;
     kq.rows.forEach(function (x) {
       ws.getCell(r, 1).value = x.ten; dat(ws.getCell(r, 2), x.H, { nhap: true, fmt: '0.00' }); dat(ws.getCell(r, 3), x.Ux, { nhap: true, fmt: '0.00' });
-      dat(ws.getCell(r, 4), '=C' + r + '/(B' + r + '*1000)', { fmt: '0.00%' }); dat(ws.getCell(r, 5), '=IF(C' + r + '<10,1,IF(C' + r + '<50,2,IF(C' + r + '<75,3,4)))', { fmt: '0' });
+      dat(ws.getCell(r, 4), '=C' + r + '/(B' + r + '*1000)', { fmt: '0.00%' }); var Sr = 'IF(ISNUMBER(K' + r + '),K' + r + ',C' + r + ')'; dat(ws.getCell(r, 5), '=IF(' + Sr + '<10,1,IF(' + Sr + '<50,2,IF(' + Sr + '<75,3,4)))', { fmt: '0' });
       dat(ws.getCell(r, 6), x.canh, { nhap: true, fmt: '0.0' }); dat(ws.getCell(r, 7), x.dung, { nhap: true, fmt: '0.0' });
       dat(ws.getCell(r, 8), KL('C' + r + '<=' + gh), { fmt: '@', dam: true }); dat(ws.getCell(r, 9), '=IF(ISNUMBER(G' + r + '),IF(G' + r + '<=' + gh + ',"hợp lý","vượt [δ]"),"–")', { fmt: '@' });
-      dat(ws.getCell(r, 10), '=IF(ISNUMBER(F' + r + '),IF(C' + r + '<=F' + r + ',"hợp lý","đã vượt"),"–")', { fmt: '@' }); r++;
+      dat(ws.getCell(r, 10), '=IF(ISNUMBER(F' + r + '),IF(C' + r + '<=F' + r + ',"hợp lý","đã vượt"),"–")', { fmt: '@' });
+      if (x.Sv !== null) dat(ws.getCell(r, 11), x.Sv, { nhap: true, fmt: '0.0' });
+      dat(ws.getCell(r, 12), '=IF(ISNUMBER(K' + r + '),IF(K' + r + '<=' + sg + ',"ĐẠT","KHÔNG ĐẠT"),"–")', { fmt: '@', dam: true }); r++;
     });
     var b = r - 1; r++;
     var hs = thamSo(ws, r++, 'Ux lớn nhất / [δ]', '=MAX(C' + a + ':C' + b + ')/' + gh, { dam: true }), kl = thamSo(ws, r++, 'Kết luận', KL('MAX(C' + a + ':C' + b + ')<=' + gh), { fmt: '@', dam: true }), g1 = thamSo(ws, r++, 'Giới hạn', 1, { fmt: '0' });
-    return [{ gh: false, mc: 'Tường vây', ma: 'Ux', ten: 'Chuyển vị tường lớn nhất / [δ] = H/' + kq.mau + ' (' + kq.max.ten + ')', fs: S + hs, fsYc: S + g1, dat: S + kl }];
+    var ra = [{ gh: false, mc: 'Tường vây', ma: 'Ux', ten: 'Chuyển vị tường lớn nhất / [δ] = H/' + kq.mau + ' (' + kq.max.ten + ')', fs: S + hs, fsYc: S + g1, dat: S + kl }];
+    if (kq.coSv) {
+      var hs2 = thamSo(ws, r++, 'Sv lớn nhất / [Sv]', '=MAX(K' + a + ':K' + b + ')/' + sg, { dam: true }), kl2 = thamSo(ws, r++, 'Kết luận lún mặt đất', KL('MAX(K' + a + ':K' + b + ')<=' + sg), { fmt: '@', dam: true });
+      ra.push({ gh: false, mc: 'Lân cận', ma: 'Sv', ten: 'Lún mặt đất lớn nhất / [Sv] = ' + kq.svGh + ' mm (' + kq.maxSv.ten + ')', fs: S + hs2, fsYc: S + g1, dat: S + kl2 });
+    }
+    return ra;
   }
 
   function wordChuyenVi(st, kq, o, tieuDe) {
     var w = CC1.word, f = w.f, ra = [].concat(w.tieuDeSo(o.so + '. ' + tieuDe, 1));
     if (kq.loi.length) { ra.push(w.doan('Chưa đủ số liệu: ' + kq.loi.join('; ') + '.', { bold: true, color: 'FF0000' })); return ra; }
-    ra.push(w.doan('Chuyển vị ngang tường vây theo từng giai đoạn đào (PLAXIS) so với giới hạn [δ] = H/' + kq.mau + ' = ' + f(kq.gh, 1) + ' mm (H = ' + st.Hmax + ' m). Mức độ ảnh hưởng tới công trình lân cận phân loại theo Rankin (1988) với Smax lấy bằng Ux tường (thận trọng); phạm vi 0,15 %H – 1 %H là thường gặp với hố đào sâu có tường vây (Long 2001; Hung & Phienwej 2015).'));
+    ra.push(w.doan('Chuyển vị ngang tường vây theo từng giai đoạn đào (PLAXIS) so với giới hạn [δ] = H/' + kq.mau + ' = ' + f(kq.gh, 1) + ' mm (H = ' + st.Hmax + ' m). Mức độ ảnh hưởng tới công trình lân cận phân loại theo Rankin (1988) với Smax ' + (kq.coSv ? 'là lún mặt đất Sv từ PLAXIS, giới hạn [Sv] = ' + kq.svGh + ' mm' : 'lấy bằng Ux tường (thận trọng)') + '; phạm vi 0,15 %H – 1 %H là thường gặp với hố đào sâu có tường vây (Long 2001; Hung & Phienwej 2015).'));
     ra.push(HAM.capBang(o.dem('Bảng', o.so) + ' Chuyển vị tường và ngưỡng quan trắc'));
-    ra.push(w.bangDayDu(['Giai đoạn', 'H (m)', 'Ux (mm)', '%H', 'Rankin', 'Cảnh báo (mm)', 'Dừng (mm)', 'Ux ≤ [δ]'], kq.rows.map(function (x) {
+    if (kq.coSv) ra.push(w.bangDayDu(['Giai đoạn', 'H (m)', 'Ux (mm)', '%H', 'Sv (mm)', 'Rankin (theo Sv)', 'Cảnh báo / dừng', 'Ux ≤ [δ]', 'Sv ≤ ' + kq.svGh], kq.rows.map(function (x) {
+      return [x.ten, f(x.H, 1), f(x.Ux, 2), f(x.pH, 2) + '%', x.Sv !== null ? f(x.Sv, 1) : '–', x.rankin.cap + ' – ' + x.rankin.ten, (num(x.canh) ? f(x.canh, 0) : '–') + ' / ' + (num(x.dung) ? f(x.dung, 0) : '–'), x.datGh ? 'ĐẠT' : 'KHÔNG ĐẠT', x.datSv === null ? '–' : x.datSv ? 'ĐẠT' : 'KHÔNG ĐẠT'];
+    }), [2000, 600, 800, 700, 700, 1700, 1000, 800, 938], { canhTrai: [0, 5], co: 18 }));
+    else ra.push(w.bangDayDu(['Giai đoạn', 'H (m)', 'Ux (mm)', '%H', 'Rankin', 'Cảnh báo (mm)', 'Dừng (mm)', 'Ux ≤ [δ]'], kq.rows.map(function (x) {
       return [x.ten, f(x.H, 1), f(x.Ux, 2), f(x.pH, 2) + '%', x.rankin.cap + ' – ' + x.rankin.ten, num(x.canh) ? f(x.canh, 0) : '–', num(x.dung) ? f(x.dung, 0) : '–', x.datGh ? 'ĐẠT' : 'KHÔNG ĐẠT'];
     }), [2200, 700, 900, 800, 1900, 1000, 900, 838], { canhTrai: [0, 4], co: 18 }));
     kq.rows.forEach(function (x) {
       if (x.nguongHop === false) ra.push(w.doan('Lưu ý: ngưỡng dừng giai đoạn "' + x.ten + '" = ' + f(x.dung, 1) + ' mm lớn hơn [δ] = ' + f(kq.gh, 1) + ' mm – đề nghị điều chỉnh ngưỡng.', { color: 'C00000' }));
       if (x.canhHop === false) ra.push(w.doan('Lưu ý: Ux tính giai đoạn "' + x.ten + '" = ' + f(x.Ux, 2) + ' mm đã vượt ngưỡng cảnh báo ' + f(x.canh, 1) + ' mm.', { color: 'C00000' }));
     });
-    ra.push(w.doan('Ux lớn nhất = ' + f(kq.max.Ux, 2) + ' mm (' + kq.max.ten + ') ' + (kq.dat ? '≤' : '>') + ' [δ] = ' + f(kq.gh, 1) + ' mm: ' + (kq.dat ? 'ĐẠT' : 'KHÔNG ĐẠT') + '; ' + f(kq.max.pH, 2) + ' %H, Rankin cấp ' + kq.max.rankin.cap + ' – ' + kq.max.rankin.ten + '.', { bold: true }));
+    var datUx = kq.rows.every(function (x) { return x.datGh; });
+    ra.push(w.doan('Ux lớn nhất = ' + f(kq.max.Ux, 2) + ' mm (' + kq.max.ten + ') ' + (datUx ? '≤' : '>') + ' [δ] = ' + f(kq.gh, 1) + ' mm: ' + (datUx ? 'ĐẠT' : 'KHÔNG ĐẠT') + '; ' + f(kq.max.pH, 2) + ' %H, Rankin cấp ' + kq.max.rankin.cap + ' – ' + kq.max.rankin.ten + '.', { bold: true }));
+    if (kq.coSv) ra.push(w.doan('Lún mặt đất xung quanh lớn nhất Sv = ' + f(kq.maxSv.Sv, 1) + ' mm (' + kq.maxSv.ten + ') ' + (kq.maxSv.Sv <= kq.svGh ? '≤' : '>') + ' [Sv] = ' + kq.svGh + ' mm: ' + (kq.rows.every(function (x) { return x.datSv !== false; }) ? 'ĐẠT' : 'KHÔNG ĐẠT') + '.', { bold: true }));
     return ra;
   }
 

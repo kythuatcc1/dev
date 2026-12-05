@@ -108,47 +108,54 @@
   {
    "so": 16,
    "id": "lien-ket-semi",
-   "ten": "Liên kết shoring, chống xiên; chọc thủng vách và sàn",
+   "ten": "Liên kết shoring, chống xiên; chọc thủng vách, sàn, mũ nấm",
+   "trangThai": false,
+   "ghi": "có kiểm tra không đạt"
+  },
+  {
+   "so": 17,
+   "id": "san-thao-tac",
+   "ten": "Sàn thao tác: thép tấm, sườn phụ, sườn chính",
    "trangThai": true,
    "ghi": ""
   },
   {
-   "so": 17,
+   "so": 18,
    "id": "kingpost",
    "ten": "Kingpost dưới hệ giằng",
    "trangThai": null,
    "ghi": "chưa kiểm tra"
   },
   {
-   "so": 18,
+   "so": 19,
    "id": "lien-ket-kingpost",
    "ten": "Liên kết kingpost: sàn T1, nối bu lông, cọc nhồi",
    "trangThai": true,
    "ghi": ""
   },
   {
-   "so": 19,
+   "so": 20,
    "id": "lien-ket-bctt",
    "ten": "Liên kết và nối kingpost theo bảng thẩm tra",
    "trangThai": true,
    "ghi": ""
   },
   {
-   "so": 20,
+   "so": 21,
    "id": "dau-coc",
    "ten": "Chống phá hoại đầu cọc cắm kingpost",
    "trangThai": true,
    "ghi": ""
   },
   {
-   "so": 21,
+   "so": 22,
    "id": "coc-kingpost",
    "ten": "Cọc khoan nhồi đỡ kingpost bổ sung",
    "trangThai": true,
    "ghi": ""
   },
   {
-   "so": 22,
+   "so": 23,
    "id": "nen-coppha",
    "ten": "Nền đất dưới coppha dầm, sàn (TCVN 9362)",
    "trangThai": true,
@@ -452,8 +459,8 @@
   ],
   "lien-ket-bctt": [
    {
-    "ten": "Đinh chống cắt kingpost – cọc: Fp / n·PRd (C17)",
-    "fs": 0.6745938457749694,
+    "ten": "Đinh chống cắt kingpost – cọc: Fp / n·PRd (C82)",
+    "fs": 0.6818105073879279,
     "dat": true
    },
    {
@@ -462,8 +469,8 @@
     "dat": true
    },
    {
-    "ten": "Nối kingpost bu lông (T1 C14)",
-    "fs": 0.36811099853978235,
+    "ten": "Nối kingpost bu lông (T1 C15)",
+    "fs": 0.7832213420331613,
     "dat": true
    }
   ],

@@ -60,7 +60,9 @@
     var kt = [N / Math.min(phiX, phiY), N / phiEx, N / (c * phiY), N / phiEy, N / phiX, N / phiExy];
     var ktUon = M3 * 1e6 / (b.phiB * s.Jx / (xy.ymax / 10) * 1000 * f) * FS + M2 * 1e6 / (s.Jy / (xy.xmax / 10) * 1000 * f) * FS;
     var dang = dangTai(P, d.M2, d.M3, mx, my);
-    var ktOd = dang === 'Uốn xiên' ? ktUon : Math.max.apply(null, kt);
+    // M trục yếu = 0 (m_y = 0): φe,y, φe,xy tra ngoài bảng → NaN; các tỷ số này không áp dụng nên bỏ qua
+    var ktHuu = kt.filter(function (v) { return isFinite(v); });
+    var ktOd = dang === 'Uốn xiên' ? ktUon : Math.max.apply(null, ktHuu.length ? ktHuu : kt);
 
     // 3. Độ mảnh giới hạn cột chính [λ] = 180 − 60α (Bảng 33), α ≥ 0,5
     var lamMax = Math.max(lx, ly);

@@ -23,7 +23,10 @@ may.listen(0, '127.0.0.1', async () => {
     await chup(kiem, 'bu-');
     await pg.click('[data-trang="chon"]'); await pg.click('[data-action="chon-bien-phap"][data-id="semi-top-down"]');
     await pg.waitForSelector('#content h1');
-    await chup([['he-chong-semi', /0[,.]878/], ['lien-ket-semi', /2\s?122/], ['dau-coc', /4\s?585/], ['nen-coppha', /118[,.]5/], ['kt-san', /0[,.]20/]], 'semi-');
+    await chup([['he-chong-semi', /0[,.]878/], ['lien-ket-semi', /944[,.]46/], ['san-thao-tac', /421[,.]9/], ['dau-coc', /4\s?585/], ['nen-coppha', /118[,.]5/], ['kt-san', /0[,.]20/]], 'semi-');
+    await pg.click('[data-trang="b-lien-ket-bctt"]'); await pg.click('[data-action="bctt-nap-du"]');
+    await pg.waitForFunction(() => /509/.test(document.querySelector('#content').textContent) && document.querySelectorAll('[data-bind^="bai.lien-ket-bctt.noi.dong."]').length > 2000);
+    const t = await pg.textContent('#vung-ket-qua'); assert.match(t, /C15/); await pg.screenshot({ path: path.join(ra, 'semi-bctt-du.png') });
     assert.deepEqual(loi, [], 'lỗi trang: ' + loi.join(' | '));
     console.log('OK – ảnh tại', ra);
   } catch (e) { console.error('LỖI', e.message, loi); process.exitCode = 1; } finally { await b.close(); may.close(); }

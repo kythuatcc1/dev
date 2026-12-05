@@ -73,7 +73,9 @@
     trang: {
       nhap: function (a, ctx) {
         var P = ctx.P, st = ctx.st, cap = CAP.map(function (x) { return { v: x, t: x }; });
-        return U().the('A. Kingpost – cọc nhồi bằng đinh chống cắt', '<div class="params">' + a.oNhapSo(P + 'coc.d', 'Đường kính đinh', 'd', 'mm') + a.oNhapSo(P + 'coc.h', 'Chiều cao đinh', 'hsc', 'mm') + a.oNhapSo(P + 'coc.fu', 'Cường độ kéo đứt', 'fu', 'MPa') +
+        var D = HAM.data && HAM.data.bcttMd31;
+        return (D ? '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="bctt-nap-du">Nạp đủ bảng BCTT MD3-1 (' + D.coc.length + ' kingpost Bảng 2-14, ' + D.noi.length + ' tổ hợp Bảng 2-18)</button> <span class="hint">Hiện có ' + st.coc.dong.length + ' / ' + st.noi.dong.length + ' dòng.</span></p>' : '') +
+          U().the('A. Kingpost – cọc nhồi bằng đinh chống cắt', '<div class="params">' + a.oNhapSo(P + 'coc.d', 'Đường kính đinh', 'd', 'mm') + a.oNhapSo(P + 'coc.h', 'Chiều cao đinh', 'hsc', 'mm') + a.oNhapSo(P + 'coc.fu', 'Cường độ kéo đứt', 'fu', 'MPa') +
             a.oNhapSo(P + 'coc.fck', 'Bê tông cọc', 'fck', 'MPa') + a.oNhapSo(P + 'coc.Ecm', 'Mô đun bê tông', 'Ecm', 'MPa') + a.oNhapSo(P + 'coc.gv', 'Hệ số riêng', 'γv', '') + a.oNhapSo(P + 'coc.n', 'Số đinh hiện có', 'n', '') + '</div>' +
             bangDong(a, P + 'coc.dong', st.coc.dong, [['ten', 'Kingpost'], ['Fp', 'Fp (kN)']], '+ Thêm kingpost')) +
           U().the('B. Kingpost – sàn (bu lông bản cánh + đinh bản bụng làm việc như bu lông 4.8)', '<div class="params">' + a.oNhapSo(P + 'san.gc', 'Hệ số điều kiện làm việc', 'γc', '') + a.oNhapSo(P + 'san.gb', 'Hệ số liên kết bu lông', 'γb', '') +
@@ -101,7 +103,13 @@
         return h;
       }
     },
-    hanhDong: {},
+    hanhDong: {
+      'bctt-nap-du': function (el, a) {
+        var D = HAM.data.bcttMd31, st = a.state.bai['lien-ket-bctt'];
+        if (!window.confirm('Thay bảng kingpost – cọc và bảng nối kingpost bằng đủ số liệu BCTT MD3-1?')) return;
+        st.coc.dong = JSON.parse(JSON.stringify(D.coc)); st.noi.dong = JSON.parse(JSON.stringify(D.noi)); a.capNhat(true);
+      }
+    },
     chuongWord: function (st, kq, o) { return HAM.xuat.wordLienKetBctt(st, kq, o, this.chuong); },
     hinhPng: function () { return Promise.resolve({}); },
     excel: function (wb, EJ, st, kq) { return HAM.xuat.sheetLienKetBctt(wb, st, kq); }

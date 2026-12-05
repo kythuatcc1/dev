@@ -73,20 +73,27 @@
 
   // ---------- liên kết ----------
   // bl: { d, fvb, fcb, gb, tmin, nv, gc }; r: { N, alpha (độ), n }
-  function buLong(bl, r) {
+  function buLong(bl0, r) {
+    // thông số bu lông riêng từng dòng (d, fvb, fcb, Σt, γc) nếu nhập, không thì lấy chung
+    var bl = Object.assign({}, bl0); ['d', 'fvb', 'fcb', 'tmin', 'gc'].forEach(function (k) { if (num(r[k]) && r[k] > 0) bl[k] = r[k]; });
     var A = PI * bl.d * bl.d / 4, Nvb = bl.fvb * bl.gb * A * (bl.nv || 1) / 1000, Ncb = bl.fcb * bl.gb * bl.d * bl.tmin / 1000, Nmin = Math.min(Nvb, Ncb);
     var T = Math.abs(r.N) * Math.cos(r.alpha * PI / 180), nCan = Math.max(0, T / (Nmin * bl.gc));
-    return { A: A, Nvb: Nvb, Ncb: Ncb, Nmin: Nmin, T: T, nCan: nCan, heSoSd: num(r.n) && r.n > 0 ? nCan / r.n : Infinity, dat: num(r.n) && r.n >= nCan - 1e-9 };
+    return { bl: bl, A: A, Nvb: Nvb, Ncb: Ncb, Nmin: Nmin, T: T, nCan: nCan, heSoSd: num(r.n) && r.n > 0 ? nCan / r.n : Infinity, dat: num(r.n) && r.n >= nCan - 1e-9 };
   }
-  // r: { N, alpha, d (mm), fy (MPa), gM, n }
+  // r: { N, alpha, d (mm), fy (MPa), gM, n, Rsw (MPa, tuỳ chọn: Q1 = As·Rsw như hồ sơ) }
   function uBeTong(r) {
-    var A = PI * r.d * r.d / 4, Q1 = A * 0.58 * r.fy / r.gM / 1000, T = Math.abs(r.N) * Math.cos(r.alpha * PI / 180), nCan = T / Q1;
+    var A = PI * r.d * r.d / 4, Q1 = (num(r.Rsw) && r.Rsw > 0 ? A * r.Rsw : A * 0.58 * r.fy / r.gM) / 1000, T = Math.abs(r.N) * Math.cos(r.alpha * PI / 180), nCan = T / Q1;
     return { A: A, Q1: Q1, T: T, nCan: nCan, heSoSd: num(r.n) && r.n > 0 ? nCan / r.n : Infinity, dat: num(r.n) && r.n >= nCan - 1e-9 };
   }
-  // r: { F (kN), a, b (mm – kích thước vùng truyền tải), h, a0 (mm), Rbt (MPa), alpha }
+  // r: { F (kN), a, b (mm – kích thước vùng truyền tải), h, a0 (mm), Rbt (MPa), alpha, um (mm, tuỳ chọn – nhập khi chu vi bị giới hạn),
+  //      nsw, dsw (mm), Rsw (MPa) – cốt thép ngang trong vùng h0/2 (tuỳ chọn) }
+  // TCVN 5574:2018 8.1.6: Fb = α·Rbt·um·h0; Fsw = 0,8·n·Rsw·Asw; Fsw < 0,25Fb → bỏ qua cốt ngang; Fsw lấy ≤ Fb (Fu ≤ 2Fb)
   function chocThung(r) {
-    var h0 = r.h - r.a0, um1 = 2 * (r.a + r.b), um2 = 2 * (r.a + r.b + 4 * h0), um = (um1 + um2) / 2, Fb = (num(r.alpha) ? r.alpha : 1) * r.Rbt * um * h0 / 1000;
-    return { h0: h0, um1: um1, um2: um2, um: um, Fb: Fb, heSoSd: Math.abs(r.F) / Fb, dat: Math.abs(r.F) <= Fb };
+    var h0 = r.h - r.a0, um1 = 2 * (r.a + r.b), um2 = 2 * (r.a + r.b + 4 * h0), umTinh = (um1 + um2) / 2, um = num(r.um) && r.um > 0 ? r.um : umTinh;
+    var Fb = (num(r.alpha) ? r.alpha : 1) * r.Rbt * um * h0 / 1000, coSw = num(r.nsw) && r.nsw > 0 && num(r.dsw) && num(r.Rsw);
+    var Fsw0 = coSw ? 0.8 * r.nsw * r.Rsw * PI * r.dsw * r.dsw / 4 / 1000 : 0, Fsw = Fsw0 < 0.25 * Fb ? 0 : Math.min(Fsw0, Fb), Fu = Fb + Fsw;
+    return { h0: h0, um1: um1, um2: um2, umTinh: umTinh, um: um, Fb: Fb, Fsw0: Fsw0, Fsw: Fsw, Fu: Fu, gioiHanSw: Fsw0 > Fb, boSw: coSw && Fsw0 < 0.25 * Fb,
+      heSoSd: Math.abs(r.F) / Fu, dat: Math.abs(r.F) <= Fu };
   }
   // o: { H, B, tw, tf (mm), l (m), Rb (MPa), Ap (cm², trống → B·H), cz, czMin (mm), tauRd (MPa), Ar (cm²), tauR (MPa), N (kN) }
   function dauCoc(o) {
@@ -94,6 +101,14 @@
     var betaC = Math.min(2.5, 1 + 0.02 * o.cz * (1 - o.czMin / o.cz)), tau = betaC * o.tauRd;
     var Fp = Ap * o.Rb / 10, Fs = As * tau / 10, Fr = (num(o.Ar) ? o.Ar : 0) * (num(o.tauR) ? o.tauR : 0) / 10, F = Fp + Fs + Fr;
     return { Ap: Ap, chuVi: chuVi, As: As, betaC0: 1 + 0.02 * o.cz * (1 - o.czMin / o.cz), betaC: betaC, tau: tau, Fp: Fp, Fs: Fs, Fr: Fr, F: F, heSoSd: Math.abs(o.N) / F, dat: Math.abs(o.N) <= F };
+  }
+
+  // ---------- dầm sàn thao tác (thép tấm, sườn) ----------
+  // r: { L (m), qtc, qtt (kN/m), W (cm³), J (cm⁴), so: 'don-gian' (qL²/8, 5qL⁴/384EI) | 'lien-tuc' (qL²/10, qL⁴/145EI), n ([f] = L/n) }; o: { f, gc, E (MPa) }
+  function damThaoTac(r, o) {
+    var lt = r.so === 'lien-tuc', kM = lt ? 10 : 8, kF = lt ? 1 / 145 : 5 / 384;
+    var M = r.qtt * r.L * r.L / kM, sg = M * 1e3 / r.W, fgh = o.f * o.gc, fv = kF * r.qtc * Math.pow(r.L * 1000, 4) / (o.E * r.J * 1e4), fCp = r.L * 1000 / (num(r.n) && r.n > 0 ? r.n : 250);
+    return { kM: kM, kF: kF, M: M, sg: sg, fgh: fgh, kUon: sg / fgh, fv: fv, fCp: fCp, kVong: fv / fCp, heSoSd: Math.max(sg / fgh, fv / fCp), dat: sg <= fgh && fv <= fCp };
   }
 
   // ---------- nền đất dưới coppha (TCVN 9362:2012) ----------
@@ -129,5 +144,5 @@
   }
 
   HAM.calc.bottomUp = { cuLarsen: cuLarsen, cocDiem: cocDiem, cocDuong: cocDuong, cocMu: cocMu, cocTron: cocTron, cucBo: cucBo, buLong: buLong, uBeTong: uBeTong,
-    chocThung: chocThung, dauCoc: dauCoc, heSoABD: heSoABD, kGoc: kGoc, nen9362: nen9362 };
+    chocThung: chocThung, damThaoTac: damThaoTac, dauCoc: dauCoc, heSoABD: heSoABD, kGoc: kGoc, nen9362: nen9362 };
 })(globalThis.HAM = globalThis.HAM || {});

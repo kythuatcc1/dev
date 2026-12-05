@@ -71,3 +71,11 @@ test('Chế độ tcvn: 2H400N lấy xmax = B (Excel lấy B/2 làm ứng suất
   gan(t.xmax, s.B, 'tcvn xmax');
   assert.ok(t.ktBen > x.ktBen);
 });
+
+test('M trục yếu = 0, M trục khoẻ ≠ 0: không ra NaN (bỏ tỷ số φe,y / φe,xy không áp dụng)', () => {
+  const s = KP.calc.tietDien.tinh({ ten: 'H400', kieu: 'H', H: 400, B: 400, tw: 13, tf: 21 });
+  const k = KP.calc.kiemTra({ P: 2283, M2: 0, M3: 25, Lx: 7, Ly: 7 }, s, { E: 210000, f: 200, gammaC: 0.95, n: 1 }, { cheDo: 'tcvn' });
+  assert.equal(k.dang, 'Nén uốn trong mặt phẳng chính');
+  assert.ok(isFinite(k.ktOd) && isFinite(k.ktDoManh) && isFinite(k.kt_max));
+  assert.ok(Math.abs(k.ktOd - 0.812) < 0.001);
+});

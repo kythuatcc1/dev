@@ -78,16 +78,18 @@
   // ---------- chuyển vị tường, Rankin ----------
   var RANKIN = [{ cap: 1, ten: 'Không đáng kể (Negligible)', max: 10 }, { cap: 2, ten: 'Nhẹ (Slight)', max: 50 }, { cap: 3, ten: 'Trung bình (Moderate)', max: 75 }, { cap: 4, ten: 'Cao (High)', max: Infinity }];
   function rankin(s) { for (var i = 0; i < RANKIN.length; i++) if (s < RANKIN[i].max) return RANKIN[i]; return RANKIN[3]; }
-  // rows: [{ ten, H (m), Ux (mm), canh, dung (mm) }]; Hmax (m), mau (200)
-  function chuyenVi(rows, Hmax, mau) {
-    var gh = Hmax * 1000 / mau;
+  // rows: [{ ten, H (m), Ux (mm), canh, dung (mm), Sv (mm – lún mặt đất sau tường, tuỳ chọn) }]; Hmax (m), mau (200); svGh (mm, giới hạn lún mặt đất, mặc định 100)
+  // Rankin phân cấp theo Smax: có Sv thì dùng Sv, không thì lấy Ux tường thay thế (thận trọng).
+  function chuyenVi(rows, Hmax, mau, svGh) {
+    var gh = Hmax * 1000 / mau, sg = num(svGh) && svGh > 0 ? svGh : 100;
     var ds = rows.map(function (r) {
-      var pH = r.Ux / (r.H * 1000) * 100, rk = rankin(r.Ux);
-      return { ten: r.ten, H: r.H, Ux: r.Ux, pH: pH, rankin: rk, datGh: r.Ux <= gh, canh: r.canh, dung: r.dung,
+      var coSv = num(r.Sv), pH = r.Ux / (r.H * 1000) * 100, rk = rankin(coSv ? Math.abs(r.Sv) : r.Ux);
+      return { ten: r.ten, H: r.H, Ux: r.Ux, Sv: coSv ? Math.abs(r.Sv) : null, pH: pH, rankin: rk, rankinTheo: coSv ? 'Sv' : 'Ux', datGh: r.Ux <= gh, datSv: coSv ? Math.abs(r.Sv) <= sg : null, canh: r.canh, dung: r.dung,
         nguongHop: num(r.dung) ? r.dung <= gh + 1e-9 : null, canhHop: num(r.canh) ? r.canh >= r.Ux - 1e-9 : null, trongDai: pH >= 0.15 && pH <= 1 };
     });
-    var mx = ds.reduce(function (a, b) { return b.Ux > a.Ux ? b : a; });
-    return { gh: gh, rows: ds, max: mx, dat: ds.every(function (x) { return x.datGh; }), nguongHop: ds.every(function (x) { return x.nguongHop !== false; }) };
+    var mx = ds.reduce(function (a, b) { return b.Ux > a.Ux ? b : a; }), coSv = ds.some(function (x) { return x.Sv !== null; });
+    var mxSv = coSv ? ds.filter(function (x) { return x.Sv !== null; }).reduce(function (a, b) { return b.Sv > a.Sv ? b : a; }) : null;
+    return { gh: gh, svGh: sg, coSv: coSv, maxSv: mxSv, rows: ds, max: mx, dat: ds.every(function (x) { return x.datGh && x.datSv !== false; }), nguongHop: ds.every(function (x) { return x.nguongHop !== false; }) };
   }
 
   // ---------- bu lông chịu cắt theo bảng BCTT: [N]vb = fvb·γb·A·nv (A nguyên), [N]cb = fcb·γb·d·Σt ----------

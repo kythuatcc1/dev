@@ -67,3 +67,12 @@ test('nối kingpost: BCTT Bảng 2-18', () => {
     near(r.N1, N1, 0.6); near(r.k1 * 100, k1, 0.6); near(r.N2, N2, 0.06); near(r.k2 * 100, k2, 0.6);
   });
 });
+
+test('chuyển vị tường: lún mặt đất Sv (Tây Hồ δy < 10 cm), Rankin theo Sv; không nhập Sv thì giữ cách cũ', () => {
+  const CV = globalThis.HAM.calc.boSung.chuyenVi;
+  const r = CV([{ ten: 'GĐ1', H: 7, Ux: 34.5, Sv: 37.7 }, { ten: 'GĐ2', H: 7, Ux: 35.4, Sv: 54.4 }, { ten: 'GĐ4', H: 10, Ux: 41.7, Sv: 60.2 }], 10, 200, 100);
+  assert.equal(r.coSv, true); assert.equal(r.maxSv.Sv, 60.2); assert.equal(r.dat, true);
+  assert.equal(r.rows[0].rankin.cap, 2); assert.equal(r.rows[1].rankin.cap, 3); assert.equal(r.rows[1].rankinTheo, 'Sv');
+  const r2 = CV([{ ten: 'GĐ', H: 7, Ux: 34.5, Sv: 120 }], 10, 200); assert.equal(r2.svGh, 100); assert.equal(r2.dat, false); assert.equal(r2.rows[0].datGh, true);
+  const r3 = CV([{ ten: 'GĐ', H: 14, Ux: 58.73 }], 14, 200); assert.equal(r3.coSv, false); assert.equal(r3.rows[0].rankin.cap, 3); assert.equal(r3.rows[0].datSv, null); assert.equal(r3.dat, true);
+});

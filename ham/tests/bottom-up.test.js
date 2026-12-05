@@ -56,9 +56,24 @@ test('semi top-down (thuyết minh barrette W800): shoring, chống xiên, shori
 
 test('semi top-down: bu lông KV1–KV6, sàn T1/H1/H2 khớp hồ sơ; chọc thủng vách 2122,37, sàn 499,8', () => {
   const k = chay('lien-ket-semi');
-  [9.1, 13.5, 14.9, 9.0, 4.0, 6.7, 8.3, 4.4, 1.0, 10.6, 9.2].forEach((n, i) => gan(k.bu[i].nCan, n, 0.06));
-  gan(k.bu[0].Nmin, 109.48); gan(k.ct[0].Fb, 2122.365, 0.001); gan(k.ct[1].um, 2800, 1e-9); gan(k.ct[1].Fb, 499.8, 0.001);
-  assert.equal(k.u.length, 0); assert.equal(k.dat, true);
+  [9.1, 13.5, 14.9, 9.0, 4.0, 6.7, 8.3, 4.4, 1.0, 10.6, 9.2, 2.7].forEach((n, i) => gan(k.bu[i].nCan, n, 0.06));
+  gan(k.bu[0].Nmin, 109.48); gan(k.bu[11].Nmin, 65.03); gan(k.bu[10].Ncb, 164.24);
+  gan(k.ct[0].Fb, 2122.365, 0.001); gan(k.ct[1].um, 2800, 1e-9); gan(k.ct[1].Fb, 499.8, 0.001);
+  // ụ bê tông chống xiên: [N] = As·Rsw = 114,04 kN/nhánh × 6 = 684,24 kN > 167,9 kN
+  gan(k.u[0].Q1, 114.04); gan(k.u[0].Q1 * 6, 684.24); assert.equal(k.u[0].dat, true);
+  // mũ nấm: 14.1 Fb 976,32 + Fsw 517,23 = 1 493,55 đạt; 14.2 Fsw 931,02 > Fb 472,23 → lấy Fsw = Fb, Fu = 944,46 < 1 192,5 → không đạt (hồ sơ 1 403,25)
+  gan(k.ct[2].Fb, 976.32); gan(k.ct[2].Fsw, 517.23); gan(k.ct[2].Fu, 1493.55); assert.equal(k.ct[2].dat, true);
+  gan(k.ct[3].Fb, 472.23); gan(k.ct[3].Fsw0, 931.02); gan(k.ct[3].Fu, 944.46); assert.equal(k.ct[3].dat, false); assert.equal(k.dat, false);
+  // Fsw < 0,25Fb → bỏ qua
+  const r = BU.chocThung({ F: 100, a: 300, b: 300, h: 300, a0: 30, Rbt: 1, nsw: 1, dsw: 8, Rsw: 210 }); assert.equal(r.Fsw, 0); assert.equal(r.boSw, true);
+});
+
+test('semi top-down: sàn thao tác (mục 15.1) và cột chống H350 Q345', () => {
+  const k = chay('san-thao-tac');
+  gan(k.dong[0].M, 3.65); gan(k.dong[0].sg, 85.6, 0.1); gan(k.dong[0].fv, 4.45, 0.01);
+  gan(k.dong[1].M, 160.02); gan(k.dong[1].sg, 62.75); gan(k.dong[1].fv, 7.31, 0.01);
+  gan(k.dong[2].M, 421.97); gan(k.dong[2].sg, 115, 0.03); gan(k.dong[2].fv, 11.64, 0.01); assert.equal(k.dat, true);
+  const c = chay('he-chong-semi').dong[4]; gan(c.f, 325 / 1.05, 1e-9); gan(c.k.lx, 26.2, 0.05); gan(c.k.ly, 44.7, 0.05);
 });
 
 test('đầu cọc cắm kingpost (EN 1994): βc giới hạn 2,5; F 4585,5 ≥ 3466', () => {
