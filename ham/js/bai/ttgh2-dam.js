@@ -17,7 +17,7 @@
     if (v.loi.length) return { loi: v.loi, vong: null, nut: [] };
     var nut = st.tiet.map(function (t) {
       var dau = t.Mtt + t.Mht < 0 ? -1 : 1;   // mô men gối âm: tính nứt theo độ lớn (thép kéo = thép nhập là As)
-      var r = C().ttgh2.nut({ cheDo: st.cheDo, betong: st.betong, thep: st.thep, b: st.b, h: st.h, a0: t.a0, a0p: t.a0p, As: t.As, Asp: t.Asp, Mtt: dau * t.Mtt, Mht: dau * t.Mht, psi: st.psi });
+      var r = C().ttgh2.nut({ cheDo: st.cheDo, betong: st.betong, thep: st.thep, b: st.b, h: st.h, a0: t.a0, a0p: t.a0p, As: t.As, Asp: t.Asp, Mtt: dau * t.Mtt, Mht: dau * t.Mht, psi: st.psi, acrcDai: st.acrcDai, acrcNgan: st.acrcNgan });
       r.ten = t.ten; return r;
     });
     var ok = nut.filter(function (n) { return !n.loi || !n.loi.length; });
@@ -56,6 +56,7 @@
 
   var HD;
   HD = {
+    'nut-bang17': function (el, a) { HAM.calc.vatLieu.hdBang17(el, a); },
     'tt-lay-etabs': function (el, a) {
       var s = a.state.bai['ttgh2-dam'], e = s.etabs, cat = function (t) { return String(t || '').split(/[,;]+/).map(function (x) { return x.trim(); }).filter(Boolean); };
       var tt = cat(e.tt), ht = cat(e.ht);
@@ -74,7 +75,7 @@
   HAM.bai['ttgh2-dam'] = {
     id: 'ttgh2-dam', ten: 'TTGH2 – nứt và võng dầm', chuong: 'KIỂM TRA TTGH2 – BỀ RỘNG VẾT NỨT VÀ ĐỘ VÕNG DẦM',
     macDinh: function () {
-      return { cheDo: 'hieu-chinh', betong: 'B30', thep: 'CB400-V', b: '', h: '', L: '', psi: 0.3, doAm: 'Lớn hơn 75', tenDam: '', nguon: '',
+      return { cheDo: 'hieu-chinh', betong: 'B30', thep: 'CB400-V', b: '', h: '', L: '', psi: 0.3, doAm: 'Lớn hơn 75', tenDam: '', nguon: '', acrcDai: 0.3, acrcNgan: 0.4,
         tiet: TEN.map(MAU_TIET), etabs: { group: '', tt: 'DEAD', ht: 'LIVE', dauM3: false, chayPT: false, dam: '' } };
     },
     tinh: tinh,
@@ -93,7 +94,8 @@
           a.oChon(P + 'betong', Object.keys(V.beTong), 'Cấp độ bền bê tông', '', '') + a.oChon(P + 'thep', Object.keys(V.cotThep), 'Cốt thép dọc', '', '') +
           a.oNhapSo(P + 'b', 'Bề rộng tiết diện', 'b', 'mm') + a.oNhapSo(P + 'h', 'Chiều cao tiết diện', 'h', 'mm') + a.oNhapSo(P + 'L', 'Nhịp dầm', 'L', 'm') +
           a.oNhapSo(P + 'psi', 'Tỷ lệ hoạt tải dài hạn', 'ψ', '', 'M dài hạn = M<sub>tt</sub> + ψ·M<sub>ht</sub>') + a.oChon(P + 'doAm', V.doAm, 'Độ ẩm tương đối môi trường (%)', '', '') +
-          a.oChon(P + 'cheDo', [{ v: 'hieu-chinh', t: 'Hiệu chỉnh theo TCVN 5574:2018 (mặc định)' }, { v: 'excel', t: 'Đúng như bảng tính Excel (để đối chiếu)' }], 'Chế độ tính', '', '') + '</div>') +
+          a.oChon(P + 'cheDo', [{ v: 'hieu-chinh', t: 'Hiệu chỉnh theo TCVN 5574:2018 (mặc định)' }, { v: 'excel', t: 'Đúng như bảng tính Excel (để đối chiếu)' }], 'Chế độ tính', '', '') +
+          a.oNhapSo(P + 'acrcDai', 'Giới hạn nứt dài hạn', '[acrc,dài]', 'mm') + a.oNhapSo(P + 'acrcNgan', 'Giới hạn nứt ngắn hạn', '[acrc,ngắn]', 'mm') + '</div>' + V.nutBang17(P, 'acrcNgan', 'acrcDai')) +
           U().the('Nội lực và cốt thép tại 7 tiết diện', bangTiet(a, P, st) +
             '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="tt-mau-excel" title="Nạp số liệu mẫu của bảng tính 04 (dầm 220×600, L = 8 m)">Nạp ví dụ của bảng tính Excel</button></p>') +
           U().the('Lấy nội lực từ ETABS', '<p class="hint">Group dầm trong ETABS chỉ gồm dầm (cột / thanh đứng bị bỏ qua). Mô men tại 7 tiết diện cách đều nhau được nội suy từ các trạm kết quả; b, h lấy từ tiết diện gán cho dầm.</p>' +

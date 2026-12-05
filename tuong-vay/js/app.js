@@ -77,6 +77,7 @@
         app.oNhapSo('tinh.mDaiHan', 'Mô men dài hạn / toàn phần', 'M_{dh}/M', '', 'Excel: 0,7') +
         app.oNhapSo('tinh.aNgan', 'Giới hạn vết nứt ngắn hạn', '[a_{crc,ngắn}]', 'mm', 'Bảng 17: 0,3 (hạn chế thấm)') +
         app.oNhapSo('tinh.aDai', 'Giới hạn vết nứt dài hạn', '[a_{crc,dài}]', 'mm', 'Bảng 17: 0,2 (hạn chế thấm)') +
+        '<p class="hang-nut" style="grid-column:1/-1"><span class="hint">Bảng 17 TCVN 5574:2018:</span> <button type="button" class="btn btn-ghost" data-action="nut-bang17" data-dk="tham">Hạn chế thấm (0,3 / 0,2 mm)</button> <button type="button" class="btn btn-ghost" data-action="nut-bang17" data-dk="thep">Bảo vệ cốt thép (0,4 / 0,3 mm)</button></p>' +
         app.oNhapSo('tinh.beta', 'Hệ số γ của Wpl = γ·Wred', 'γ', '', '(159): 1,3 cho tiết diện chữ nhật') +
         app.oNhapSo('tinh.phi2', 'Hệ số φ2 (thép có gân)', 'φ_{2}', '', '0,5') + app.oNhapSo('tinh.phi3', 'Hệ số φ3 (cấu kiện chịu uốn)', 'φ_{3}', '', '1,0') +
         app.oNhapSo('tinh.phi1Dai', 'Hệ số φ1 dài hạn', 'φ_{1,dài}', '', '1,4') + app.oNhapSo('tinh.epsRed', 'Biến dạng εb1,red', 'ε_{b1,red}', '', '0,0015 (169)') +
@@ -378,6 +379,7 @@
       .map(function (p) { return { ten: p[0], cote: U.docSo(p[1]) }; });
   }
   var HANH_DONG = {
+    'nut-bang17': function (el, app) { var b = C.bang17[el.getAttribute('data-dk')]; app.state.tinh.aNgan = b.ngan; app.state.tinh.aDai = b.dai; app.capNhat(true); },
     'plaxis-doc': function (el, app) {
       chayPlaxis(app, 'plaxis-doc', [], function (r) { app.state.plaxis.tuFile = false; app.state.plaxis.ketQua = r; app.state.plaxis.chon = r.giaiDoan.slice(1).map(function (g) { return g.ma; }); app.state.plaxis.tam = 0; app.luu(); });
     },

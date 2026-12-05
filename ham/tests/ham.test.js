@@ -132,3 +132,12 @@ test('BCTT MD3-1 đủ bảng: 77 kingpost (2-14), 509 tổ hợp nối (2-18) �
   assert.equal(Math.round(Math.max(...k.noi.dong.map((x) => x.k1)) * 100), 78); assert.equal(Math.round(Math.max(...k.noi.dong.map((x) => x.k2)) * 100), 43);
   assert.ok(Math.abs(Math.max(...D.coc.map((x) => Math.abs(x.Fp))) - 4158) < 200);
 });
+
+test('Bảng 17 TCVN 5574:2018 (giới hạn nứt) và k theo tuổi bê tông', () => {
+  const V = HAM.calc.vatLieu;
+  assert.deepEqual([V.bang17.tham.ngan, V.bang17.tham.dai, V.bang17.thep.ngan, V.bang17.thep.dai], [0.3, 0.2, 0.4, 0.3]);
+  assert.match(V.tenBang17(0.4, 0.3), /bảo vệ an toàn cho cốt thép/); assert.match(V.tenBang17(0.25, 0.2), /giá trị nhập/);
+  assert.deepEqual([7, 14, 28, 90].map(V.kTheoTuoi), [0.58, 0.79, 1, 1]);
+  // ttgh2 dùng giới hạn nhập
+  const st = HAM.bai['ttgh2-dam'].macDinh(); assert.equal(st.acrcDai, 0.3); assert.equal(st.acrcNgan, 0.4);
+});

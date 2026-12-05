@@ -158,7 +158,11 @@
       { k: 'ix', t: 'ix (cm)', fmt: '0.00', v: function (x) { return x.s.ix; } }, { k: 'iy', t: 'iy (cm)', fmt: '0.00', v: function (x) { return x.s.iy; } },
       { k: 'Lx', t: 'Lx tt (m)', nhap: true, fmt: '0.00', v: function (x) { return x.Lx; } }, { k: 'Ly', t: 'Ly tt (m)', nhap: true, fmt: '0.00', v: function (x) { return x.Ly; } },
       { k: 'P', t: 'N (kN)', nhap: true, fmt: '0.0', v: function (x) { return num(x.in.P) ? x.in.P : 0; } }, { k: 'M3', t: 'M khoẻ', nhap: true, fmt: '0.0', v: function (x) { return num(x.in.M3) ? x.in.M3 : 0; } }, { k: 'M2', t: 'M yếu', nhap: true, fmt: '0.0', v: function (x) { return num(x.in.M2) ? x.in.M2 : 0; } },
-      { k: 'ben', t: 'Bền σ/(fγc)', v: function () { return '=(ABS([P])*10/[A]+ABS([M3])*1000/[Wx]+ABS([M2])*1000/[Wy])/(' + fg + ')'; } },
+      { k: 'L', t: 'L (m)', nhap: true, fmt: '0.00', v: function (x) { return x.in.L; } }, { k: 'e0', t: 'e0 thi công (%L)', nhap: true, fmt: '0.0', v: function (x) { return num(x.in.e0) ? x.in.e0 : 0; } },
+      { k: 'dM', t: 'ΔM = N·e0·L', fmt: '0.00', v: function () { return '=IF([P]>0,[P]*[e0]/100*[L],0)'; } },
+      { k: 'vt', t: 'ΔM vào (bất lợi)', fmt: '@', v: function (x) { return x.lechTam === 'M2' ? 'M yếu' : x.lechTam === 'M3' ? 'M khoẻ' : '–'; } },
+      { k: 'Mx', t: 'M khoẻ tính', fmt: '0.0', v: function () { return '=IF([vt]="M khoẻ",ABS([M3])+[dM],[M3])'; } }, { k: 'My', t: 'M yếu tính', fmt: '0.0', v: function () { return '=IF([vt]="M yếu",ABS([M2])+[dM],[M2])'; } },
+      { k: 'ben', t: 'Bền σ/(fγc)', v: function () { return '=(ABS([P])*10/[A]+ABS([Mx])*1000/[Wx]+ABS([My])*1000/[Wy])/(' + fg + ')'; } },
       { k: 'lx', t: 'λx', fmt: '0.0', v: function () { return '=[Lx]*100/[ix]'; } }, { k: 'ly', t: 'λy', fmt: '0.0', v: function () { return '=[Ly]*100/[iy]'; } },
       { k: 'phi', t: 'φmin (tra)', v: function (x) { return Math.min(x.k.phiX, x.k.phiY); } }, { k: 'pex', t: 'φe,x (tra)', v: function (x) { return x.k.phiEx; } }, { k: 'pey', t: 'φe,y (tra)', v: function (x) { return isFinite(x.k.phiEy) ? x.k.phiEy : '–'; } }, { k: 'cpy', t: 'c·φy (tra)', v: function (x) { return x.k.c * x.k.phiY; } },
       { k: 'od', t: 'Ổn định max', v: function (x) { return x.k.dang === 'Uốn xiên' ? x.k.ktOd : '=MAX(ABS([P])*10/([phi]*[A]),ABS([P])*10/([pex]*[A]),ABS([P])*10/([cpy]*[A]),' + (isFinite(x.k.phiEy) ? 'ABS([P])*10/([pey]*[A]),' : '') + (isFinite(x.k.phiExy) && x.k.phiExy ? 'ABS([P])*10/(' + x.k.phiExy + '*[A])' : '0') + ')/(' + fg + ')'; } },
@@ -177,8 +181,11 @@
     if (wLoi(ra, kq)) return ra;
     ra.push(W().doan('Thép fy = ' + st.fy + ' MPa, γM = ' + st.gM + ' → f = ' + f(st.fy / st.gM, 1) + ' MPa; E = ' + st.E + ' MPa; γc = ' + st.gc + '.'));
     wBang(ra, o, 'Kiểm tra hệ chống thép', ['Thanh', 'Tiết diện', 'Ltt x/y (m)', 'N / Mx / My', 'Bền', 'Ổn định', 'Độ mảnh', 'Cục bộ', 'KL'], kq.dong.map(function (x) {
-      return [x.in.ten + (num(x.in.fy) && x.in.fy > 0 ? ' (fy = ' + x.in.fy + ')' : ''), 'H' + x.in.H + '×' + x.in.B + '×' + x.in.tw + '×' + x.in.tf, f(x.Lx, 2) + ' / ' + f(x.Ly, 2), f(x.in.P || 0, 0) + ' / ' + f(x.in.M3 || 0, 0) + ' / ' + f(x.in.M2 || 0, 0), f(x.k.ktBen, 3) + (x.benBatBuoc ? '' : '*'), f(x.k.ktOd, 3), f(x.k.ktDoManh, 3), x.cb ? f(x.cb.heSoSd, 3) : '–', KLW(x.dat)];
+      return [x.in.ten + (num(x.in.fy) && x.in.fy > 0 ? ' (fy = ' + x.in.fy + ')' : ''), 'H' + x.in.H + '×' + x.in.B + '×' + x.in.tw + '×' + x.in.tf, f(x.Lx, 2) + ' / ' + f(x.Ly, 2), f(x.in.P || 0, 0) + ' / ' + f(x.M3, 1) + ' / ' + f(x.M2, 1), f(x.k.ktBen, 3) + (x.benBatBuoc ? '' : '*'), f(x.k.ktOd, 3), f(x.k.ktDoManh, 3), x.cb ? f(x.cb.heSoSd, 3) : '–', KLW(x.dat)];
     }), [1500, 1500, 1000, 1300, 700, 800, 800, 700, 638]);
+    kq.dong.filter(function (x) { return x.lechTam; }).forEach(function (x) {
+      ra.push(W().doan(x.in.ten + ': kể lệch tâm thi công e0 = ' + f(x.in.e0, 1) + ' %L = ' + f(x.in.e0 / 100 * x.in.L * 1000, 0) + ' mm → ΔM = N·e0 = ' + f(x.in.P, 1) + ' × ' + f(x.in.e0 / 100 * x.in.L, 3) + ' = ' + f(x.dM, 2) + ' kN·m, cộng vào mô men trục ' + (x.lechTam === 'M3' ? 'khoẻ' : 'yếu') + ' (trường hợp bất lợi hơn); bảng trên ghi mô men đã cộng.'));
+    });
     if (kq.dong.some(function (x) { return !x.benBatBuoc; })) ra.push(W().doan('(*) Cấu kiện đặc chịu nén lệch tâm có độ lệch tâm tính đổi me ≤ 20, tiết diện không giảm yếu: theo TCVN 5575 không bắt buộc kiểm tra bền – hệ số bền chỉ để tham khảo, không dùng để kết luận.'));
     return ra;
   };

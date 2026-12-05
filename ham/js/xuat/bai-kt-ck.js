@@ -158,7 +158,7 @@
       'Độ võng nhịp tính từ độ cong tại gối trái, giữa nhịp và gối phải với biểu đồ mô men dạng parabol: f = L²·[(1/r)T + 10·(1/r)N + (1/r)P]/96.'));
     if (kq.loi.length) { ra.push(w.doan('Chưa đủ số liệu: ' + kq.loi.join('; ') + '.', { bold: true, color: 'FF0000' })); return ra; }
     var oo = kq.o;
-    ra.push(w.doan('Vật liệu: bê tông ' + st.betong + (oo.kRb !== 1 ? ' (Rb, Rbt × ' + oo.kRb + ')' : '') + (oo.kSer !== 1 ? ' (Rb,ser, Rbt,ser × ' + oo.kSer + ')' : '') + ', cốt thép ' + st.thep + '; ψ = ' + oo.psi + '; độ ẩm ' + oo.doAm + ' %; [acrc] = ' + oo.acrcDai + ' mm (dài hạn), ' + oo.acrcNgan + ' mm (ngắn hạn); ψs ' + (oo.psi176 ? 'tính theo (176)' : 'lấy bằng 1, tính lại theo (176) khi vượt giới hạn') + '.'));
+    ra.push(w.doan('Vật liệu: bê tông ' + st.betong + (oo.kRb !== 1 ? ' (Rb, Rbt × ' + oo.kRb + ')' : '') + (oo.kSer !== 1 ? ' (Rb,ser, Rbt,ser × ' + oo.kSer + ')' : '') + ', cốt thép ' + st.thep + '; ψ = ' + oo.psi + '; độ ẩm ' + oo.doAm + ' %; [acrc] = ' + oo.acrcDai + ' mm (dài hạn), ' + oo.acrcNgan + ' mm (ngắn hạn) – ' + HAM.calc.vatLieu.tenBang17(oo.acrcNgan, oo.acrcDai) + '; ψs ' + (oo.psi176 ? 'tính theo (176)' : 'lấy bằng 1, tính lại theo (176) khi vượt giới hạn') + '.'));
     var u = kq.ds.filter(function (x) { return x.uon || x.cat; });
     if (u.length) {
       ra.push(HAM.capBang(o.dem('Bảng', o.so) + ' Kiểm tra cốt thép' + (dam ? ' và lực cắt' : '')));

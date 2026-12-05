@@ -84,7 +84,8 @@
     g('eps', 'εb1,red (độ ẩm ' + kq.vong.doAm + ')', 'εb1,red', kq.vong.epsDai, '', true, '0.0000'); g('phiCr', 'φb,cr', 'φb,cr', kq.vong.phiCr, '', true, '0.00');
     g('alpha', 'Hệ số quy đổi cốt thép', 'α', '=' + P.Es + '/' + P.Eb, '', false); g('aN', 'Hệ số quy đổi ngắn hạn αs1 = 0,0015·Es/Rb,ser', 'αs1', '=0.0015*' + P.Es + '/' + P.Rbser, '', false);
     g('aD', 'Hệ số quy đổi dài hạn = Es·εb1,red/Rb,ser', 'αs1,dài', '=' + P.Es + '*' + P.eps + '/' + P.Rbser, '', false);
-    g('gDai', 'Giới hạn bề rộng nứt dài hạn (Bảng 17)', '[acrc,dài]', 0.3, 'mm', true, '0.00'); g('gNgan', 'Giới hạn bề rộng nứt ngắn hạn (Bảng 17)', '[acrc,ngắn]', 0.4, 'mm', true, '0.00');
+    var gh17 = { d: typeof st.acrcDai === 'number' ? st.acrcDai : 0.3, n: typeof st.acrcNgan === 'number' ? st.acrcNgan : 0.4 };
+    g('gDai', 'Giới hạn bề rộng nứt dài hạn (' + V.tenBang17(gh17.n, gh17.d) + ')', '[acrc,dài]', gh17.d, 'mm', true, '0.00'); g('gNgan', 'Giới hạn bề rộng nứt ngắn hạn', '[acrc,ngắn]', gh17.n, 'mm', true, '0.00');
     r++;
     // ---- khối 7 cột ----
     var hdr = r; tieuDeKhoi(ws, r, 'TÍNH THEO TỪNG TIẾT DIỆN', 10); st.tiet.forEach(function (t, i) { ws.getCell(r, 3 + i).value = t.ten; }); ws.getCell(r, 10).value = 'Ghi chú'; r++;
@@ -170,7 +171,7 @@
       return [t.ten, f(t.Mtt, 1), f(t.Mht, 1), f(t.a0, 0), f(t.a0p, 0), t.As.n + 'Ø' + t.As.d, t.Asp.n + 'Ø' + t.Asp.d];
     }), [1300, 1350, 1350, 1100, 1100, 1350, 1388], { canhTrai: [0], co: 22 }));
     ra = ra.concat(w.tieuDeSo(o.so + '.2. Bề rộng vết nứt', 2));
-    ra.push(w.doan('Mô men hình thành vết nứt Mcrc = γ·Ired·Ared·Rbt,ser/St,red (γ = 1,3). Khi M > Mcrc, bề rộng vết nứt acrc = φ1·φ2·φ3·ψs·σs·Ls/Es, với φ1 = 1,4 (tác dụng dài hạn) hoặc 1 (ngắn hạn), φ2 = 0,5 (thép gân), φ3 = 1. Hệ số ψs lấy bằng 1; nếu không đạt giới hạn thì tính lại theo (176): ψs = 1 − 0,8·Mcrc/M (mục 8.2.2.3.4). acrc,dài = acrc1; acrc,ngắn = acrc1 + acrc2 − acrc3 (Bảng 17: giới hạn 0,3 mm và 0,4 mm).'));
+    ra.push(w.doan('Mô men hình thành vết nứt Mcrc = γ·Ired·Ared·Rbt,ser/St,red (γ = 1,3). Khi M > Mcrc, bề rộng vết nứt acrc = φ1·φ2·φ3·ψs·σs·Ls/Es, với φ1 = 1,4 (tác dụng dài hạn) hoặc 1 (ngắn hạn), φ2 = 0,5 (thép gân), φ3 = 1. Hệ số ψs lấy bằng 1; nếu không đạt giới hạn thì tính lại theo (176): ψs = 1 − 0,8·Mcrc/M (mục 8.2.2.3.4). acrc,dài = acrc1; acrc,ngắn = acrc1 + acrc2 − acrc3. Giới hạn: dài hạn ' + f(kq.aDaiMax.gioiHanDai, 2) + ' mm, ngắn hạn ' + f(kq.aNganMax.gioiHanNgan, 2) + ' mm (' + HAM.calc.vatLieu.tenBang17(kq.aNganMax.gioiHanNgan, kq.aDaiMax.gioiHanDai) + ').'));
     ra.push(HAM.capBang(o.dem('Bảng', o.so) + ' Kết quả tính bề rộng vết nứt tại 7 tiết diện'));
     ra.push(w.bangDayDu(['Tiết diện', 'Mcrc (kN·m)', 'M (kN·m)', 'acrc,dài (mm)', 'acrc,ngắn (mm)', 'Kết luận'], kq.nut.map(function (n, i) {
       var t = st.tiet[i];

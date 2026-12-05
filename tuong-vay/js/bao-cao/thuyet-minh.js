@@ -58,7 +58,7 @@
     ra = ra.concat(w.tieuDeSo('2.3 Hệ số và điều kiện giới hạn', 2));
     [['Hệ số vượt tải áp dụng cho M, Q thiết kế: n = ' + f(t.nVuotTai, 2) + '; kiểm tra nứt dùng tải tiêu chuẩn.'],
       ['Mô men dài hạn = ' + f(t.mDaiHan, 2) + ' × mô men toàn phần.'],
-      ['Giới hạn bề rộng vết nứt: ngắn hạn [a_{crc,1}] = ' + f(t.aNgan, 2) + ' mm, dài hạn [a_{crc,2}] = ' + f(t.aDai, 2) + ' mm (TCVN 5574:2018 Bảng 17, điều kiện hạn chế thấm).'],
+      ['Giới hạn bề rộng vết nứt: ngắn hạn [a_{crc,1}] = ' + f(t.aNgan, 2) + ' mm, dài hạn [a_{crc,2}] = ' + f(t.aDai, 2) + ' mm (' + TV.calc.tenBang17(t.aNgan, t.aDai) + ').'],
       ['Hệ số φ_{1} = 1,0 (ngắn hạn) và ' + f(t.phi1Dai, 1) + ' (dài hạn); φ_{2} = ' + f(t.phi2, 1) + ' (thép có gân); φ_{3} = ' + f(t.phi3, 1) + ' (cấu kiện chịu uốn); γ = ' + f(t.beta, 1) + '; ε_{b1,red} = ' + f(t.epsRed, 4) + '.']].forEach(function (x) { ra.push(w.gach(x[0])); });
     if (k.cheDo === 'excel') ra.push(w.doan('Lưu ý: kết quả tính theo chế độ "như Excel cũ" (ξR theo TCVN 5574:2012, Qb,min = 0,6·Rbt·b·h0) chỉ để đối chiếu hồ sơ đã nộp.', { bold: true, color: 'FF0000' }));
     return ra;

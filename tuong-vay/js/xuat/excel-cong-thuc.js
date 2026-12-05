@@ -90,7 +90,7 @@
       ['tv_beta', 'γ = Wpl/Wred (β)', Number(t.beta), '', 1], ['tv_phi1', 'φ1 dài hạn (ngắn hạn = 1,0)', Number(t.phi1Dai), '', 1],
       ['tv_phi2', 'φ2 (0,5 thép có gờ)', Number(t.phi2), '', 1], ['tv_phi3', 'φ3 (1,0 uốn / nén lệch tâm)', Number(t.phi3), '', 1],
       ['tv_eps', 'εb1,red', Number(t.epsRed), '', 1],
-      ['tv_aNgan', 'acrc,ult ngắn hạn', Number(t.aNgan), 'mm', 1], ['tv_aDai', 'acrc,ult dài hạn', Number(t.aDai), 'mm', 1]
+      ['tv_aNgan', 'acrc,ult ngắn hạn – ' + C.tenBang17(t.aNgan, t.aDai), Number(t.aNgan), 'mm', 1], ['tv_aDai', 'acrc,ult dài hạn (Bảng 17: thấm 0,2 / bảo vệ thép 0,3)', Number(t.aDai), 'mm', 1]
     ];
     ts.getCell('A3').value = 'Đại lượng'; ts.getCell('B3').value = 'Giá trị'; ts.getCell('C3').value = 'Đơn vị'; ts.getCell('D3').value = 'Tên ô';
     ['A3', 'B3', 'C3', 'D3'].forEach(function (c) { ts.getCell(c).font = { bold: true }; });

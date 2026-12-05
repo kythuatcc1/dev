@@ -44,6 +44,27 @@
   calc.vatLieu = {
     beTong: BE_TONG, cotThep: COT_THEP, doAm: DO_AM, capBeTong: CAP,
     layBeTong: function (t) { return tra(BE_TONG, t, 'cấp bê tông'); }, layCotThep: function (t) { return tra(COT_THEP, t, 'loại cốt thép'); },
-    phiCr: phiCr, epsNen: epsNen, epsKeo: [0.00019, 0.00022, 0.00026], fuTheoNhip: fuTheoNhip
+    phiCr: phiCr, epsNen: epsNen, epsKeo: [0.00019, 0.00022, 0.00026], fuTheoNhip: fuTheoNhip,
+    // TCVN 5574:2018 mục 8.2.2.1.3, Bảng 17 – giới hạn bề rộng vết nứt acrc,ult (mm), cốt thép CB240 – CB500
+    bang17: { tham: { ngan: 0.3, dai: 0.2, ten: 'hạn chế thấm cho kết cấu' }, thep: { ngan: 0.4, dai: 0.3, ten: 'bảo vệ an toàn cho cốt thép' } },
+    // k = R(t)/R28 ≈ lg t / lg 28 (Skramtaev – kinh nghiệm, 7 ≤ t ≤ 300 ngày; không phải điều khoản TCVN 5574:2018), lấy ≤ 1, làm tròn 0,01
+    kTheoTuoi: function (t) { return Math.min(1, Math.round(Math.log10(t) / Math.log10(28) * 100) / 100); },
+    tenBang17: function (ngan, dai) {
+      var B = calc.vatLieu.bang17, k = Object.keys(B).filter(function (x) { return B[x].ngan === Number(ngan) && B[x].dai === Number(dai); })[0];
+      return k ? 'TCVN 5574:2018 Bảng 17 – ' + B[k].ten : 'giá trị nhập (khác Bảng 17 TCVN 5574:2018)';
+    },
+    // nút chọn nhanh giới hạn theo Bảng 17: data-action="nut-bang17" data-dk="tham|thep" data-p="<đường dẫn>" data-ngan, data-dai = tên trường
+    nutBang17: function (P, kNgan, kDai) {
+      return '<p class="hang-nut"><span class="hint">Giới hạn nứt theo Bảng 17 TCVN 5574:2018:</span> ' + ['tham', 'thep'].map(function (dk) {
+        var b = calc.vatLieu.bang17[dk];
+        return '<button type="button" class="btn btn-ghost" data-action="nut-bang17" data-dk="' + dk + '" data-p="' + P + '" data-ngan="' + kNgan + '" data-dai="' + kDai + '">' +
+          (dk === 'tham' ? 'Hạn chế thấm' : 'Bảo vệ cốt thép') + ' (' + String(b.ngan).replace('.', ',') + ' / ' + String(b.dai).replace('.', ',') + ' mm)</button>';
+      }).join(' ') + '</p>';
+    },
+    hdBang17: function (el, a) {
+      var b = calc.vatLieu.bang17[el.getAttribute('data-dk')], p = el.getAttribute('data-p').replace(/\.$/, '');
+      var o = p.split('.').reduce(function (x, k) { return x[k]; }, a.state);
+      o[el.getAttribute('data-ngan')] = b.ngan; o[el.getAttribute('data-dai')] = b.dai; a.capNhat(true);
+    }
   };
 })(globalThis.HAM = globalThis.HAM || {});

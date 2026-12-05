@@ -41,6 +41,12 @@
     };
   }
 
+  // TCVN 5574:2018 mục 8.2.2.1.3, Bảng 17 – giới hạn bề rộng vết nứt (mm), cốt thép CB240 – CB500
+  TV.calc.bang17 = { tham: { ngan: 0.3, dai: 0.2, ten: 'hạn chế thấm cho kết cấu' }, thep: { ngan: 0.4, dai: 0.3, ten: 'bảo vệ an toàn cho cốt thép' } };
+  TV.calc.tenBang17 = function (ngan, dai) {
+    var B = TV.calc.bang17, k = Object.keys(B).filter(function (x) { return B[x].ngan === Number(ngan) && B[x].dai === Number(dai); })[0];
+    return k ? 'TCVN 5574:2018 Bảng 17, điều kiện ' + B[k].ten : 'giá trị nhập, khác Bảng 17 TCVN 5574:2018';
+  };
   TV.calc.vatLieu = vatLieu;
   TV.calc.noiSuy = noiSuy;
 })(globalThis.TV = globalThis.TV || {});

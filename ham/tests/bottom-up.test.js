@@ -74,6 +74,8 @@ test('semi top-down: sàn thao tác (mục 15.1) và cột chống H350 Q345', (
   gan(k.dong[1].M, 160.02); gan(k.dong[1].sg, 62.75); gan(k.dong[1].fv, 7.31, 0.01);
   gan(k.dong[2].M, 421.97); gan(k.dong[2].sg, 115, 0.03); gan(k.dong[2].fv, 11.64, 0.01); assert.equal(k.dat, true);
   const c = chay('he-chong-semi').dong[4]; gan(c.f, 325 / 1.05, 1e-9); gan(c.k.lx, 26.2, 0.05); gan(c.k.ly, 44.7, 0.05);
+  // lệch tâm thi công e0 = 1 %L (người dùng chốt 05/12/2026): ΔM = 598,6·0,01·5,7 = 34,12 kN·m vào trục khoẻ (bất lợi hơn)
+  assert.equal(c.lechTam, 'M3'); gan(c.dM, 34.1202, 1e-6); gan(c.M3, 134.1202, 1e-6); gan(c.k.ktOd, 0.4738, 1e-3);
 });
 
 test('đầu cọc cắm kingpost (EN 1994): βc giới hạn 2,5; F 4585,5 ≥ 3466', () => {

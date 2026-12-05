@@ -106,10 +106,18 @@
 
   // ================= HỆ CHỐNG THÉP =================
   var LOAI_TH = ['Shoring', 'Wale', 'Chống xiên', 'Giằng góc', 'Dầm sàn thao tác', 'Khác'];
+  // Lệch tâm thi công e0 (% chiều dài thanh L, nhập theo từng thanh): ΔM = |N|·e0·L cộng vào M khoẻ HOẶC M yếu (hai trường hợp, lấy trường hợp bất lợi)
   function tinhThanh(r, st) {
+    var Pn = num(r.P) ? r.P : 0, e0 = num(r.e0) && r.e0 > 0 ? r.e0 : 0, dM = Pn > 0 && e0 > 0 ? Pn * e0 / 100 * r.L : 0;
+    if (!dM) return tinhThanh1(r, st, num(r.M2) ? r.M2 : 0, num(r.M3) ? r.M3 : 0, null, 0);
+    var a = tinhThanh1(r, st, num(r.M2) ? r.M2 : 0, Math.abs(num(r.M3) ? r.M3 : 0) + dM, 'M3', dM);
+    var b = tinhThanh1(r, st, Math.abs(num(r.M2) ? r.M2 : 0) + dM, num(r.M3) ? r.M3 : 0, 'M2', dM);
+    return b.heSoSd > a.heSoSd ? b : a;
+  }
+  function tinhThanh1(r, st, M2, M3, lechTam, dM) {
     var s = KP.calc.tietDien.tinh({ ten: 'H' + r.H, kieu: 'H', H: r.H, B: r.B, tw: r.tw, tf: r.tf }), f = (num(r.fy) && r.fy > 0 ? r.fy : st.fy) / st.gM;
     var Lx = r.L * (num(r.muX) ? r.muX : 1), Ly = r.L * (num(r.muY) ? r.muY : 1);
-    var k = KP.calc.kiemTra({ P: num(r.P) ? r.P : 0, M2: num(r.M2) ? r.M2 : 0, M3: num(r.M3) ? r.M3 : 0, V2: r.V2, V3: r.V3, Lx: Lx, Ly: Ly }, s, { E: st.E, f: f, gammaC: st.gc, n: 1 }, { cheDo: 'tcvn' });
+    var k = KP.calc.kiemTra({ P: num(r.P) ? r.P : 0, M2: M2, M3: M3, V2: r.V2, V3: r.V3, Lx: Lx, Ly: Ly }, s, { E: st.E, f: f, gammaC: st.gc, n: 1 }, { cheDo: 'tcvn' });
     // M trục yếu = 0: các tỷ số dùng φe,y / φe,xy (lệch tâm ngoài mặt phẳng) không áp dụng → bỏ giá trị không xác định
     if (!isFinite(k.ktOd)) {
       k.ktOd = Math.max.apply(null, k.kt.filter(function (x) { return isFinite(x); }));
@@ -120,7 +128,8 @@
     var me = nen ? Math.max(isFinite(k.etaX * k.mx) ? k.etaX * k.mx : 0, isFinite(k.etaY * k.my) ? k.etaY * k.my : 0) : Infinity;
     var benBatBuoc = !nen || me > 20 || !!st.luonBen;
     var hs = [benBatBuoc ? k.ktBen : 0, k.ktOd, k.ktCat || 0, k.ktDoManh].concat(nen ? [cb.heSoSd] : []);
-    return { in: r, s: s, f: f, Lx: Lx, Ly: Ly, k: k, me: me, benBatBuoc: benBatBuoc, cb: nen ? cb : null, heSoSd: Math.max.apply(null, hs), dat: Math.max.apply(null, hs) <= 1 + 1e-9 };
+    return { in: r, s: s, f: f, Lx: Lx, Ly: Ly, k: k, me: me, benBatBuoc: benBatBuoc, cb: nen ? cb : null, M2: M2, M3: M3, lechTam: lechTam, dM: dM,
+      heSoSd: Math.max.apply(null, hs), dat: Math.max.apply(null, hs) <= 1 + 1e-9 };
   }
   dangKy({ id: 'he-chong-thep', ten: 'Hệ chống thép: shoring, wale, chống xiên, dầm thép', chuong: 'KIỂM TRA HỆ CHỐNG THÉP (SHORING, WALE, CHỐNG XIÊN)',
     macDinh: function () {
@@ -148,14 +157,14 @@
             '<p>' + a.oTick(P + 'luonBen', 'Luôn kiểm tra bền (bỏ chọn: theo TCVN 5575 – cấu kiện đặc nén lệch tâm me ≤ 20, không giảm yếu thì không bắt buộc kiểm tra bền)') + '</p>') +
           U().the('Thanh thép hình H (nội lực từ PLAXIS / SAP / ETABS)', bangNhap(a, P, 'dong', ctx.st.dong, [{ k: 'ten', n: 'Thanh', chu: true, w: 120 }, { k: 'loai', n: 'Loại', chon: LOAI_TH },
             { k: 'H', n: 'H', w: 45 }, { k: 'B', n: 'B', w: 45 }, { k: 'tw', n: 'tw', w: 40 }, { k: 'tf', n: 'tf', w: 40 }, { k: 'L', n: 'L (m)', w: 45 }, { k: 'muX', n: 'μ trục khoẻ', w: 45 }, { k: 'muY', n: 'μ trục yếu', w: 45 },
-            { k: 'P', n: 'N nén (kN)', w: 60 }, { k: 'M3', n: 'M trục khoẻ', w: 60 }, { k: 'M2', n: 'M trục yếu', w: 60 }, { k: 'V2', n: 'V bụng', w: 50 }, { k: 'fy', n: 'fy riêng', w: 50 }]) +
-            '<p class="hint">Kiểm tra theo lõi kingpost (TCVN 5575:2024): bền nén + uốn hai phương, ổn định trong / ngoài mặt phẳng, nén lệch tâm xiên (φe), độ mảnh giới hạn, cắt; thêm ổn định cục bộ bản bụng [hw/tw] = (1,3 + 0,15λ̄²)√(E/f) và bản cánh [b0/tf] = (0,36 + 0,1λ̄)√(E/f) (λ̄ nhỏ hơn của hai phương, như hồ sơ). Dầm sàn thao tác: N = 0, nhập M trục khoẻ. fy riêng: để trống → lấy fy chung.</p>');
+            { k: 'P', n: 'N nén (kN)', w: 60 }, { k: 'M3', n: 'M trục khoẻ', w: 60 }, { k: 'M2', n: 'M trục yếu', w: 60 }, { k: 'V2', n: 'V bụng', w: 50 }, { k: 'e0', n: 'e0 thi công (%L)', w: 50 }, { k: 'fy', n: 'fy riêng', w: 50 }]) +
+            '<p class="hint">Kiểm tra theo lõi kingpost (TCVN 5575:2024): bền nén + uốn hai phương, ổn định trong / ngoài mặt phẳng, nén lệch tâm xiên (φe), độ mảnh giới hạn, cắt; thêm ổn định cục bộ bản bụng [hw/tw] = (1,3 + 0,15λ̄²)√(E/f) và bản cánh [b0/tf] = (0,36 + 0,1λ̄)√(E/f) (λ̄ nhỏ hơn của hai phương, như hồ sơ). Dầm sàn thao tác: N = 0, nhập M trục khoẻ. fy riêng: để trống → lấy fy chung. e0 thi công (%L): lệch tâm do thi công (vd cột chống 1 %L) → ΔM = N·e0·L cộng vào M trục khoẻ hoặc trục yếu, phần mềm lấy trường hợp bất lợi.</p>');
       },
       ketQua: function (a, ctx) {
         var kq = ctx.kq, f = U().so, e = U().esc; if (kq.loi.length) return loiHtml(kq);
         return U().the('Kết quả', U().bang(['Thanh', 'f (MPa)', 'λx / λy', 'φx / φy', 'φe,x / φe,y', 'Bền', 'Ổn định', 'Độ mảnh', 'Cục bộ bụng / cánh', 'Max', 'KL'], kq.dong.map(function (x) {
           var k = x.k;
-          return [e(x.in.ten), f(x.f, 1), f(k.lx, 1) + ' / ' + f(k.ly, 1), f(k.phiX, 3) + ' / ' + f(k.phiY, 3), f(k.phiEx, 3) + ' / ' + f(k.phiEy, 3), f(k.ktBen, 3) + (x.benBatBuoc ? '' : ' (me = ' + f(x.me, 1) + ' ≤ 20, không bắt buộc)'), f(k.ktOd, 3), f(k.ktDoManh, 3),
+          return [e(x.in.ten), f(x.f, 1), f(k.lx, 1) + ' / ' + f(k.ly, 1), f(k.phiX, 3) + ' / ' + f(k.phiY, 3), f(k.phiEx, 3) + ' / ' + f(k.phiEy, 3), f(k.ktBen, 3) + (x.benBatBuoc ? '' : ' (me = ' + f(x.me, 1) + ' ≤ 20, không bắt buộc)'), f(k.ktOd, 3) + (x.lechTam ? ' (ΔM = ' + f(x.dM, 1) + ' vào ' + (x.lechTam === 'M3' ? 'M khoẻ' : 'M yếu') + ')' : ''), f(k.ktDoManh, 3),
             x.cb ? f(x.cb.rBung, 1) + '≤' + f(x.cb.gBung, 1) + ' / ' + f(x.cb.rCanh, 2) + '≤' + f(x.cb.gCanh, 2) : '–', f(x.heSoSd, 3), U().nhanKl(x.dat)];
         }), { lop: 'tbl-kq', canhTrai: [0] }));
       }
@@ -234,7 +243,7 @@
         { ten: 'Chống xiên H200 (mục 4.3)', loai: 'Chống xiên', H: 200, B: 200, tw: 8, tf: 12, L: 5, muX: 0.7, muY: 0.7, P: 237.45, M2: 20, M3: 20 },
         { ten: 'Shoring gia cường sàn H1 – H400 (mục 6.6)', loai: 'Shoring', H: 400, B: 400, tw: 13, tf: 21, L: 10, muX: 0.7, muY: 0.7, P: 2283, M2: 0, M3: 25 },
         { ten: 'Shoring gia cường sàn H2 – H400 (mục 7.6)', loai: 'Shoring', H: 400, B: 400, tw: 13, tf: 21, L: 10, muX: 0.7, muY: 0.7, P: 1675, M2: 0, M3: 25 },
-        { ten: 'Cột chống sàn thao tác H350 Q345 (mục 15.2)', loai: 'Khác', H: 350, B: 350, tw: 12, tf: 19, L: 5.7, muX: 0.7, muY: 0.7, P: 598.6, M2: 100, M3: 100, fy: 325 }] };
+        { ten: 'Cột chống sàn thao tác H350 Q345 (mục 15.2)', loai: 'Khác', H: 350, B: 350, tw: 12, tf: 19, L: 5.7, muX: 0.7, muY: 0.7, P: 598.6, M2: 100, M3: 100, fy: 325, e0: 1 }] };
   });
   banSao('lien-ket-chong', 'lien-ket-semi', 'Liên kết shoring, chống xiên; chọc thủng vách, sàn, mũ nấm', 'KIỂM TRA LIÊN KẾT HỆ SHORING, CHỐNG XIÊN VÀ CHỌC THỦNG MŨ NẤM', 'Lien ket semi', function () {
     return { bl: { d: 22, fvb: 320, fcb: 395, gb: 0.9, tmin: 21, nv: 1, gc: 1 },

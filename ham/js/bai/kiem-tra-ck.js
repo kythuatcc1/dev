@@ -43,7 +43,7 @@
           return U().the('Vật liệu và tham số TTGH2', '<div class="params">' + a.oChon(P + 'betong', Object.keys(V.beTong), 'Bê tông', '', '') + a.oChon(P + 'thep', Object.keys(V.cotThep), 'Cốt thép', '', '') +
               a.oNhapSo(P + 'kRb', 'Hệ số giảm Rb, Rbt (TTGH1)', 'k', '', 'bê tông chưa đủ tuổi; thường 1') + a.oNhapSo(P + 'kSer', 'Hệ số giảm Rb,ser, Rbt,ser (TTGH2)', 'k', '', 'TM MD3-1 sàn: 0,8') +
               a.oNhapSo(P + 'psi', 'Tỷ lệ hoạt tải dài hạn (tách Mtt, Mht)', 'ψ', '', '') + a.oChon(P + 'doAm', DO_AM, 'Độ ẩm môi trường (%)', '', '') +
-              a.oNhapSo(P + 'acrcDai', 'Giới hạn nứt dài hạn', '[acrc]', 'mm', 'Bảng 17: 0,3') + a.oNhapSo(P + 'acrcNgan', 'Giới hạn nứt ngắn hạn', '[acrc]', 'mm', 'Bảng 17: 0,4') + '</div>' +
+              a.oNhapSo(P + 'acrcDai', 'Giới hạn nứt dài hạn', '[acrc]', 'mm', 'Bảng 17: 0,3') + a.oNhapSo(P + 'acrcNgan', 'Giới hạn nứt ngắn hạn', '[acrc]', 'mm', 'Bảng 17: 0,4') + '</div>' + V.nutBang17(P, 'acrcNgan', 'acrcDai') +
               '<p>' + a.oTick(P + 'psi176', 'Luôn tính ψs = 1 − 0,8·Mcrc/M (công thức 176) – như TM; bỏ chọn: lấy ψs = 1 trước, chỉ tính lại khi vượt giới hạn') + '</p>') +
             U().the(cfg.tieuDeBang, '<p class="hint">Đơn vị: b, h, a₀ (mm); M, Mtc, Mdh (kN·m' + (dam ? '' : '/m') + ') – dấu dương căng thớ dưới (gối âm); ' + (dam ? 'Q (kN); đai dạng <b>2d10a150</b>; ' : '') +
               'thép dạng <b>3d18+2d16</b> hoặc <b>d12a200</b> (theo 1 m). Thép kéo là thép phía chịu kéo tại tiết diện đó (gối: thép trên). M: tổ hợp tính toán (TTGH1); Mtc, Mdh: tổ hợp tiêu chuẩn toàn phần và dài hạn (TTGH2).</p>' +
@@ -73,7 +73,7 @@
           return h;
         }
       },
-      hanhDong: {},
+      hanhDong: { 'nut-bang17': function (el, a) { HAM.calc.vatLieu.hdBang17(el, a); } },
       chuongWord: function (st, kq, o) { return HAM.xuat.wordKtCk(st, kq, o, this.chuong, cfg); },
       hinhPng: function () { return Promise.resolve({}); },
       excel: function (wb, EJ, st, kq) { return HAM.xuat.sheetKtCk(wb, st, kq, cfg); }

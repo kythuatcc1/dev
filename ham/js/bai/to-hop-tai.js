@@ -19,7 +19,7 @@
 
   HAM.bai['to-hop-tai'] = {
     id: 'to-hop-tai', ten: 'Tải thi công, hệ số tải và tổ hợp', chuong: 'TẢI THI CÔNG, HỆ SỐ TẢI VÀ TỔ HỢP TẢI TRỌNG',
-    macDinh: function () { return { gammaG: 1.1, gammaQ: 1.2, psi: 0.3, heSoTuoi: 1, tuoiBT: '', tai: [{ ten: 'Hoạt tải người thi công trên sàn hầm', q: '', gamma: '' }, { ten: '', q: '', gamma: '' }], ghiChu: '' }; },
+    macDinh: function () { return { gammaG: 1.1, gammaQ: 1.2, psi: 0.3, heSoTuoi: 1, tuoiNgay: '', tuoiBT: '', tai: [{ ten: 'Hoạt tải người thi công trên sàn hầm', q: '', gamma: '' }, { ten: '', q: '', gamma: '' }], ghiChu: '' }; },
     tinh: tinh,
     trangThai: function (st, kq) { return kq.loi.length ? null : true; },
     tomTat: function () { return []; },
@@ -32,7 +32,8 @@
         }).join('');
         return U().the('Hệ số tải và cường độ bê tông', '<p class="hint">Giá trị mẫu MD3-1: hệ số vượt tải tĩnh tải 1,1; hoạt tải 1,2. Đổi theo quy định của dự án.</p><div class="params">' +
           a.oNhapSo(P + 'gammaG', 'Hệ số vượt tải tĩnh tải', 'γG', '') + a.oNhapSo(P + 'gammaQ', 'Hệ số vượt tải hoạt tải', 'γQ', '') + a.oNhapSo(P + 'psi', 'Tỷ lệ hoạt tải dài hạn (tổ hợp tiêu chuẩn dài hạn)', 'ψ', '') +
-          a.oNhapSo(P + 'heSoTuoi', 'Hệ số cường độ bê tông theo tuổi (R(t)/R28)', 'k', '', '1 = đã đủ cường độ; vd 0,8 khi mới đạt 80%') + '</div><div class="grid-2">' + a.oChu(P + 'tuoiBT', 'Giai đoạn / tuổi bê tông (ghi trong thuyết minh)') + '</div>') +
+          a.oNhapSo(P + 'heSoTuoi', 'Hệ số cường độ bê tông theo tuổi (R(t)/R28)', 'k', '', '1 = đã đủ cường độ; vd 0,8 khi mới đạt 80%') + a.oNhapSo(P + 'tuoiNgay', 'Tuổi bê tông khi chịu tải (để ước tính k)', 't', 'ngày') + '</div>' +
+          '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="k-theo-tuoi">Ước tính k = lg t / lg 28</button> <span class="hint">Công thức kinh nghiệm (Skramtaev, t = 7 – 300 ngày), KHÔNG phải điều khoản TCVN 5574:2018. Tiêu chuẩn yêu cầu dùng cấp bền thực tế của bê tông tại thời điểm chịu tải – ưu tiên k từ kết quả nén mẫu (R(t)/R28).</span></p><div><div class="grid-2">' + a.oChu(P + 'tuoiBT', 'Giai đoạn / tuổi bê tông (ghi trong thuyết minh)') + '</div>') +
           U().the('Tải thi công trên sàn', '<p class="hint">Tải xe thi công lấy tự động từ bước 2. Các tải khác nhập bên dưới: q tiêu chuẩn (kN/m²) và hệ số vượt tải γ.</p>' +
             '<div class="table-wrap"><table class="tbl compact"><thead><tr><th>Tải</th><th>q (kN/m²)</th><th>γ</th><th></th></tr></thead><tbody>' + hang + '</tbody></table></div>' +
             '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="them-dong" data-ds="' + P + 'tai">+ Thêm tải</button></p>' + a.oVan(P + 'ghiChu', 'Ghi chú về mô hình ETABS (lỗ mở, gia cường, tải thi công đã gán…)', 3));
@@ -47,7 +48,15 @@
             ['Cường độ bê tông', 'k·Rb, k·Rbt, k = ' + f(kq.heSoTuoi, 2), 'Bê tông chưa đủ tuổi']], { lop: 'tbl-kq', canhTrai: [0, 1, 2] }));
       }
     },
-    hanhDong: {},
+    hanhDong: {
+      'k-theo-tuoi': function (el, a) {
+        var st = a.state.bai['to-hop-tai'], t = Number(st.tuoiNgay);
+        if (!(t >= 3)) { window.alert('Nhập tuổi bê tông t ≥ 3 ngày.'); return; }
+        st.heSoTuoi = HAM.calc.vatLieu.kTheoTuoi(t);
+        if (!st.tuoiBT) st.tuoiBT = 'Bê tông ' + t + ' ngày tuổi, k = lg ' + t + ' / lg 28 = ' + String(st.heSoTuoi).replace('.', ',') + ' (ước tính kinh nghiệm)';
+        a.capNhat(true);
+      }
+    },
     chuongWord: function (st, kq, o) {
       var w = CC1.word, f = w.f, ra = [].concat(w.tieuDeSo(o.so + '. ' + this.chuong, 1));
       ra.push(w.doan('Mô hình ETABS của kết cấu sàn, dầm từng tầng (có lỗ mở thi công) chịu tĩnh tải, hoạt tải thi công và lực ngang của đất lấy từ PLAXIS. Hệ số tải trọng và tổ hợp dùng chung cho các kiểm tra TTGH1, TTGH2 như sau.' + (st.tuoiBT ? ' Giai đoạn bê tông: ' + st.tuoiBT + '.' : '')));
