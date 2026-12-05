@@ -1,0 +1,590 @@
+{
+ "buoc": [
+  {
+   "so": 1,
+   "id": "du-lieu",
+   "ten": "Dữ liệu chung của dự án",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": 2,
+   "id": "etabs-do-cung",
+   "ten": "ETABS – độ cứng sàn làm chống (EA tương đương) và tải xe",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": 3,
+   "id": "plaxis",
+   "ten": "PLAXIS – tường vây, nội lực vào sàn, ổn định tổng thể",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": 4,
+   "id": "tuong-vay",
+   "ten": "Tường vây",
+   "trangThai": null,
+   "ghi": "chưa kiểm tra"
+  },
+  {
+   "so": 5,
+   "id": "on-dinh-day",
+   "ten": "Ổn định đáy hố đào",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": 6,
+   "id": "etabs-ket-cau",
+   "ten": "ETABS – kết cấu sàn có lỗ mở, tải thi công, tổ hợp",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": 7,
+   "id": "ttgh",
+   "ten": "Kiểm tra TTGH1: khả năng chịu uốn, chịu cắt dầm",
+   "trangThai": false,
+   "ghi": "có kiểm tra không đạt"
+  },
+  {
+   "so": 8,
+   "id": "xuyen-thung",
+   "ten": "Kiểm tra chọc thủng sàn mũ nấm tại kingpost",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": 9,
+   "id": "pmh",
+   "ten": "Chọc thủng sàn theo lực dọc (bảng PMH)",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": 10,
+   "id": "ttgh2",
+   "ten": "Kiểm tra TTGH2: bề rộng vết nứt và độ võng dầm",
+   "trangThai": false,
+   "ghi": "có kiểm tra không đạt"
+  },
+  {
+   "so": 11,
+   "id": "kingpost",
+   "ten": "Kingpost dưới hệ giằng",
+   "trangThai": null,
+   "ghi": "chưa kiểm tra"
+  },
+  {
+   "so": 12,
+   "id": "lien-ket-kingpost",
+   "ten": "Liên kết kingpost: sàn T1, nối bu lông, cọc nhồi",
+   "trangThai": true,
+   "ghi": ""
+  },
+  {
+   "so": "",
+   "id": "tong-hop",
+   "ten": "Tổng hợp và xuất hồ sơ",
+   "trangThai": null,
+   "ghi": ""
+  }
+ ],
+ "bai": {
+  "ea": [
+   {
+    "san": "T1",
+    "EA": 1258203.5928143712,
+    "gammaEA": 1006562.874251497
+   },
+   {
+    "san": "B1",
+    "EA": 2053079.5072788354,
+    "gammaEA": 1847771.556550952
+   },
+   {
+    "san": "B2",
+    "EA": 3575477.7070063697,
+    "gammaEA": 3217929.936305733
+   }
+  ],
+  "xe": {
+   "S": 26.173699999999997,
+   "W": 285.22,
+   "q": 10.897198332677462
+  },
+  "plaxis": {
+   "uxMax": 58.75,
+   "gioiHan": 70,
+   "msf": 2.27,
+   "datUx": true,
+   "datMsf": true
+  },
+  "onDinhDay": {
+   "trangThai": true,
+   "tomTat": [
+    {
+     "ten": "Cát sôi – Eurocode 7 (EN 1997-1, HYD)",
+     "fs": 3.752361040285568,
+     "yc": 1.5,
+     "dat": true
+    },
+    {
+     "ten": "Cát sôi – gradient thủy lực tới hạn",
+     "fs": 2.54885230140608,
+     "yc": 2,
+     "dat": true
+    },
+    {
+     "ten": "Cát sôi – Terzaghi",
+     "fs": 1.8090566037735842,
+     "yc": 1.5,
+     "dat": true
+    }
+   ]
+  },
+  "ttgh1": {
+   "coCat": false,
+   "datUon": false,
+   "tiet": [
+    {
+     "ten": "Sup,L",
+     "M": -562.4300000000001,
+     "Mu": 353.2150308763086,
+     "r": 1.592316155415696,
+     "x_h0": 0.184517646320682,
+     "kieu": "chữ nhật"
+    },
+    {
+     "ten": "1-1",
+     "M": -90.55000000000001,
+     "Mu": 215.53524718483496,
+     "r": 0.4201169005195133,
+     "x_h0": 0,
+     "kieu": "chữ nhật"
+    },
+    {
+     "ten": "2-2",
+     "M": 192.33,
+     "Mu": 215.53524718483496,
+     "r": 0.8923366480057204,
+     "x_h0": 0,
+     "kieu": "chữ nhật"
+    },
+    {
+     "ten": "3-3",
+     "M": 285.94000000000005,
+     "Mu": 353.2150308763086,
+     "r": 0.8095351981216581,
+     "x_h0": 0.184517646320682,
+     "kieu": "chữ nhật"
+    },
+    {
+     "ten": "4-4",
+     "M": 192.33,
+     "Mu": 215.53524718483496,
+     "r": 0.8923366480057204,
+     "x_h0": 0,
+     "kieu": "chữ nhật"
+    },
+    {
+     "ten": "5-5",
+     "M": -90.55000000000001,
+     "Mu": 215.53524718483496,
+     "r": 0.4201169005195133,
+     "x_h0": 0,
+     "kieu": "chữ nhật"
+    },
+    {
+     "ten": "Sup,R",
+     "M": -562.4300000000001,
+     "Mu": 353.2150308763086,
+     "r": 1.592316155415696,
+     "x_h0": 0.184517646320682,
+     "kieu": "chữ nhật"
+    }
+   ]
+  },
+  "ttgh2": {
+   "vong": {
+    "f": 18.713105701803503,
+    "fu": 38.918918918918926,
+    "dat": true
+   },
+   "datNut": false,
+   "nut": [
+    {
+     "ten": "Sup,L",
+     "aDai": 0.44373628991764535,
+     "aNgan": 0.586733667353373,
+     "gioiHanDai": 0.3,
+     "gioiHanNgan": 0.4,
+     "dat": false,
+     "khongNut": false
+    },
+    {
+     "ten": "1-1",
+     "aDai": 0.1323182048853076,
+     "aNgan": 0.17149912177963705,
+     "gioiHanDai": 0.3,
+     "gioiHanNgan": 0.4,
+     "dat": true,
+     "khongNut": false
+    },
+    {
+     "ten": "2-2",
+     "aDai": 0.28033237949033146,
+     "aNgan": 0.3640048797255109,
+     "gioiHanDai": 0.3,
+     "gioiHanNgan": 0.4,
+     "dat": true,
+     "khongNut": false
+    },
+    {
+     "ten": "3-3",
+     "aDai": 0.24464444940406402,
+     "aNgan": 0.31724950081001857,
+     "gioiHanDai": 0.3,
+     "gioiHanNgan": 0.4,
+     "dat": true,
+     "khongNut": false
+    },
+    {
+     "ten": "4-4",
+     "aDai": 0.28033237949033146,
+     "aNgan": 0.3640048797255109,
+     "gioiHanDai": 0.3,
+     "gioiHanNgan": 0.4,
+     "dat": true,
+     "khongNut": false
+    },
+    {
+     "ten": "5-5",
+     "aDai": 0.1323182048853076,
+     "aNgan": 0.17149912177963705,
+     "gioiHanDai": 0.3,
+     "gioiHanNgan": 0.4,
+     "dat": true,
+     "khongNut": false
+    },
+    {
+     "ten": "Sup,R",
+     "aDai": 0.44373628991764535,
+     "aNgan": 0.586733667353373,
+     "gioiHanDai": 0.3,
+     "gioiHanNgan": 0.4,
+     "dat": false,
+     "khongNut": false
+    }
+   ]
+  },
+  "xuyenThung": [
+   {
+    "ten": "KP (MD3-1)",
+    "u": 3900,
+    "Fbu": 2915.25,
+    "Mbu": 947.45625,
+    "r": 0.9029440673382015,
+    "dat": true
+   }
+  ],
+  "pmh": [
+   {
+    "ten": "C-1",
+    "vt": "1-A",
+    "um": 456,
+    "Fb": 738.72,
+    "P": 197.7,
+    "r": 0.2676250812215724,
+    "dat": true
+   },
+   {
+    "ten": "C-2",
+    "vt": "2-A",
+    "um": 474,
+    "Fb": 767.88,
+    "P": 369.4,
+    "r": 0.481064749700474,
+    "dat": true
+   },
+   {
+    "ten": "C-2",
+    "vt": "1-B",
+    "um": 456,
+    "Fb": 738.72,
+    "P": 336.6,
+    "r": 0.45565302144249514,
+    "dat": true
+   },
+   {
+    "ten": "C-2A",
+    "vt": "2-B",
+    "um": 474,
+    "Fb": 767.88,
+    "P": 649.4,
+    "r": 0.8457050580819919,
+    "dat": true
+   },
+   {
+    "ten": "C-3",
+    "vt": "1-C",
+    "um": 476,
+    "Fb": 771.12,
+    "P": 315.3,
+    "r": 0.40888577653283537,
+    "dat": true
+   },
+   {
+    "ten": "C-4",
+    "vt": "3-A",
+    "um": 494,
+    "Fb": 800.28,
+    "P": 461.5,
+    "r": 0.5766731643924626,
+    "dat": true
+   },
+   {
+    "ten": "C-5",
+    "vt": "3-B",
+    "um": 456,
+    "Fb": 738.72,
+    "P": 507.6,
+    "r": 0.6871345029239766,
+    "dat": true
+   }
+  ],
+  "lienKet": {
+   "tong": 4098.867979383669,
+   "Nmax": 2288,
+   "han": [
+    81.225,
+    56.85749999999999
+   ],
+   "cat": 46.94444444444444,
+   "catN": 109.47822079229711,
+   "mom": 137.14285714285714,
+   "momN": 164.89591520162105,
+   "coc": 4154.850586260086,
+   "dat": true
+  }
+ },
+ "tuongVay": {
+  "tcvn": {
+   "soDong": 80,
+   "uonNgoai": {
+    "v": 0.8915647662449211,
+    "z": -15
+   },
+   "uonTrong": {
+    "v": 0.6478894797287416,
+    "z": -15
+   },
+   "cat": {
+    "v": 0.323956106247302,
+    "z": -7.2
+   },
+   "daiNen": {
+    "v": 0.12286686853531537,
+    "z": -7.2
+   },
+   "nutNgoai": {
+    "v": 1.1789760799356983,
+    "z": -15
+   },
+   "nutTrong": {
+    "v": 0.3710556323832177,
+    "z": -15
+   },
+   "khongDatUon": 0,
+   "khongDatCat": 0,
+   "khongDatNut": 4,
+   "dat": false,
+   "canhBao": [
+    "Chưa có lực dọc ETABS – dùng lực dọc Plaxis."
+   ]
+  },
+  "excel": {
+   "soDong": 80,
+   "uonNgoai": {
+    "v": 0.8915647662449211,
+    "z": -15
+   },
+   "uonTrong": {
+    "v": 0.6478894797287416,
+    "z": -15
+   },
+   "cat": {
+    "v": 0.2422623583932759,
+    "z": -7.2
+   },
+   "daiNen": null,
+   "nutNgoai": {
+    "v": 1.1733074152675684,
+    "z": -15
+   },
+   "nutTrong": {
+    "v": 0.3658445942795155,
+    "z": -15
+   },
+   "khongDatUon": 0,
+   "khongDatCat": 0,
+   "khongDatNut": 4,
+   "dat": false,
+   "canhBao": [
+    "Chưa có lực dọc ETABS – dùng lực dọc Plaxis."
+   ]
+  }
+ },
+ "kingpost": {
+  "excel": {
+   "GĐ1": {
+    "ben": {
+     "v": 0.9285360601973676,
+     "cot": "C19",
+     "td": "H350"
+    },
+    "od": {
+     "v": 0.8981175230864846,
+     "cot": "C19",
+     "td": "H350"
+    },
+    "doManh": {
+     "v": 0.5919100452875287,
+     "cot": "C1"
+    },
+    "soDong": 72,
+    "khongDat": 0
+   },
+   "GĐ2": {
+    "ben": {
+     "v": 1.0064029100567728,
+     "cot": "C19",
+     "td": "H350"
+    },
+    "od": {
+     "v": 0.9281825077022456,
+     "cot": "C19",
+     "td": "H350"
+    },
+    "doManh": {
+     "v": 0.5251094007872494,
+     "cot": "C1"
+    },
+    "soDong": 72,
+    "khongDat": 2
+   },
+   "GĐ3": {
+    "ben": {
+     "v": 1.1457171917464282,
+     "cot": "C19",
+     "td": "H350"
+    },
+    "od": {
+     "v": 1.0161975926925328,
+     "cot": "C19",
+     "td": "H350"
+    },
+    "doManh": {
+     "v": 0.49477731083522963,
+     "cot": "C19"
+    },
+    "soDong": 72,
+    "khongDat": 4
+   },
+   "GĐ4": {
+    "ben": {
+     "v": 1.024514240290948,
+     "cot": "C19",
+     "td": "H350"
+    },
+    "od": {
+     "v": 0.7933320423247467,
+     "cot": "C19",
+     "td": "H350"
+    },
+    "doManh": {
+     "v": 0.3589329303702388,
+     "cot": "C19"
+    },
+    "soDong": 72,
+    "khongDat": 3
+   }
+  },
+  "tcvn": {
+   "GĐ1": {
+    "ben": {
+     "v": 0.9285360601973678,
+     "cot": "C19",
+     "td": "H350"
+    },
+    "od": {
+     "v": 0.9160373880448641,
+     "cot": "C19",
+     "td": "H350"
+    },
+    "doManh": {
+     "v": 0.7100775727595819,
+     "cot": "C19"
+    },
+    "soDong": 72,
+    "khongDat": 0
+   },
+   "GĐ2": {
+    "ben": {
+     "v": 1.006402910056773,
+     "cot": "C19",
+     "td": "H350"
+    },
+    "od": {
+     "v": 0.9281825077022456,
+     "cot": "C19",
+     "td": "H350"
+    },
+    "doManh": {
+     "v": 0.6336337572438338,
+     "cot": "C19"
+    },
+    "soDong": 72,
+    "khongDat": 2
+   },
+   "GĐ3": {
+    "ben": {
+     "v": 1.1457171917464284,
+     "cot": "C19",
+     "td": "H350"
+    },
+    "od": {
+     "v": 1.0161975926925328,
+     "cot": "C19",
+     "td": "H350"
+    },
+    "doManh": {
+     "v": 0.6167789767567271,
+     "cot": "C19"
+    },
+    "soDong": 72,
+    "khongDat": 4
+   },
+   "GĐ4": {
+    "ben": {
+     "v": 1.0245142402909482,
+     "cot": "C19",
+     "td": "H350"
+    },
+    "od": {
+     "v": 0.7933320423247467,
+     "cot": "C19",
+     "td": "H350"
+    },
+    "doManh": {
+     "v": 0.40614535985602557,
+     "cot": "C19"
+    },
+    "soDong": 72,
+    "khongDat": 3
+   }
+  }
+ }
+}

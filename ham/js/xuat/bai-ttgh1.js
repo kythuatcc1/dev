@@ -79,14 +79,14 @@
     ct('Qb1', 'Qb,1 = 0,5Rbt·b·h0 (94)', '', '0.5*$Rbt*[b]*[h0]/1000', '0.0', 'kN'); ct('Qsw1', 'Qsw,1 = qsw·h0 (95)', '', 'IF([cx]=1,[qsw]*[h0]/1000,0)', '0.0', 'kN'); ct('Qu', 'Qb,1 + Qsw,1 (93)', '', '[Qb1]+[Qsw1]', '0.0', 'kN');
     ct('Qmax', 'Qmax = 0,3Rb·b·h0 (88)', '', '0.3*$Rb*[b]*[h0]/1000', '0.0', 'kN'); ct('sMax', 'sw,max = Rbt·b·h0²/Q (98)', '', 'IF([Q]>0,$Rbt*[b]*[h0]^2/[Q],1E+99)', '0', 'mm');
     ct('rQ', 'Hệ số sử dụng Q/(Qb,1 + Qsw,1)', '', '[Q]/1000/[Qu]', '0.000');
-    ct('kQ', 'Kết luận cắt', '', 'IF(AND([Q]/1000<=[Qmax],[Q]/1000<=[Qu],OR([cx]=0,[n]*[d]*[s]=0,[s]<=[sMax],[Q]/1000<=[Qb1])),"ĐẠT","KHÔNG ĐẠT")', '@');
+    ct('kQ', 'Kết luận cắt', '', 'IF(AND([Q]/1000<=[Qmax],[Q]/1000<=[Qu],OR([cx]=0,[n]*[d]*[s]=0,[s]<=[sMax],[Q]/1000<=[Qb1])),"ĐẠT","KHÔNG ĐẠT"))', '@');
     r++; khoi(ws, r++, 'KẾT QUẢ', 4);
     var S = "'TTGH1 dam'!", kqo = function (nhan, f, fmt) { ws.getCell(r, 1).value = nhan; dat(ws.getCell(r, 3), f, { fmt: fmt, dam: true }); return '$C$' + (r++); };
     var rg = function (k) { return 'C' + R[k] + ':I' + R[k]; };
     var mM = kqo('Hệ số sử dụng uốn lớn nhất M/Mu', '=MAX(' + rg('rM') + ')', '0.000'), mQ = kqo('Hệ số sử dụng cắt lớn nhất Q/Qu', '=MAX(' + rg('rQ') + ')', '0.000');
-    var kM = kqo('Kết luận uốn', '=IF(COUNTIF(' + rg('kM') + ',"KHÔNG ĐẠT")=0,"ĐẠT","KHÔNG ĐẠT")', '@'), kQ = kqo('Kết luận cắt', '=IF(COUNTIF(' + rg('kQ') + ',"KHÔNG ĐẠT")=0,"ĐẠT","KHÔNG ĐẠT")', '@');
+    var kM = kqo('Kết luận uốn', '=IF(COUNTIF(' + rg('kM') + ',"KHÔNG ĐẠT")=0,"ĐẠT","KHÔNG ĐẠT")', '@'), kQ = kqo('Kết luận cắt', '=IF(SUMPRODUCT(ABS(' + rg('Q') + '))=0,"CHƯA CÓ LỰC CẮT",IF(COUNTIF(' + rg('kQ') + ',"KHÔNG ĐẠT")=0,"ĐẠT","KHÔNG ĐẠT"))', '@');
     var one = kqo('Giới hạn', 1, '0');
-    return [{ gh: true, mc: 'Dầm', ma: 'M/Mu', ten: 'Chịu uốn – hệ số sử dụng lớn nhất M/Mu', fs: S + mM, fsYc: S + one, dat: S + kM }, { gh: true, mc: 'Dầm', ma: 'Q/Qu', ten: 'Chịu cắt – hệ số sử dụng lớn nhất Q/Qu', fs: S + mQ, fsYc: S + one, dat: S + kQ }];
+    return [{ gh: true, mc: 'Dầm', ma: 'M/Mu', ten: 'Chịu uốn – hệ số sử dụng lớn nhất M/Mu', fs: S + mM, fsYc: S + one, dat: S + kM }].concat(kq.coCat ? [{ gh: true, mc: 'Dầm', ma: 'Q/Qu', ten: 'Chịu cắt – hệ số sử dụng lớn nhất Q/Qu', fs: S + mQ, fsYc: S + one, dat: S + kQ }] : []);
   }
 
   // ---------- chọc thủng ----------
@@ -126,11 +126,14 @@
     ra.push(w.bangDayDu(['Tiết diện', 'M (kN·m)', 'Tiết diện tính', 'x/h0', 'Mu (kN·m)', 'M/Mu', 'Kết luận'], kq.tiet.map(function (x) { return [x.ten, f(Math.abs(x.Mu), 1), x.uon.kieu, f(x.uon.xiX, 3), f(x.uon.Mu, 1), f(x.uon.heSoSd, 3), x.uon.dat ? 'ĐẠT' : 'KHÔNG ĐẠT']; }), [1100, 1200, 2200, 900, 1300, 900, 1338], { canhTrai: [0, 2], co: 20 }));
     ra = ra.concat(w.tieuDeSo(o.so + '.2. Khả năng chịu cắt', 2));
     ra.push(w.doan('Điều kiện dải bê tông giữa các tiết diện nghiêng Q ≤ 0,3Rb·b·h0 (88); tiết diện nghiêng Q ≤ Qb,1 + Qsw,1 với Qb,1 = 0,5Rbt·b·h0, Qsw,1 = qsw·h0, qsw = Rsw·Asw/s (93–95); cốt đai chỉ kể khi qsw ≥ 0,25Rbt·b (96); bước đai s ≤ Rbt·b·h0²/Q (98).'));
+    if (!kq.coCat) ra.push(w.doan('Chưa có lực cắt (Vtt, Vht hoặc Vu từ ETABS) nên chưa kiểm tra chịu cắt; bước này chưa hoàn tất.', { bold: true, color: 'C00000' }));
+    else {
     ra.push(HAM.capBang(o.dem('Bảng', o.so) + ' Kết quả kiểm tra chịu cắt'));
-    ra.push(w.bangDayDu(['Tiết diện', 'Q (kN)', 'Đai', 'Qmax (kN)', 'Qb,1 (kN)', 'Qsw,1 (kN)', 'Q/Qu', 'Kết luận'], kq.tiet.map(function (x, i) {
-      var s = st.tiet[i], c = x.cat; return [x.ten, f(c.Q, 1), c.coDai ? s.n + 'Ø' + s.d + 'a' + s.s : 'không', f(c.Qmax, 1), f(c.Qb1, 1), f(c.Qsw1, 1), f(c.heSoSd, 3), c.dat ? 'ĐẠT' : 'KHÔNG ĐẠT'];
-    }), [1000, 900, 1400, 1100, 1100, 1100, 900, 1438], { canhTrai: [0], co: 20 }));
-    ra.push(w.doan('Kết luận: chịu uốn ' + (kq.datUon ? 'ĐẠT' : 'KHÔNG ĐẠT') + ' (M/Mu lớn nhất ' + f(kq.mUon.uon.heSoSd, 3) + ' tại ' + kq.mUon.ten + '); chịu cắt ' + (kq.datCat ? 'ĐẠT' : 'KHÔNG ĐẠT') + ' (Q/Qu lớn nhất ' + f(kq.mCat.cat.heSoSd, 3) + ' tại ' + kq.mCat.ten + ').', { bold: true }));
+      ra.push(w.bangDayDu(['Tiết diện', 'Q (kN)', 'Đai', 'Qmax (kN)', 'Qb,1 (kN)', 'Qsw,1 (kN)', 'Q/Qu', 'Kết luận'], kq.tiet.map(function (x, i) {
+        var s = st.tiet[i], c = x.cat; return [x.ten, f(c.Q, 1), c.coDai ? s.n + 'Ø' + s.d + 'a' + s.s : 'không', f(c.Qmax, 1), f(c.Qb1, 1), f(c.Qsw1, 1), f(c.heSoSd, 3), c.dat ? 'ĐẠT' : 'KHÔNG ĐẠT'];
+      }), [1000, 900, 1400, 1100, 1100, 1100, 900, 1438], { canhTrai: [0], co: 20 }));
+    }
+    ra.push(w.doan('Kết luận: chịu uốn ' + (kq.datUon ? 'ĐẠT' : 'KHÔNG ĐẠT') + ' (M/Mu lớn nhất ' + f(kq.mUon.uon.heSoSd, 3) + ' tại ' + kq.mUon.ten + '); chịu cắt ' + (kq.coCat ? (kq.datCat ? 'ĐẠT' : 'KHÔNG ĐẠT') + ' (Q/Qu lớn nhất ' + f(kq.mCat.cat.heSoSd, 3) + ' tại ' + kq.mCat.ten + ').' : 'CHƯA KIỂM TRA (chưa có lực cắt).'), { bold: true }));
     return ra;
   }
   function wordXuyenThung(st, kq, o, tieuDe) {

@@ -27,19 +27,20 @@
     });
     var loiTiet = []; ds.forEach(function (x) { if (x.uon.loi) loiTiet = loiTiet.concat(x.uon.loi.map(function (m) { return x.ten + ': ' + m; })); if (x.cat.loi) loiTiet = loiTiet.concat(x.cat.loi.map(function (m) { return x.ten + ': ' + m; })); });
     if (loiTiet.length) return { loi: loiTiet.slice(0, 10), tiet: [] };
+    var coCat = d.tiet.some(function (hs, i) { return st.nguon === 'etabs' ? num((st.tiet[i] || {}).Vu) : num(hs.Vtt) || num(hs.Vht); });
     var mUon = ds.reduce(function (a, b) { return b.uon.heSoSd > a.uon.heSoSd ? b : a; }), mCat = ds.reduce(function (a, b) { return b.cat.heSoSd > a.cat.heSoSd ? b : a; });
-    return { loi: [], tiet: ds, gammaG: gG, gammaQ: gQ, heSo: k, nguon: st.nguon, mUon: mUon, mCat: mCat, datUon: ds.every(function (x) { return x.uon.dat; }), datCat: ds.every(function (x) { return x.cat.dat; }), dat: ds.every(function (x) { return x.uon.dat && x.cat.dat; }) };
+    return { loi: [], tiet: ds, gammaG: gG, gammaQ: gQ, heSo: k, nguon: st.nguon, mUon: mUon, mCat: mCat, coCat: coCat, datUon: ds.every(function (x) { return x.uon.dat; }), datCat: coCat ? ds.every(function (x) { return x.cat.dat; }) : null, dat: ds.every(function (x) { return x.uon.dat; }) && (coCat ? ds.every(function (x) { return x.cat.dat; }) : null) };
   }
 
   function ketQuaHtml(a, ctx) {
     var kq = ctx.kq, f = U().so, e = U().esc;
     if (kq.loi.length) return U().canhBao('warn', 'Chưa đủ số liệu: ' + kq.loi.map(e).join('; ') + '.');
-    var h = U().the('Kết luận TTGH1', U().bang(['Kiểm tra', 'Hệ số sử dụng lớn nhất', 'Tại tiết diện', 'Kết luận'], [
-      ['Khả năng chịu uốn M ≤ Mu', f(kq.mUon.uon.heSoSd, 3), e(kq.mUon.ten), U().nhanKl(kq.datUon)], ['Khả năng chịu cắt Q ≤ Qb,1 + Qsw,1', f(kq.mCat.cat.heSoSd, 3), e(kq.mCat.ten), U().nhanKl(kq.datCat)]], { lop: 'tbl-kq', canhTrai: [0] }));
+    var h = (kq.coCat ? '' : U().canhBao('warn', 'Chưa có lực cắt (Vtt, Vht ở bài TTGH2 dầm hoặc Vu từ ETABS): chưa kiểm tra chịu cắt – bước này chưa hoàn tất.')) + U().the('Kết luận TTGH1', U().bang(['Kiểm tra', 'Hệ số sử dụng lớn nhất', 'Tại tiết diện', 'Kết luận'], [
+      ['Khả năng chịu uốn M ≤ Mu', f(kq.mUon.uon.heSoSd, 3), e(kq.mUon.ten), U().nhanKl(kq.datUon)], ['Khả năng chịu cắt Q ≤ Qb,1 + Qsw,1', kq.coCat ? f(kq.mCat.cat.heSoSd, 3) : '–', kq.coCat ? e(kq.mCat.ten) : 'chưa có lực cắt', kq.coCat ? U().nhanKl(kq.datCat) : '–']], { lop: 'tbl-kq', canhTrai: [0] }));
     h += U().the('Uốn tại 7 tiết diện', U().bang(['Tiết diện', 'M (kN·m)', 'Tiết diện tính', 'x/h0', 'ξR', 'Mu (kN·m)', 'M/Mu', 'Kết luận'], kq.tiet.map(function (x) {
       return [e(x.ten), f(Math.abs(x.Mu), 1), e(x.uon.kieu), f(x.uon.xiX, 3), f(x.uon.xiR, 3), f(x.uon.Mu, 1), f(x.uon.heSoSd, 3), U().nhanKl(x.uon.dat)];
     }), { lop: 'tbl-kq', canhTrai: [0, 2] }));
-    h += U().the('Cắt tại 7 tiết diện', U().bang(['Tiết diện', 'Q (kN)', 'Qmax = 0,3Rb·b·h0', 'Qb,1', 'Qsw,1', 'Qb,1 + Qsw,1', 'Q/Qu', 'Kết luận'], kq.tiet.map(function (x) {
+    if (kq.coCat) h += U().the('Cắt tại 7 tiết diện', U().bang(['Tiết diện', 'Q (kN)', 'Qmax = 0,3Rb·b·h0', 'Qb,1', 'Qsw,1', 'Qb,1 + Qsw,1', 'Q/Qu', 'Kết luận'], kq.tiet.map(function (x) {
       var c = x.cat; return [e(x.ten), f(c.Q, 1), f(c.Qmax, 1), f(c.Qb1, 1), f(c.Qsw1, 1) + (c.kemDai ? '*' : ''), f(c.Qu, 1), f(c.heSoSd, 3), U().nhanKl(c.dat)];
     }), { lop: 'tbl-kq', canhTrai: [0] }) + '<p class="hint">* q<sub>sw</sub> &lt; 0,25R<sub>bt</sub>·b (96): không kể cốt đai. Hệ số cường độ bê tông theo tuổi k = ' + f(kq.heSo, 2) + '.</p>');
     return h;
@@ -49,10 +50,10 @@
     id: 'ttgh1-dam', ten: 'TTGH1 – khả năng chịu uốn và cắt của dầm', chuong: 'KIỂM TRA TTGH1 – KHẢ NĂNG CHỊU UỐN VÀ CHỊU CẮT CỦA DẦM',
     macDinh: function () { return { nguon: 'he-so', bf: '', hf: '', tiet: TEN.map(function (t) { return { ten: t, Mu: '', Vu: '', n: '', d: '', s: '' }; }), etabs: { group: '', dam: '', toHop: '', chayPT: false, dauM3: false } }; },
     tinh: tinh,
-    trangThai: function (st, kq) { return kq.loi.length ? null : kq.dat; },
+    trangThai: function (st, kq) { if (kq.loi.length) return null; if (!kq.datUon || kq.datCat === false) return false; return kq.datCat === null ? null : true; },
     tomTat: function (st, kq) {
       if (kq.loi.length) return [];
-      return [{ gh: true, mc: 'Dầm', ma: 'M/Mu', ten: 'Chịu uốn – hệ số sử dụng lớn nhất M/Mu', fs: kq.mUon.uon.heSoSd, fsYc: 1, dat: kq.datUon }, { gh: true, mc: 'Dầm', ma: 'Q/Qu', ten: 'Chịu cắt – hệ số sử dụng lớn nhất Q/(Qb,1+Qsw,1)', fs: kq.mCat.cat.heSoSd, fsYc: 1, dat: kq.datCat }];
+      return [{ gh: true, mc: 'Dầm', ma: 'M/Mu', ten: 'Chịu uốn – hệ số sử dụng lớn nhất M/Mu', fs: kq.mUon.uon.heSoSd, fsYc: 1, dat: kq.datUon }].concat(kq.coCat ? [{ gh: true, mc: 'Dầm', ma: 'Q/Qu', ten: 'Chịu cắt – hệ số sử dụng lớn nhất Q/(Qb,1+Qsw,1)', fs: kq.mCat.cat.heSoSd, fsYc: 1, dat: kq.datCat }] : []);
     },
     trang: {
       nhap: function (a, ctx) {

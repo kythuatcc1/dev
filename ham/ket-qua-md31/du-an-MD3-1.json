@@ -1,0 +1,604 @@
+{
+ "phienBan": 1,
+ "duAn": {
+  "ten": "MD3-1 (số liệu mẫu)",
+  "goiThau": "",
+  "diaDiem": "",
+  "hangMuc": "Biện pháp thi công tầng hầm semi top-down",
+  "tenTM": "THUYẾT MINH KIỂM TRA BIỆN PHÁP SEMI TOP-DOWN",
+  "moTa": "",
+  "trangThai": "HỒ SƠ THẨM TRA",
+  "chuDauTu": "",
+  "tuVanGiamSat": "",
+  "nhaThau": "TỔNG CÔNG TY XÂY DỰNG SỐ 1 - CTCP",
+  "donViThamTra": ""
+ },
+ "thuyetMinh": {
+  "tongQuan": "",
+  "coSo": "",
+  "nhanXet": ""
+ },
+ "bienPhap": "semi-top-down",
+ "chung": {
+  "hinhHoc": {
+   "daiHo": -8.3,
+   "chanTuong": -13,
+   "mnnNgoai": -4,
+   "mnnTrong": -9.3,
+   "bienKhongTham": -20
+  },
+  "dat": {
+   "ten": "Cát xốp",
+   "gamma": 20.2,
+   "Gs": 2.67,
+   "e": 0.57
+  }
+ },
+ "bai": {
+  "on-dinh-day": {
+   "phienBan": 1,
+   "duAn": {
+    "ten": "",
+    "goiThau": "",
+    "diaDiem": "",
+    "hangMuc": "Thuyết minh tính toán biện pháp thi công phần hầm",
+    "tenTM": "BIỆN PHÁP THI CÔNG PHẦN HẦM",
+    "moTa": "KIỂM TRA ỔN ĐỊNH ĐÁY HỐ ĐÀO",
+    "trangThai": "HỒ SƠ THẨM TRA",
+    "chuDauTu": "",
+    "tuVanGiamSat": "",
+    "nhaThau": "TỔNG CÔNG TY XÂY DỰNG SỐ 1 - CTCP",
+    "donViThamTra": ""
+   },
+   "thuyetMinh": {
+    "tongQuan": "",
+    "trinhTu": "",
+    "coSo": "",
+    "nhanXet": ""
+   },
+   "cheDo": "hieu-chinh",
+   "thongSo": {
+    "gammaW": 10,
+    "heSoDst": 1.35,
+    "heSoStb": 0.9
+   },
+   "chon": 0,
+   "matCat": [
+    {
+     "ten": "Mặt cắt 1",
+     "giaiDoan": "Giai đoạn đào xuống đáy hố",
+     "ghiChu": "",
+     "dungChung": true,
+     "hinhHoc": {
+      "chanTuong": -13,
+      "daiHo": -8.3,
+      "mnnNgoai": -4,
+      "mnnTrong": -9.3,
+      "bienThamNgoai": "",
+      "bienKhongTham": -20,
+      "beRongDay": 24
+     },
+     "dat": {
+      "ten": "Cát xốp",
+      "gamma": 20.2,
+      "Gs": 2.67,
+      "e": 0.57
+     },
+     "fs": {
+      "gradient": 2,
+      "terzaghi": 1.5,
+      "bungNen": 1.2,
+      "xoiNgam": 1.4
+     },
+     "bat": {
+      "catSoi": true,
+      "bungNen": false,
+      "xoiNgam": false
+     },
+     "bungNen": {
+      "dayLop": -29.7,
+      "lop": [
+       {
+        "ten": "Lớp 2",
+        "cotDay": -18.9,
+        "gamma": 19.3
+       },
+       {
+        "ten": "Lớp 3",
+        "cotDay": -23.4,
+        "gamma": 20
+       },
+       {
+        "ten": "Lớp 4",
+        "cotDay": -29.7,
+        "gamma": 18.8
+       }
+      ]
+     },
+     "xoiNgam": {
+      "Nf": 5,
+      "Ne": 9,
+      "n": 4,
+      "k": 0.0000072,
+      "haMNN": "",
+      "gammaP": "",
+      "bienKhongTham": ""
+     }
+    }
+   ]
+  },
+  "ea-san": {
+   "san": [
+    {
+     "ten": "T1",
+     "N": 204,
+     "L": 51.5,
+     "delta1": 8.35,
+     "delta2": "",
+     "gamma": 0.8,
+     "nguon": ""
+    },
+    {
+     "ten": "B1",
+     "N": 356,
+     "L": 51.5,
+     "delta1": 4.25,
+     "delta2": 4.68,
+     "gamma": 0.9,
+     "nguon": ""
+    },
+    {
+     "ten": "B2",
+     "N": 436,
+     "L": 51.5,
+     "delta1": 3.05,
+     "delta2": 3.23,
+     "gamma": 0.9,
+     "nguon": ""
+    }
+   ],
+   "xe": {
+    "L": 9.415,
+    "B": 2.78,
+    "W1": 205,
+    "W2": 14.4,
+    "gammaQ": 1.3,
+    "ten": "Xe đào 0,9 m³"
+   },
+   "etabs": {
+    "group": "",
+    "toHop": "",
+    "huong": "U1"
+   }
+  },
+  "plaxis-tuong": {
+   "H": 14,
+   "mau": 200,
+   "msfYc": 1.4,
+   "host": "localhost",
+   "cong": 10001,
+   "matKhau": "",
+   "python": "",
+   "giaiDoan": "",
+   "dsGiaiDoan": [],
+   "rows": [
+    {
+     "ma": "GD-cuoi",
+     "ten": "Đào tới đáy móng (MD3-1)",
+     "uxMm": -58.75,
+     "uxAbsMm": 58.75,
+     "msf": 2.27,
+     "neo": [
+      {
+       "ten": "T1",
+       "F": 178
+      },
+      {
+       "ten": "B1",
+       "F": 305
+      },
+      {
+       "ten": "B2",
+       "F": 500
+      }
+     ]
+    }
+   ],
+   "nguon": "MD3-1 (thuyết minh)"
+  },
+  "to-hop-tai": {
+   "gammaG": 1.1,
+   "gammaQ": 1.2,
+   "psi": 0.3,
+   "heSoTuoi": 1,
+   "tuoiBT": "Bê tông dầm đủ tuổi (mẫu Excel TTGH2)",
+   "tai": [
+    {
+     "ten": "Hoạt tải người thi công trên sàn hầm",
+     "q": 2.5,
+     "gamma": 1.2
+    },
+    {
+     "ten": "Hoạt tải thi công sàn T1",
+     "q": 20,
+     "gamma": 1.2
+    }
+   ],
+   "ghiChu": ""
+  },
+  "ttgh2-dam": {
+   "cheDo": "hieu-chinh",
+   "betong": "B20",
+   "thep": "CB400-V",
+   "b": 220,
+   "h": 600,
+   "L": 8,
+   "psi": 0.3,
+   "doAm": "Lớn hơn 75",
+   "tenDam": "D1",
+   "nguon": "mẫu bảng tính TTGH2 CC1",
+   "tiet": [
+    {
+     "ten": "Sup,L",
+     "Mtt": -285.7,
+     "Mht": -206.8,
+     "Vtt": "",
+     "Vht": "",
+     "a0": 30,
+     "a0p": 30,
+     "As": {
+      "n": 5,
+      "d": 22
+     },
+     "Asp": {
+      "n": 3,
+      "d": 22
+     }
+    },
+    {
+     "ten": "1-1",
+     "Mtt": -46.1,
+     "Mht": -33.2,
+     "Vtt": "",
+     "Vht": "",
+     "a0": 30,
+     "a0p": 30,
+     "As": {
+      "n": 3,
+      "d": 22
+     },
+     "Asp": {
+      "n": 3,
+      "d": 22
+     }
+    },
+    {
+     "ten": "2-2",
+     "Mtt": 97.5,
+     "Mht": 70.9,
+     "Vtt": "",
+     "Vht": "",
+     "a0": 30,
+     "a0p": 30,
+     "As": {
+      "n": 3,
+      "d": 22
+     },
+     "Asp": {
+      "n": 3,
+      "d": 22
+     }
+    },
+    {
+     "ten": "3-3",
+     "Mtt": 145.4,
+     "Mht": 105,
+     "Vtt": "",
+     "Vht": "",
+     "a0": 30,
+     "a0p": 30,
+     "As": {
+      "n": 5,
+      "d": 22
+     },
+     "Asp": {
+      "n": 3,
+      "d": 22
+     }
+    },
+    {
+     "ten": "4-4",
+     "Mtt": 97.5,
+     "Mht": 70.9,
+     "Vtt": "",
+     "Vht": "",
+     "a0": 30,
+     "a0p": 30,
+     "As": {
+      "n": 3,
+      "d": 22
+     },
+     "Asp": {
+      "n": 3,
+      "d": 22
+     }
+    },
+    {
+     "ten": "5-5",
+     "Mtt": -46.1,
+     "Mht": -33.2,
+     "Vtt": "",
+     "Vht": "",
+     "a0": 30,
+     "a0p": 30,
+     "As": {
+      "n": 3,
+      "d": 22
+     },
+     "Asp": {
+      "n": 3,
+      "d": 22
+     }
+    },
+    {
+     "ten": "Sup,R",
+     "Mtt": -285.7,
+     "Mht": -206.8,
+     "Vtt": "",
+     "Vht": "",
+     "a0": 30,
+     "a0p": 30,
+     "As": {
+      "n": 5,
+      "d": 22
+     },
+     "Asp": {
+      "n": 3,
+      "d": 22
+     }
+    }
+   ],
+   "etabs": {
+    "group": "",
+    "tt": "DEAD",
+    "ht": "LIVE",
+    "dauM3": false,
+    "chayPT": false,
+    "dam": ""
+   }
+  },
+  "ttgh1-dam": {
+   "nguon": "he-so",
+   "bf": "",
+   "hf": "",
+   "tiet": [
+    {
+     "ten": "Sup,L",
+     "Mu": "",
+     "Vu": "",
+     "n": "",
+     "d": "",
+     "s": ""
+    },
+    {
+     "ten": "1-1",
+     "Mu": "",
+     "Vu": "",
+     "n": "",
+     "d": "",
+     "s": ""
+    },
+    {
+     "ten": "2-2",
+     "Mu": "",
+     "Vu": "",
+     "n": "",
+     "d": "",
+     "s": ""
+    },
+    {
+     "ten": "3-3",
+     "Mu": "",
+     "Vu": "",
+     "n": "",
+     "d": "",
+     "s": ""
+    },
+    {
+     "ten": "4-4",
+     "Mu": "",
+     "Vu": "",
+     "n": "",
+     "d": "",
+     "s": ""
+    },
+    {
+     "ten": "5-5",
+     "Mu": "",
+     "Vu": "",
+     "n": "",
+     "d": "",
+     "s": ""
+    },
+    {
+     "ten": "Sup,R",
+     "Mu": "",
+     "Vu": "",
+     "n": "",
+     "d": "",
+     "s": ""
+    }
+   ],
+   "etabs": {
+    "group": "",
+    "dam": "",
+    "toHop": "",
+    "chayPT": false,
+    "dauM3": false
+   }
+  },
+  "xuyen-thung": {
+   "betong": "B35",
+   "cx": 400,
+   "cy": 400,
+   "h": 600,
+   "abv": 20,
+   "D": 10,
+   "gammaV": 0.5,
+   "cot": [
+    {
+     "ten": "KP (MD3-1)",
+     "F": 2220,
+     "Mx": 72,
+     "My": 196
+    }
+   ],
+   "etabs": {
+    "group": "KINGPOST",
+    "story": "",
+    "toHop": "",
+    "chayPT": false
+   }
+  },
+  "pmh-san": {
+   "betong": "B20",
+   "cot": [
+    {
+     "ten": "C-1",
+     "vt": "1-A",
+     "h": 20,
+     "a0": 2,
+     "cx": 150,
+     "cy": 60,
+     "ca": 2,
+     "P": 197.7
+    },
+    {
+     "ten": "C-2",
+     "vt": "2-A",
+     "h": 20,
+     "a0": 2,
+     "cx": 150,
+     "cy": 60,
+     "ca": 4,
+     "P": 369.4
+    },
+    {
+     "ten": "C-2",
+     "vt": "1-B",
+     "h": 20,
+     "a0": 2,
+     "cx": 150,
+     "cy": 60,
+     "ca": 2,
+     "P": 336.6
+    },
+    {
+     "ten": "C-2A",
+     "vt": "2-B",
+     "h": 20,
+     "a0": 2,
+     "cx": 150,
+     "cy": 60,
+     "ca": 3,
+     "P": 649.4
+    },
+    {
+     "ten": "C-3",
+     "vt": "1-C",
+     "h": 20,
+     "a0": 2,
+     "cx": 150,
+     "cy": 70,
+     "ca": 2,
+     "P": 315.3
+    },
+    {
+     "ten": "C-4",
+     "vt": "3-A",
+     "h": 20,
+     "a0": 2,
+     "cx": 150,
+     "cy": 70,
+     "ca": 4,
+     "P": 461.5
+    },
+    {
+     "ten": "C-5",
+     "vt": "3-B",
+     "h": 20,
+     "a0": 2,
+     "cx": 150,
+     "cy": 60,
+     "ca": 2,
+     "P": 507.6
+    }
+   ]
+  },
+  "lien-ket-kingpost": {
+   "Nmax": 2288,
+   "betongSan": "B25",
+   "bl": {
+    "d": 22,
+    "cap": "8.8",
+    "n": 30,
+    "gb": 0.9,
+    "nv": 1
+   },
+   "dinh": {
+    "d": 19,
+    "hsc": 90,
+    "fu": 420,
+    "fck": 35,
+    "Ecm": 34000,
+    "gv": 1.25,
+    "gb": 0.9,
+    "nv": 1,
+    "n": 20
+   },
+   "han": {
+    "que": "N 42",
+    "hf": 12,
+    "fu": 510,
+    "bf": 0.7,
+    "bs": 1,
+    "gc": 0.9
+   },
+   "cat": {
+    "d": 22,
+    "cap": "8.8",
+    "fcb": 710,
+    "tmin": 16,
+    "V": 169,
+    "n": 4,
+    "gc": 0.9,
+    "gb": 0.9
+   },
+   "mom": {
+    "d": 27,
+    "cap": "8.8",
+    "fcb": 710,
+    "tmin": 16,
+    "M": 432,
+    "h": 350,
+    "n": 10,
+    "gc": 0.9,
+    "gb": 0.9
+   },
+   "coc": {
+    "betong": "B35",
+    "P": 3834,
+    "L": 2,
+    "CV": 2068,
+    "dd": 19,
+    "ld": 90,
+    "nd": 4,
+    "beta": 1,
+    "gamma": 1,
+    "k": 0.7
+   },
+   "ghiChu": ""
+  }
+ },
+ "buocNgoai": {}
+}
