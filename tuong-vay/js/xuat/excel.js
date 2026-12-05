@@ -1,5 +1,6 @@
-// Xuất bảng kết quả tường vây ra Excel (.xlsx): thông số, khả năng chịu lực từng vùng thép, kết quả từng cao độ (giá trị, tô đỏ chỗ không đạt).
-//   TV.xuat.excel(state, kq, hinh?) → Promise<ArrayBuffer>   hinh: [{ id, tieuDe, data (PNG Uint8Array), w, h }] → sheet "Biểu đồ"     TV.xuat.tenFile(state)
+// Xuất Excel tường vây (.xlsx): khi có nội lực PLAXIS → bảng tính thủ công công thức sống (xuat/excel-cong-thuc.js) + biểu đồ Excel thật
+// (nen-tang/js/excel-bieu-do.js); kèm sheet "KQ phan mem" (giá trị phần mềm, đối chiếu) và "Hinh thuyet minh" (ảnh PNG như thuyết minh).
+//   TV.xuat.excel(state, kq, hinh?) → Promise<ArrayBuffer|Buffer>   hinh: [{ id, tieuDe, data (PNG Uint8Array), w, h }]     TV.xuat.tenFile(state)
 (function (TV, CC1) {
   'use strict';
   TV.xuat = TV.xuat || {};
@@ -16,7 +17,9 @@
     if (!ExcelJS) return Promise.reject(new Error('Chưa nạp thư viện ExcelJS.'));
     var wb = new ExcelJS.Workbook(); wb.creator = 'Tường vây CC1'; wb.created = new Date();
     var vl = kq.vl, tu = state.tuong, t = state.tinh;
-
+    // Bảng tính thủ công (công thức sống, nối PLAXIS) + biểu đồ Excel thật
+    var bieuDo = TV.xuat.sheetCongThuc && (state.soLieu.rows || []).length ? TV.xuat.sheetCongThuc(wb, state, kq) : [];
+    if (!bieuDo.length) {
     var a = wb.addWorksheet('Thông số');
     a.columns = [{ width: 46 }, { width: 18 }, { width: 14 }];
     var d = [['Dự án', state.duAn.ten, ''], ['Tường', tu.ten, ''], ['Chế độ tính', kq.cheDo === 'excel' ? 'Như Excel cũ' : 'TCVN 5574:2018', ''],
@@ -32,8 +35,15 @@
     tieuDe(b, ['Mặt', 'Từ cao độ (m)', 'Thép', 'As (cm²/m)', 'a (mm)', 'h0 (mm)', 'μ (%)', 'M_Rd (kN.m/m)', 'Q_Rd (kN/m)'], 1);
     var rr = 2;
     ['ngoai', 'trong'].forEach(function (mat) { kq.vung[mat].forEach(function (v) { b.getRow(rr++).values = [mat === 'ngoai' ? 'Ngoài' : 'Trong', v.z, v.l1 + (v.l2 ? ' + ' + v.l2 : ''), v.As / 100, v.a, v.h0, v.rho, v.M, v.Q]; }); });
+    }
+    themKetQua(wb, state, kq, hinh);
+    return ghi(wb, bieuDo);
+  }
 
-    var c = wb.addWorksheet('Kết quả'); c.views = [{ state: 'frozen', ySplit: 2 }];
+  // Sheet "KQ phan mem": giá trị phần mềm tính (đối chiếu với công thức); "Hinh thuyet minh": ảnh PNG như thuyết minh
+  function themKetQua(wb, state, kq, hinh) {
+    var t = state.tinh;
+    var c = wb.addWorksheet('KQ phan mem'); c.views = [{ state: 'frozen', ySplit: 2 }];
     var cot = ['Cao độ (m)', 'M ngoài', 'M_Rd ngoài', 'M/M_Rd', 'M trong', 'M_Rd trong', 'M/M_Rd', 'Q', 'Q_Rd', 'Q/Q_Rd', 'Q/Q_max (88)', 'N (kN/m)', 'Mặt ngoài', 'acrc ngắn hạn ngoài (mm)', 'acrc dài hạn ngoài (mm)', 'Mặt trong', 'acrc ngắn hạn trong (mm)', 'acrc dài hạn trong (mm)', 'Kết luận nứt'];
     c.columns = cot.map(function () { return { width: 14 }; });
     var cuoi = 2 + kq.dong.length, gh = t.aNgan;
@@ -41,7 +51,7 @@
     [['N3:N' + cuoi, 'FFF4B084', t.aNgan], ['O3:O' + cuoi, 'FFF4B084', t.aDai], ['Q3:Q' + cuoi, 'FF9DC3E6', t.aNgan], ['R3:R' + cuoi, 'FF9DC3E6', t.aDai]].forEach(function (x) {
       c.addConditionalFormatting({ ref: x[0], rules: [{ type: 'dataBar', priority: 1, minLength: 0, maxLength: 100, gradient: true, cfvo: [{ type: 'num', value: 0 }, { type: 'num', value: x[2] }], color: { argb: x[1] } }] });
     });
-    c.getRow(1).values = ['Kết quả kiểm tra tường vây – ' + (state.duAn.ten || '') + ' (' + (kq.cheDo === 'excel' ? 'như Excel cũ' : 'TCVN 5574:2018') + ')']; c.getRow(1).font = { bold: true, size: 13 };
+    c.getRow(1).values = ['Giá trị phần mềm tính (đối chiếu với sheet Kiem tra / Nut) – ' + (state.duAn.ten || '') + ' (' + (kq.cheDo === 'excel' ? 'như Excel cũ' : 'TCVN 5574:2018') + ')']; c.getRow(1).font = { bold: true, size: 13 };
     tieuDe(c, cot, 2);
     var dsx = kq.dong.map(function (o, i) { return [o, i]; }).sort(function (a, b) { return b[0].z - a[0].z || a[1] - b[1]; }).map(function (x) { return x[0]; });
     dsx.forEach(function (o, i) {
@@ -56,7 +66,7 @@
     });
     // biểu đồ mô men, lực cắt, lực dọc, vết nứt ngắn / dài hạn (ảnh PNG giống thuyết minh), 2 hình mỗi hàng
     if (hinh && hinh.length) {
-      var e = wb.addWorksheet('Biểu đồ');
+      var e = wb.addWorksheet('Hinh thuyet minh');
       e.getCell('A1').value = 'Biểu đồ theo cao độ – ' + (state.duAn.ten || ''); e.getCell('A1').font = { bold: true, size: 13 };
       hinh.forEach(function (h, i) {
         var id = wb.addImage({ buffer: h.data, extension: 'png' }), cot = (i % 2) * 9, hang = 2 + Math.floor(i / 2) * 32;
@@ -64,6 +74,9 @@
         e.addImage(id, { tl: { col: cot, row: hang + 1 }, ext: { width: Math.round(h.w * 0.9), height: Math.round(h.h * 0.9) } });
       });
     }
+  }
+
+  function ghi(wb, bieuDo) {
     return wb.xlsx.writeBuffer().then(function (buf) {
       // ExcelJS ghi thêm extLst rỗng (x14:id) cho thanh dữ liệu – Excel có thể báo sửa file: bỏ phần đó
       if (!globalThis.JSZip) return buf;
@@ -76,7 +89,7 @@
           });
         })).then(function () { return z.generateAsync({ type: 'arraybuffer', compression: 'DEFLATE' }); });
       });
-    });
+    }).then(function (b) { return bieuDo.length && CC1.excelBieuDo ? CC1.excelBieuDo.chen(b, bieuDo) : b; });
   }
 
   function tenFile(s) { return CC1.word.tenFileAn(['Ket_qua_tuong_vay', s.duAn.ten].filter(Boolean).join('_')) + '.xlsx'; }
