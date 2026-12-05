@@ -24,3 +24,8 @@
 - Đối chiếu hồ sơ: `ket-qua-bu/DOI-CHIEU-BOTTOM-UP.md` (cả phần semi từ docx); bộ mẫu `ket-qua-bu/`, `ket-qua-semi/`. Thử: `tools/thu-excel-bottom-up.js`, `tools/thu-giao-dien-bu.js`.
 
 - 2026-12-05: semi top-down 24 bước (thêm `san-thao-tac`: thép tấm/sườn, nhịp đơn giản qL²/8 – 5qL⁴/384EI, liên tục qL²/10 – qL⁴/145EI; sheet 'San thao tac'). `lien-ket-semi` có bu lông riêng từng dòng, ụ bê tông theo Rsw, chọc thủng có cốt ngang (um nhập, Fsw ≤ Fb). Bảng BCTT MD3-1 đầy đủ ở `js/data/bctt-md31.js` (77 cọc, 509 nối). Chuyển vị tường có Sv ≤ [Sv] (Tây Hồ).
+
+## ETABS tự động (2026-12-05)
+- Lệnh cầu nối `thanh-doc` (LenhKingpost.cs, moiHuong) + `ham/js/etabs-tu-dong.js` (thẻ "Lấy nội lực tự động từ ETABS (API)" tự chèn trước trang nhập của bài có `HAM.etabsTuDong.ap[id]`; hành động `etd-lay` / `etd-file`, trạng thái `st.etabsTD`).
+- Bài nối: he-chong-thep/semi, lien-ket-chong/semi, dau-coc, coc-kingpost, lien-ket-kingpost, lien-ket-bctt, kt-dam. Chưa: kt-san (cần AreaForceShell). Tài liệu: `ham/docs/etabs-tu-dong.md`. Excel: dòng A3 sheet 'Tong hop' ghi nguồn.
+- Thử: `tools/thu-cau-noi-thanh.js` (.NET 8), `tests/etabs-tu-dong.test.js`, `tools/thu-giao-dien-etabs.js`.

@@ -1,0 +1,194 @@
+// Lấy nội lực TỰ ĐỘNG từ ETABS qua API (lệnh cầu nối "thanh-doc": mọi thanh theo group / đang chọn, mọi phương) cho các bài kiểm tra của CC1 Hầm.
+// Trong .exe: gọi thẳng ETABS đang mở; trên web: mở file kết quả cầu nối (.json) đã chạy ở máy có ETABS.
+//   HAM.etabsTuDong.thongKe(kq, i, tenToHop?)  → bao nội lực thanh i trên các tổ hợp (mặc định: mọi tổ hợp đã lấy)
+//   HAM.etabsTuDong.ap[id](st, kq, o)          → điền số liệu vào trạng thái bài id, trả { so, canhBao }
+//   HAM.etabsTuDong.the(a, ctx, id)            → thẻ giao diện "Lấy nội lực từ ETABS (API)"; nút data-action "etd-lay" / "etd-file"
+// Quy ước: ETABS P < 0 là nén → N nén = −P. Đơn vị cầu nối kN, m → tiết diện đổi ra mm. Bao (envelope) từng thành phần độc lập
+// trên mọi tổ hợp / trạm → thiên về an toàn; ô bảng vẫn là ô nhập (sửa tay được), nguồn ghi ở st.etabsTD.nguon.
+(function (HAM, CC1) {
+  'use strict';
+  var num = function (x) { return typeof x === 'number' && isFinite(x); };
+  var tron = function (v, k) { var m = Math.pow(10, k == null ? 2 : k); return Math.round(v * m) / m; };
+  var cat = function (t) { return String(t || '').split(/[,;]+/).map(function (x) { return x.trim(); }).filter(Boolean); };
+
+  function dsThanh(kq) { return (kq && (kq.thanh || kq.cot)) || []; }
+  function tenThanh(t) { return (t.label || t.ten) + (t.story ? ' ' + t.story : ''); }
+  function phuong(t) {   // 'dung' | 'ngang' | 'xien'
+    if (!num(t.xI)) return 'dung';
+    var L = t.L || 1, dz = Math.abs(t.zJ - t.zI) / L;
+    return dz > 0.98 ? 'dung' : dz < 0.02 ? 'ngang' : 'xien';
+  }
+  function tietDienMm(kq, t) {
+    var s = (kq.tietDien || {})[t.tietDien] || {}, mm = function (v) { return num(v) ? tron(v * 1000, 1) : ''; };
+    var laI = s.loai === 'I' || s.loai === '1';
+    return { laI: laI, laChuNhat: s.loai === 'Rectangular' || s.loai === '8', H: mm(s.T3), B: mm(s.T2), tw: laI ? mm(s.Tw) : '', tf: laI ? mm(s.Tf) : '' };
+  }
+  // Bao nội lực thanh i: N nén / kéo lớn nhất, |M2|, |M3|, |V2|, |V3| lớn nhất; M3 nhỏ / lớn nhất theo trạm (cho dầm)
+  function thongKe(kq, i, tenToHop) {
+    var th = kq.toHop || [], chon = tenToHop && tenToHop.length ? tenToHop.map(function (x) { return x.toLowerCase(); }) : null;
+    var o = { so: 0, Nnen: 0, Nkeo: 0, M2: 0, M3: 0, V2: 0, V3: 0, thNnen: '', tram: {} };
+    (kq.noiLuc || []).forEach(function (r) {
+      if (r[0] !== i) return;
+      var ten = th[r[1]] || ''; if (chon && chon.indexOf(ten.toLowerCase()) < 0) return;
+      o.so++;
+      if (-r[3] > o.Nnen) { o.Nnen = -r[3]; o.thNnen = ten; }
+      o.Nkeo = Math.max(o.Nkeo, r[3]); o.V2 = Math.max(o.V2, Math.abs(r[4])); o.V3 = Math.max(o.V3, Math.abs(r[5]));
+      o.M2 = Math.max(o.M2, Math.abs(r[7])); o.M3 = Math.max(o.M3, Math.abs(r[8]));
+      var k = String(tron(r[2], 3)), t = o.tram[k] || (o.tram[k] = { x: r[2], M3min: Infinity, M3max: -Infinity, V2: 0 });
+      t.M3min = Math.min(t.M3min, r[8]); t.M3max = Math.max(t.M3max, r[8]); t.V2 = Math.max(t.V2, Math.abs(r[4]));
+    });
+    return o;
+  }
+  function kiemTraKq(kq) {
+    var loi = [];
+    if (!kq || !dsThanh(kq).length) loi.push('Kết quả cầu nối không có thanh nào (cần lệnh "thanh-doc" hoặc "kingpost-doc").');
+    else if (!(kq.noiLuc || []).length) loi.push('Kết quả cầu nối chưa có nội lực – nhập tên tổ hợp rồi lấy lại.');
+    return loi;
+  }
+  // giữ các ô người dùng đã nhập (μ, e0, fy riêng, α, n bố trí…) theo tên dòng
+  // tổ hợp người dùng ghi ở ô "Tổ hợp" (lọc cả khi mở file .json có nhiều tổ hợp); trống / "*" → mọi tổ hợp trong kết quả
+  function thChon(st) { var t = cat(st.etabsTD && st.etabsTD.toHop); return t.length && t.indexOf('*') < 0 ? t : null; }
+  function cu(ds, ten) { return (ds || []).filter(function (r) { return r && r.ten === ten; })[0] || {}; }
+
+  var LOAI = { dung: 'Khác', ngang: 'Shoring', xien: 'Chống xiên' };
+  var ap = {};
+  // Hệ chống thép (bottom-up / semi): mỗi thanh H một dòng
+  ap['he-chong-thep'] = function (st, kq) {
+    var dong = [], cb = [];
+    dsThanh(kq).forEach(function (t, i) {
+      var td = tietDienMm(kq, t), s = thongKe(kq, i, thChon(st)); if (!s.so) return;
+      if (!td.laI) { cb.push(tenThanh(t) + ': tiết diện ' + t.tietDien + ' không phải chữ I/H – bỏ qua'); return; }
+      var ten = tenThanh(t), c = cu(st.dong, ten);
+      dong.push({ ten: ten, loai: c.loai || LOAI[phuong(t)], H: td.H, B: td.B, tw: td.tw, tf: td.tf, L: tron(t.L != null ? t.L : (t.zJ - t.zI), 3),
+        muX: num(c.muX) ? c.muX : 1, muY: num(c.muY) ? c.muY : 1, P: tron(s.Nnen), M3: tron(s.M3), M2: tron(s.M2), V2: tron(s.V2),
+        e0: c.e0 != null ? c.e0 : (phuong(t) === 'dung' ? 1 : ''), fy: c.fy != null ? c.fy : '' });
+    });
+    if (dong.length) st.dong = dong;
+    return { so: dong.length, canhBao: cb };
+  };
+  ap['he-chong-semi'] = ap['he-chong-thep'];
+  // Liên kết hệ chống: lực dọc N từng thanh → bảng bu lông (α, n bố trí giữ theo tên; dòng mới để trống n → "chưa kiểm tra")
+  ap['lien-ket-chong'] = function (st, kq) {
+    var bu = [];
+    dsThanh(kq).forEach(function (t, i) {
+      var s = thongKe(kq, i, thChon(st)); if (!s.so || !(s.Nnen > 0)) return;   // chỉ thanh chịu nén (bỏ dầm)
+      var ten = tenThanh(t), c = cu(st.bu, ten);
+      bu.push(Object.assign({}, c, { ten: ten, N: tron(s.Nnen), alpha: num(c.alpha) ? c.alpha : (phuong(t) === 'xien' ? 45 : 0), n: num(c.n) ? c.n : '' }));
+    });
+    if (bu.length) st.bu = bu;
+    return { so: bu.length, canhBao: bu.some(function (r) { return !num(r.n); }) ? ['Nhập số bu lông bố trí n và góc α cho các dòng mới (đang để trống → chưa kiểm tra).'] : [] };
+  };
+  ap['lien-ket-semi'] = ap['lien-ket-chong'];
+  // Đầu cọc cắm kingpost: tiết diện + N nén lớn nhất (thông số bê tông / cắm lấy theo dòng mẫu đầu tiên)
+  ap['dau-coc'] = function (st, kq) {
+    var mau = (st.dong || [])[0] || {}, dong = [];
+    dsThanh(kq).forEach(function (t, i) {
+      var td = tietDienMm(kq, t), s = thongKe(kq, i, thChon(st)); if (!s.so || !td.laI) return;
+      var ten = tenThanh(t), c = cu(st.dong, ten);
+      dong.push(Object.assign({}, mau, c, { ten: ten, H: td.H, B: td.B, tw: td.tw, tf: td.tf, N: tron(s.Nnen) }));
+    });
+    if (dong.length) st.dong = dong;
+    return { so: dong.length, canhBao: [] };
+  };
+  // Cọc đỡ kingpost: Nd = N nén lớn nhất trong các kingpost
+  ap['coc-kingpost'] = function (st, kq) {
+    var mx = null;
+    dsThanh(kq).forEach(function (t, i) { var s = thongKe(kq, i, thChon(st)); if (s.so && (!mx || s.Nnen > mx.N)) mx = { N: s.Nnen, ten: tenThanh(t), th: s.thNnen }; });
+    if (!mx) return { so: 0, canhBao: [] };
+    st.Nd = tron(mx.N, 1);
+    return { so: 1, canhBao: [], moTa: 'Nd = ' + st.Nd + ' kN (' + mx.ten + ', ' + mx.th + ')' };
+  };
+  // Liên kết kingpost (CC1 Excel): Nmax liên kết sàn, P cọc = N nén lớn nhất
+  ap['lien-ket-kingpost'] = function (st, kq) {
+    var mx = 0; dsThanh(kq).forEach(function (t, i) { mx = Math.max(mx, thongKe(kq, i, thChon(st)).Nnen); });
+    if (!mx) return { so: 0, canhBao: [] };
+    st.Nmax = tron(mx, 1); if (st.coc) st.coc.P = tron(mx, 1);
+    return { so: 1, canhBao: ['Đã gán Nmax = P cọc = ' + tron(mx, 1) + ' kN (N nén lớn nhất). Lực cắt / mô men mối nối kiểm tra lại theo vị trí nối.'] };
+  };
+  // Liên kết kingpost theo BCTT: mối nối (M2, M3, V2, V3 có dấu theo trị tuyệt đối lớn nhất) và đinh chân cọc (Fp = P nén, âm)
+  ap['lien-ket-bctt'] = function (st, kq) {
+    var noi = [], coc = [];
+    dsThanh(kq).forEach(function (t, i) {
+      var s = thongKe(kq, i, thChon(st)); if (!s.so) return;
+      var ten = tenThanh(t), c = cu(st.noi && st.noi.dong, ten);
+      noi.push(Object.assign({}, c, { ten: ten, M2: tron(s.M2), M3: tron(s.M3), V2: tron(s.V2), V3: tron(s.V3) }));
+      coc.push({ ten: ten, Fp: -tron(s.Nnen) });
+    });
+    if (noi.length) { st.noi = st.noi || {}; st.noi.dong = noi; st.coc = st.coc || {}; st.coc.dong = coc; }
+    return { so: noi.length, canhBao: noi.length ? ['Mối nối: M, V lấy bao trị tuyệt đối trên cả thanh – nếu mối nối ở một cao độ xác định, sửa lại theo trạm tương ứng.'] : [] };
+  };
+  // Kiểm tra dầm (TCVN 5574:2018): gối trái / nhịp / gối phải của mỗi dầm ngang; M tính toán từ tổ hợp cực hạn,
+  // Mtc / Mdh từ tổ hợp tiêu chuẩn toàn phần / dài hạn (để trống → chưa kiểm tra nứt). ETABS: M3 âm ở gối (đảo dấu nếu mô hình ngược).
+  ap['kt-dam'] = function (st, kq, o) {
+    var e = st.etabsTD || {}, dau = e.dauM3 ? -1 : 1, tt = cat(e.toHop), tc = cat(e.toHopTc), dh = cat(e.toHopDh), dong = [], cb = [];
+    dsThanh(kq).forEach(function (t, i) {
+      if (phuong(t) !== 'ngang') return;
+      var td = tietDienMm(kq, t);
+      if (!td.laChuNhat) { cb.push(tenThanh(t) + ': không phải tiết diện chữ nhật – bỏ qua'); return; }
+      var u = thongKe(kq, i, tt); if (!u.so) return;
+      var c1 = tc.length ? thongKe(kq, i, tc) : null, c2 = dh.length ? thongKe(kq, i, dh) : null, ten = tenThanh(t);
+      var x = Object.keys(u.tram).map(function (k) { return u.tram[k]; }).sort(function (p, q) { return p.x - q.x; });
+      var lay = function (s, tram, loai) {   // loai: 'goi' → M âm nhất; 'nhip' → M dương lớn nhất (sau đổi dấu)
+        if (!s) return '';
+        var t0 = s.tram[String(tron(tram.x, 3))]; if (!t0) return '';
+        var a = dau * t0.M3min, b = dau * t0.M3max; return tron(loai === 'goi' ? Math.min(a, b) : Math.max(a, b));
+      };
+      var giua = x.reduce(function (p, q) { return Math.max(dau * q.M3min, dau * q.M3max) > Math.max(dau * p.M3min, dau * p.M3max) ? q : p; }, x[0]);
+      [['goiT', x[0], 'goi'], ['nhip', giua, 'nhip'], ['goiP', x[x.length - 1], 'goi']].forEach(function (v) {
+        var c = (st.dong || []).filter(function (r) { return r.ten === ten && r.viTri === v[0]; })[0] || {};
+        dong.push(Object.assign({ a0: 35, a0p: 35, keo: '', nen: '', dai: '' }, c, { ten: ten, viTri: v[0], b: td.B, h: td.H,
+          M: lay(u, v[1], v[2]), Q: tron(v[1].V2), Mtc: lay(c1, v[1], v[2]), Mdh: lay(c2, v[1], v[2]) }));
+      });
+      var cn = (st.nhip || []).filter(function (r) { return r.ten === ten; })[0];
+      if (!cn) (st.nhip = st.nhip || []).push({ ten: ten, L: tron(t.L, 3), n: 250, fEtabs: '' }); else cn.L = tron(t.L, 3);
+    });
+    if (dong.length) { st.dong = dong; st.nhip = (st.nhip || []).filter(function (r) { return dong.some(function (d) { return d.ten === r.ten; }); }); }
+    if (dong.length && !tc.length) cb.push('Chưa nhập tổ hợp tiêu chuẩn → Mtc, Mdh để trống: chưa kiểm tra nứt / võng.');
+    if (dong.some(function (d) { return !d.keo; })) cb.push('Nhập cốt thép kéo / nén cho các tiết diện mới.');
+    return { so: dong.length, canhBao: cb };
+  };
+
+  var BAI_DAM = { 'kt-dam': true };
+  function macDinhTD() { return { nguon: 'group', group: '', toHop: '', toHopTc: '', toHopDh: '', chayPT: false, dauM3: false, nguonDaLay: '' }; }
+  function the(a, ctx, id) {
+    var st = ctx.st, P = ctx.P; if (!st.etabsTD) st.etabsTD = macDinhTD();
+    var e = st.etabsTD, U = CC1.ui, dam = BAI_DAM[id];
+    return U.the('Lấy nội lực tự động từ ETABS (API)',
+      '<div class="params">' + a.oChon(P + 'etabsTD.nguon', [{ v: 'group', t: 'Theo group' }, { v: 'chon', t: 'Các thanh đang chọn trong ETABS' }], 'Lấy thanh', '', '') + '</div>' +
+      '<div class="grid-2">' + (e.nguon === 'chon' ? '' : a.oChu(P + 'etabsTD.group', 'Group trong ETABS')) +
+      a.oChu(P + 'etabsTD.toHop', dam ? 'Tổ hợp cực hạn (nhiều tên cách dấu phẩy → bao)' : 'Tổ hợp (nhiều tên cách dấu phẩy → bao; "*" = mọi tổ hợp)') +
+      (dam ? a.oChu(P + 'etabsTD.toHopTc', 'Tổ hợp tiêu chuẩn toàn phần (nứt ngắn hạn)') + a.oChu(P + 'etabsTD.toHopDh', 'Tổ hợp tiêu chuẩn dài hạn (nứt dài hạn, võng)') : '') + '</div>' +
+      '<p>' + a.oTick(P + 'etabsTD.chayPT', 'Mô hình chưa có kết quả thì tự chạy phân tích') + (dam ? ' ' + a.oTick(P + 'etabsTD.dauM3', 'Đảo dấu M3 (mô hình cho gối dương)') : '') + '</p>' +
+      '<p class="hang-nut"><button type="button" class="btn" data-action="etd-lay" data-bai="' + id + '">Lấy nội lực từ ETABS</button>' +
+      '<button type="button" class="btn btn-ghost" data-action="etd-file" data-bai="' + id + '">Mở file kết quả cầu nối (.json)</button></p>' +
+      (e.nguonDaLay ? '<p class="hint">Đang dùng: ' + U.esc(e.nguonDaLay) + '</p>' : '') +
+      '<p class="hint">Phần mềm đọc mô hình (không sửa), bao nội lực trên các tổ hợp đã chọn (N nén = −P), điền vào bảng bên dưới; ô vẫn sửa tay được. Trên web: chạy lệnh cầu nối "thanh-doc" ở máy có ETABS rồi mở file .json.</p>');
+  }
+  function nhan(a, id, kq, nguon) {
+    var st = a.state.bai[id], loi = kiemTraKq(kq);
+    if (loi.length) { window.alert(loi.join('\n')); return; }
+    var r = ap[id](st, kq);
+    if (!r.so) { window.alert('Không có thanh / nội lực phù hợp cho bài này trong kết quả ETABS.' + (r.canhBao.length ? '\n' + r.canhBao.join('\n') : '')); return; }
+    st.etabsTD = st.etabsTD || macDinhTD();
+    st.etabsTD.nguonDaLay = nguon + (kq.fileMoHinh ? ' – ' + kq.fileMoHinh : '') + ' – tổ hợp ' + (kq.toHop || []).join(', ') + (r.moTa ? ' – ' + r.moTa : '');
+    a.capNhat(true); a.datTrangThai('Đã lấy nội lực ETABS: ' + r.so + ' dòng (' + nguon + ')');
+    if (r.canhBao.length) window.alert(r.canhBao.join('\n'));
+  }
+  var hanhDong = {
+    'etd-lay': function (el, a) {
+      var id = el.getAttribute('data-bai'), e = a.state.bai[id].etabsTD || macDinhTD();
+      var th = cat(e.toHop).concat(cat(e.toHopTc), cat(e.toHopDh)).filter(function (x, i, m) { return m.indexOf(x) === i; });
+      if (!th.length) { window.alert('Nhập tên tổ hợp (hoặc "*" để lấy mọi tổ hợp).'); return; }
+      if (e.nguon !== 'chon' && !String(e.group || '').trim()) { window.alert('Nhập tên group trong ETABS (hoặc chọn "Các thanh đang chọn").'); return; }
+      if (!HAM.cauNoi.coEtabs()) { window.alert('Kết nối ETABS chỉ có trong chương trình .exe trên Windows. Trên web, dùng "Mở file kết quả cầu nối (.json)".'); return; }
+      a.datTrangThai('Đang đọc ETABS…');
+      CC1.etabs.chay('thanh-doc', { nguon: e.nguon === 'chon' ? 'chon' : 'group', group: String(e.group || '').trim(), toHop: th, chayPhanTich: !!e.chayPT }, { thoiGianToiDa: 20 * 60 * 1000 }).then(function (kq) {
+        if (!kq.ok) { window.alert('Chưa lấy được số liệu ETABS:\n' + (kq.loi || '')); a.datTrangThai('Chưa lấy được số liệu ETABS'); return; }
+        nhan(a, id, kq.ketQua, 'ETABS');
+      });
+    },
+    'etd-file': function (el, a) { var id = el.getAttribute('data-bai'); HAM.cauNoi.moFile(a, function (kq) { nhan(a, id, kq, 'file cầu nối'); }); }
+  };
+
+  HAM.etabsTuDong = { thongKe: thongKe, ap: ap, the: the, nhan: nhan, hanhDong: hanhDong, dsThanh: dsThanh, tenThanh: tenThanh, phuong: phuong };
+})(globalThis.HAM = globalThis.HAM || {}, globalThis.CC1 = globalThis.CC1 || {});

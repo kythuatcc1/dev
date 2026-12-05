@@ -9,6 +9,9 @@
 //     vatLieu: { <tên>: { E, Fy, Fu } },
 //     noiLuc: [[chỉ số cột, chỉ số tổ hợp, trạm, P, V2, V3, T, M2, M3, bước]],  toHop: [tên đã lấy] }
 //   Đơn vị kN, m (đặt kN_m_C khi đọc rồi trả lại đơn vị cũ của người dùng). App (kingpost/js/calc/etabs-nhap.js) đổi đơn vị.
+// Lệnh "thanh-doc" (HAM – mọi bài kiểm tra lấy nội lực thanh): như trên nhưng giữ thanh MỌI phương (cột, dầm, thanh chống xiên),
+//   trả ketQua.thanh = [{ ten, label, story, tietDien, goc, xI, yI, zI, xJ, yJ, zJ, L }] thay cho cot; tiết diện chữ nhật đọc thêm T3, T2;
+//   vật liệu bê tông đọc thêm Fc. App: ham/js/etabs-tu-dong.js.
 // Mỗi lệnh API ghi vào thuHam (thành công / lỗi) để chẩn đoán trên máy thật.
 using System;
 using System.Collections.Generic;
@@ -30,7 +33,7 @@ namespace MctEtabs
             v is int[] i ? i : v is Array a ? a.Cast<object>().Select(x => Convert.ToInt32(x, CultureInfo.InvariantCulture)).ToArray() : Array.Empty<int>();
         static JsonArray Mang(IEnumerable<string> ds) => new JsonArray(ds.Select(x => (JsonNode)JsonValue.Create(x)).ToArray());
 
-        public static void Chay(KetQua kq, YeuCau yc)
+        public static void Chay(KetQua kq, YeuCau yc, bool moiHuong = false)
         {
             JsonObject d = yc.DuLieu ?? new JsonObject();
             string nguon = (string)d["nguon"] ?? "group";
@@ -133,7 +136,7 @@ namespace MctEtabs
                     double[] TD(string diem) { var c = new object[] { diem, 0.0, 0.0, 0.0 }; e.Goi("PointObj", "cPointObj", "GetCoordCartesian", c, true); return new[] { Convert.ToDouble(c[1]), Convert.ToDouble(c[2]), Convert.ToDouble(c[3]) }; }
                     double[] i1 = TD((string)p[1]), j1 = TD((string)p[2]);
                     bool dung = Math.Abs(i1[0] - j1[0]) < 1e-3 && Math.Abs(i1[1] - j1[1]) < 1e-3 && Math.Abs(i1[2] - j1[2]) > 1e-3;
-                    if (!dung) { boQua++; continue; }   // chỉ lấy thanh đứng (cột)
+                    if (!dung && !moiHuong) { boQua++; continue; }   // kingpost-doc: chỉ lấy thanh đứng (cột)
                     var nh = new object[] { ten, "", "" };
                     e.Goi("FrameObj", "cFrameObj", "GetLabelFromName", nh, true);
                     var s = new object[] { ten, "", "" };
@@ -141,17 +144,24 @@ namespace MctEtabs
                     object goc = kq.Thu("FrameObj.GetLocalAxes " + ten, () => { var g = new object[] { ten, 0.0, false }; e.Goi("FrameObj", "cFrameObj", "GetLocalAxes", g, true); return g[1]; });
                     chiSoCot[ten] = cot.Count;
                     tenTD.Add((string)s[1]);
-                    cot.Add(new JsonObject
+                    if (moiHuong) cot.Add(new JsonObject
+                    {
+                        ["ten"] = ten, ["label"] = (string)nh[1], ["story"] = (string)nh[2], ["tietDien"] = (string)s[1],
+                        ["goc"] = goc == null ? null : Tron(Convert.ToDouble(goc, CultureInfo.InvariantCulture), 3),
+                        ["xI"] = Tron(i1[0], 4), ["yI"] = Tron(i1[1], 4), ["zI"] = Tron(i1[2], 4), ["xJ"] = Tron(j1[0], 4), ["yJ"] = Tron(j1[1], 4), ["zJ"] = Tron(j1[2], 4),
+                        ["L"] = Tron(Math.Sqrt(Math.Pow(j1[0] - i1[0], 2) + Math.Pow(j1[1] - i1[1], 2) + Math.Pow(j1[2] - i1[2], 2)), 4)
+                    });
+                    else cot.Add(new JsonObject
                     {
                         ["ten"] = ten, ["label"] = (string)nh[1], ["story"] = (string)nh[2], ["tietDien"] = (string)s[1],
                         ["goc"] = goc == null ? null : Tron(Convert.ToDouble(goc, CultureInfo.InvariantCulture), 3),
                         ["x"] = Tron(i1[0], 4), ["y"] = Tron(i1[1], 4), ["zI"] = Tron(Math.Min(i1[2], j1[2]), 4), ["zJ"] = Tron(Math.Max(i1[2], j1[2]), 4)
                     });
                 }
-                ra["cot"] = cot;
-                kq.GhiBuoc(buoc, cot.Count > 0, cot.Count + " cot" + (boQua > 0 ? " (bo qua " + boQua + " thanh khong dung)" : "") +
+                ra[moiHuong ? "thanh" : "cot"] = cot;
+                kq.GhiBuoc(buoc, cot.Count > 0, cot.Count + (moiHuong ? " thanh" : " cot") + (boQua > 0 ? " (bo qua " + boQua + " thanh khong dung)" : "") +
                                               " tu " + (nguon == "chon" ? "doi tuong dang chon" : "group " + tenGroup));
-                if (cot.Count == 0) throw new LoiEtabs("Khong co cot dung nao trong danh sach.");
+                if (cot.Count == 0) throw new LoiEtabs(moiHuong ? "Khong co thanh nao trong danh sach." : "Khong co cot dung nao trong danh sach.");
 
                 // 4. Tiết diện và vật liệu
                 buoc = "tiet-dien";
@@ -185,6 +195,12 @@ namespace MctEtabs
                             o["Tw"] = Tron(Convert.ToDouble(gi[6])); o["T2b"] = Tron(Convert.ToDouble(gi[7])); o["Tfb"] = Tron(Convert.ToDouble(gi[8]));
                         }
                     }
+                    if (moiHuong && (KetQua.HienThi(kieu) == "Rectangular" || KetQua.HienThi(kieu) == "8"))
+                    {
+                        object[] gr = null;
+                        object okr = kq.Thu("PropFrame.GetRectangle " + ten, () => { gr = new object[] { ten, "", "", 0.0, 0.0, 0, "", "" }; e.Goi("PropFrame", "cPropFrame", "GetRectangle", gr, true); return true; });
+                        if (okr != null) { vl = (string)gr[2]; o["T3"] = Tron(Convert.ToDouble(gr[3])); o["T2"] = Tron(Convert.ToDouble(gr[4])); }
+                    }
                     kq.Thu("PropFrame.GetSectProps " + ten, () =>
                     {
                         var a = new object[] { ten, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0 };
@@ -212,6 +228,13 @@ namespace MctEtabs
                             var a = new object[] { vl, 0.0, 0.0, 0.0, 0.0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0 };
                             e.Goi("PropMaterial", "cPropMaterial", "GetOSteel_1", a, true);
                             m["Fy"] = Convert.ToDouble(a[1], CultureInfo.InvariantCulture); m["Fu"] = Convert.ToDouble(a[2], CultureInfo.InvariantCulture);
+                            return true;
+                        });
+                        if (moiHuong && m["Fy"] == null) kq.Thu("PropMaterial.GetOConcrete_1 " + vl, () =>
+                        {
+                            var a = new object[] { vl, 0.0, false, 0.0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0.0 };
+                            e.Goi("PropMaterial", "cPropMaterial", "GetOConcrete_1", a, true);
+                            m["Fc"] = Convert.ToDouble(a[1], CultureInfo.InvariantCulture);
                             return true;
                         });
                         vlRa[vl] = m;
@@ -273,7 +296,7 @@ namespace MctEtabs
                     }
                     ra["toHop"] = Mang(daChon);
                     ra["noiLuc"] = dong;
-                    kq.GhiBuoc(buoc, dong.Count > 0, dong.Count + " dong noi luc cho " + chiSoCot.Count + " cot");
+                    kq.GhiBuoc(buoc, dong.Count > 0, dong.Count + " dong noi luc cho " + chiSoCot.Count + (moiHuong ? " thanh" : " cot"));
                     if (dong.Count == 0) throw new LoiEtabs("FrameForce khong tra ket qua nao cho cac to hop da chon.");
                 }
 
@@ -282,9 +305,10 @@ namespace MctEtabs
                 kq.Dat("tang", tenTang);
                 kq.Dat("group", dsGroup);
                 kq.Dat("toHopCo", dsToHop);
-                kq.Dat("soCot", cot.Count);
+                kq.Dat(moiHuong ? "soThanh" : "soCot", cot.Count);
                 kq.Dat("tietDien", tdRa.Select(kv => kv.Key + " (" + (string)kv.Value["loai"] +
-                    (kv.Value["T3"] != null ? " " + KetQua.HienThi((double)kv.Value["T3"] * 1000) + "x" + KetQua.HienThi((double)kv.Value["T2"] * 1000) + "x" +
+                    (kv.Value["T3"] != null && kv.Value["Tw"] == null ? " " + KetQua.HienThi((double)kv.Value["T3"] * 1000) + "x" + KetQua.HienThi((double)kv.Value["T2"] * 1000) : "") +
+                    (kv.Value["T3"] != null && kv.Value["Tw"] != null ? " " + KetQua.HienThi((double)kv.Value["T3"] * 1000) + "x" + KetQua.HienThi((double)kv.Value["T2"] * 1000) + "x" +
                      KetQua.HienThi((double)kv.Value["Tw"] * 1000) + "x" + KetQua.HienThi((double)kv.Value["Tf"] * 1000) : "") + ")").ToArray());
                 if (ra["noiLuc"] is JsonArray nlRa) kq.Dat("soDongNoiLuc", nlRa.Count);
                 kq.Dat("soLenhApi", e.SoLenh);

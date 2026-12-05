@@ -100,7 +100,7 @@
         var so = (a.kq.buoc.filter(function (x) { return x.id === b.id; })[0] || {}).so;
         var h = theHuongDan(b, so);
         if (b.id === 'du-lieu') return h + theChung(a);
-        if (b.bai) return h + HAM.bai[b.bai].trang.nhap(a, ctxBai(a, b.bai));
+        if (b.bai) return h + (HAM.etabsTuDong && HAM.etabsTuDong.ap[b.bai] ? HAM.etabsTuDong.the(a, ctxBai(a, b.bai), b.bai) : '') + HAM.bai[b.bai].trang.nhap(a, ctxBai(a, b.bai));
         return b.huongDan ? h + theNgoai(a, b) : h;
       },
       ketQua: function (a) {
@@ -136,7 +136,7 @@
     }
   };
 
-  var HANH_DONG = Object.assign({}, OD.giaoDien.hanhDong, Object.keys(HAM.bai).reduce(function (o, id) { return Object.assign(o, HAM.bai[id].hanhDong || {}); }, {}), {
+  var HANH_DONG = Object.assign({}, OD.giaoDien.hanhDong, HAM.etabsTuDong ? HAM.etabsTuDong.hanhDong : {}, Object.keys(HAM.bai).reduce(function (o, id) { return Object.assign(o, HAM.bai[id].hanhDong || {}); }, {}), {
     'chon-bien-phap': function (el, a) {
       var id = el.getAttribute('data-id');
       if (a.state.bienPhap && a.state.bienPhap !== id && !window.confirm('Đổi sang biện pháp khác? Số liệu chung và các bài đã nhập được giữ lại.')) return;

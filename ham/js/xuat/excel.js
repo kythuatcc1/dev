@@ -52,6 +52,10 @@
     [18, 8, 56, 12, 12, 16].forEach(function (w, j) { th.getColumn(j + 1).width = w; });
     th.getCell('A1').value = 'TỔNG HỢP – BIỆN PHÁP ' + bp.ten.toUpperCase() + (k.hoanTat ? '' : ' (BẢN NHÁP – chưa hoàn tất)'); th.getCell('A1').font = { bold: true, size: 13, color: { argb: k.hoanTat ? 'FF000000' : DO } };
     th.getCell('A2').value = [s.duAn.ten, s.duAn.goiThau, s.duAn.diaDiem].filter(Boolean).join(' – '); th.getCell('A2').font = { italic: true };
+    // nguồn nội lực lấy tự động từ ETABS (API / file cầu nối) của từng bài
+    var nguonE = Object.keys(s.bai || {}).filter(function (id) { return HAM.bai[id] && s.bai[id] && s.bai[id].etabsTD && s.bai[id].etabsTD.nguonDaLay && bp.buoc.some(function (b) { return b.bai === id; }); })
+      .map(function (id) { return HAM.bai[id].ten + ': ' + s.bai[id].etabsTD.nguonDaLay; });
+    if (nguonE.length) { th.getCell('A3').value = 'Nội lực lấy từ ETABS – ' + nguonE.join('; '); th.getCell('A3').font = { italic: true, color: { argb: 'FF1F4E79' } }; }
     ['Bước', '', 'Nội dung', '', '', 'Trạng thái'].forEach(function (t, j) { var c = th.getCell(4, j + 1); c.value = t; c.font = { bold: true, color: { argb: 'FFFFFFFF' } }; c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XANH } }; });
     var r = 5;
     k.buoc.filter(function (b) { return b.id !== 'tong-hop'; }).forEach(function (b) {

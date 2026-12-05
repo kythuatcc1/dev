@@ -183,6 +183,7 @@
       var bu = (st.bu || []).filter(function (r) { return num(r.N); }), u = (st.u || []).filter(function (r) { return num(r.N); }), ct = (st.ct || []).filter(function (r) { return num(r.F); });
       if (bu.length && !dd(bl, ['d', 'fvb', 'fcb', 'gb', 'tmin', 'gc'])) loi.push('nhập thông số bu lông');
       u.forEach(function (r) { if (!dd(r, ['alpha', 'd']) || !(dd(r, ['fy', 'gM']) || (num(r.Rsw) && r.Rsw > 0))) loi.push((r.ten || 'ụ') + ': nhập α, d và fy, γM (hoặc Rsw)'); });
+      bu.forEach(function (r) { if (!(num(r.n) && r.n > 0) || !num(r.alpha)) loi.push((r.ten || 'bu lông') + ': nhập α và số bu lông bố trí n'); });
       ct.forEach(function (r) { if (!dd(r, ['a', 'b', 'h', 'a0', 'Rbt'])) loi.push((r.ten || 'chọc thủng') + ': nhập a, b, h, a0, Rbt'); });
       if (!bu.length && !u.length && !ct.length) loi.push('nhập ít nhất một liên kết');
       if (loi.length) return { loi: loi };
