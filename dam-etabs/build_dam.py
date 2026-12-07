@@ -37,8 +37,9 @@ wsE = wb.create_sheet("ETABS_Data")
 wsK = wb.create_sheet("KiemTra")
 wsT = wb.create_sheet("TinhToan")
 wsD = wb.create_sheet("ChiTiet")
+wsN = wb.create_sheet("TenDam")
 wb.move_sheet("KiemTra", offset=-3)   # KiemTra ngay sau HuongDan? sắp lại bên dưới
-wb._sheets = [wsH, wsC, wsK, wsD, wsE, wsT, wsM]
+wb._sheets = [wsH, wsC, wsN, wsK, wsD, wsE, wsT, wsM]
 
 # =====================================================================
 # BangVatLieu
@@ -164,7 +165,7 @@ ecols = {n: CL(i+1) for i,n in enumerate(["story","name","b","h","L","pos","Mmin
 tdefs = []   # (name, header, template)
 def add(name, header, tpl, fmt="0.00"): tdefs.append((name, header, tpl, fmt))
 
-add("v","Hợp lệ","IF(OR({K:name}=\"\",{E:b}=\"\"),0,1)","0")
+add("v","Hợp lệ","IF(OR({K:etabs}=\"\",{E:b}=\"\"),0,1)","0")
 add("bw","b (mm)","{E:b}","0")
 add("hh","h (mm)","{E:h}","0")
 add("LL","L (mm)","N({E:L})","0")
@@ -338,7 +339,7 @@ for g,a,b_ in groups:
     for c in range(ca,cb+1): hcell(7,c,None)
     wsK.cell(7,ca).value = g
     if cb>ca: wsK.merge_cells(start_row=7,start_column=ca,end_row=7,end_column=cb)
-sub = {"name":"Tên dầm","etabs":"Dầm ETABS","b":"b","h":"h","pos":"Vị trí","aT":"aTop","aB":"aBot",
+sub = {"name":"Tên dầm (CAD)","etabs":"Dầm ETABS","b":"b","h":"h","pos":"Vị trí","aT":"aTop","aB":"aBot",
  "MT":"MTop","AsTr":"As,req Top","txtT":"Bố trí thép","AsT":"As,prov Top","FsT":"Fs","ckT":"Check",
  "MB":"MBot","AsBr":"As,req Bot","txtB":"Bố trí thép","AsB":"As,prov Bot","FsB":"Fs","ckB":"Check",
  "Q":"Q","nsw":"Nhánh","dsw":"d","sw":"sw","Qu":"Qu","ckQ":"Check",
@@ -357,7 +358,7 @@ wsC.row_dimensions[2].height = 32
 wsE.row_dimensions[5].height = 32
 
 disp = {  # tên cột KiemTra -> template (kết quả)
- "b":'{E:b}',"h":'{E:h}',
+ "name":'IFERROR(IF(INDEX(TenDam!$D$10:$D$1009,MATCH({K:etabs},TenDam!$B$10:$B$1009,0))<>"",INDEX(TenDam!$D$10:$D$1009,MATCH({K:etabs},TenDam!$B$10:$B$1009,0)),INDEX(TenDam!$A$10:$A$1009,MATCH({K:etabs},TenDam!$B$10:$B$1009,0))&"-"&INDEX(TenDam!$C$10:$C$1009,MATCH({K:etabs},TenDam!$B$10:$B$1009,0))),{K:etabs})',"b":'{E:b}',"h":'{E:h}',
  "aT":'ROUND([yeT],0)',"aB":'ROUND([yeB],0)',"MT":'-[MfT]',"AsTr":'[ReqT]',"AsT":'[AsT]',
  "FsT":'IF(ISNUMBER([ReqT]),IF([ReqT]>0,[AsT]/[ReqT],"-"),"-")',"ckT":'[ckT]',
  "MB":'[MfB]',"AsBr":'[ReqB]',"AsB":'[AsB]',"FsB":'IF(ISNUMBER([ReqB]),IF([ReqB]>0,[AsB]/[ReqB],"-"),"-")',"ckB":'[ckB]',
@@ -371,7 +372,7 @@ def txt(X, rr):
             f'&IF(N({n("n3")})>0,";"&{n("n3")}&"d"&{n("d3")},"")')
 fm = {"b":"0","h":"0","aT":"0","aB":"0","MT":"0","MB":"0","AsTr":"0","AsT":"0","AsBr":"0","AsB":"0","FsT":"0.0","FsB":"0.0","Q":"0","Qu":"0",
       "Mnh":"0","Mdh":"0","anh":'0.00;-0.00;"-"',"adh":'0.00;-0.00;"-"',"f":"0.0","fl":"0.0"}
-inputs = {"name","etabs","pos","nsw","dsw","sw"} | {f"{a}{i}{X}" for a in "nd" for i in "123" for X in "TB"}
+inputs = {"etabs","pos","nsw","dsw","sw"} | {f"{a}{i}{X}" for a in "nd" for i in "123" for X in "TB"}
 for i in range(NROWS):
     rr = FIRST+i
     v = f'{tcols["v"]}{rr}'
@@ -381,6 +382,8 @@ for i in range(NROWS):
         if n in inputs:
             c.font = f_in
             if n in ("n1T","n1B","n2T","n2B","n3T","n3B","d1T","d1B","d2T","d2B","d3T","d3B","nsw","dsw","sw"): c.fill = IN_FILL
+        elif n == "name":
+            c.value = '=IF(B%d="","",%s)' % (rr, resolve(disp[n], rr, "K"))
         elif n in disp:
             body = resolve(disp[n], rr, "K")
             c.value = f'=IF(TinhToan!{v}=0,"",{body})'
@@ -396,7 +399,7 @@ exk = [
  ("B1.HB1-1","B201","End",(3,20,2,25,0,0),(3,18,2,18,0,0),(4,10,150))]
 for i,(nm,et,ps,top,bot,sw) in enumerate(exk):
     rr = FIRST+i
-    wsK[f"{kcols['name']}{rr}"]=nm; wsK[f"{kcols['etabs']}{rr}"]=et; wsK[f"{kcols['pos']}{rr}"]=ps
+    wsK[f"{kcols['etabs']}{rr}"]=et; wsK[f"{kcols['pos']}{rr}"]=ps
     for j,k in enumerate(["n1","d1","n2","d2","n3","d3"]):
         if top[j]: wsK[f"{kcols[k+'T']}{rr}"]=top[j]
         if bot[j]: wsK[f"{kcols[k+'B']}{rr}"]=bot[j]
@@ -414,6 +417,23 @@ wsK.print_area = f"A1:{kcols['res']}{LAST}"
 # nhóm tab màu
 wsK.sheet_properties.tabColor = GREEN_T; wsC.sheet_properties.tabColor = "FFD966"; wsE.sheet_properties.tabColor = "9DC3E6"
 
+# =====================================================================
+# TenDam (đối chiếu tên ETABS <-> tên bản vẽ CAD)
+# =====================================================================
+wsN["A1"] = "ĐỐI CHIẾU TÊN DẦM: ETABS ↔ BẢN VẼ CAD"; wsN["A1"].font = f_title
+wsN["A2"] = ("Macro tự thêm dầm ETABS vào cột A–C. Anh nhập/dán TÊN DẦM THEO BẢN VẼ CAD vào cột D; sheet KiemTra tự lấy tên này. "
+             "Để trống cột D thì dùng 'Tầng-Nhãn ETABS'. Bảng này KHÔNG bị xóa khi bấm 'Xóa dữ liệu cũ'.")
+wsN["A2"].font = f_norm; wsN["A2"].alignment = lft; wsN.merge_cells("A2:E2"); wsN.row_dimensions[2].height = 44
+for j,h in enumerate(["Tầng","Tên dầm ETABS (Unique name)","Nhãn ETABS","Tên dầm theo bản vẽ CAD","Ghi chú"]):
+    c = wsN.cell(9,1+j,h); c.font=f_bold; c.fill=fill(GREEN_H); c.alignment=ctr; c.border=box
+for i in range(1000):
+    for j in range(5):
+        c = wsN.cell(10+i,1+j); c.border=box; c.font=f_in if j>=3 else f_norm
+        if j==3: c.fill = IN_FILL
+wsN["A10"]="B1"; wsN["B10"]="B201"; wsN["C10"]="B201"; wsN["D10"]="B1.HB1-1"; wsN["E10"]="Ví dụ – xóa khi dùng thật"
+for col,w in zip("ABCDE",(10,28,16,34,40)): wsN.column_dimensions[col].width = w
+wsN.freeze_panes = "A10"; wsN.sheet_properties.tabColor = "FFD966"
+row_end = 10+1000-1
 # =====================================================================
 # ChiTiet
 # =====================================================================
@@ -489,6 +509,7 @@ lines = [
 ("NÚT LỆNH (góc phải sheet KiemTra, CauHinh, ETABS_Data – xuất hiện sau khi ghép macro): 1. Kết nối ETABS (kiểm tra kết nối) | 2. Nạp combo | 3. Lấy dữ liệu ETABS | Xóa dữ liệu cũ (xóa sạch để nạp mô hình mới) | Xóa nội lực (giữ thép đã nhập) | Tính lại | Xuất PDF.",""),
 ("3. Bấm 'Nạp combo' → đánh dấu x vào cột CD / NH / DH cho các combo tương ứng.",""),
 ("0. Cài một lần: Python 3 (python.org) rồi chạy Cai_Python.bat. Copy etabs_bridge.py để CẠNH file Excel.",""),
+("• Sheet TenDam: nhập tên dầm theo bản vẽ CAD tương ứng với dầm ETABS (cột D); KiemTra tự hiện tên CAD ở cột 'Tên dầm (CAD)'.",""),
 ("4. Trong ETABS chọn các dầm cần kiểm tra (không chọn gì = lấy tất cả dầm). Bấm 'Lấy dữ liệu ETABS' (macro LayDuLieuETABS).",""),
 ("5. Sheet KiemTra: nhập bố trí thép (n, d các lớp) và thép đai ở các ô vàng. Kết quả OK / NG hiện ngay.",""),
 ("6. Sheet ChiTiet: nhập số thứ tự hàng để xem từng bước tính (dùng cho thuyết minh).",""),

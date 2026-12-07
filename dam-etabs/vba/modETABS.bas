@@ -152,10 +152,10 @@ Public Sub LayDuLieuETABS()
                 If r = 0 Then
                     r = HangTrong(wsD)
                     If r = 0 Then MsgBox "Het cho (toi da " & (MAX_ROW - FIRST_ROW + 1) & " hang).", vbExclamation: Exit For
-                    wsK.Cells(r, 1).Value = fl(0) & "-" & fl(13)
                     wsK.Cells(r, 2).Value = fl(1)
                     wsK.Cells(r, 5).Value = fl(5)
                 End If
+                DangKyTenDam fl(0), fl(1), fl(13)
                 wsD.Cells(r, 1).Value = fl(0): wsD.Cells(r, 2).Value = fl(1)
                 wsD.Cells(r, 3).Value = Val(fl(2)): wsD.Cells(r, 4).Value = Val(fl(3)): wsD.Cells(r, 5).Value = Val(fl(4))
                 wsD.Cells(r, 6).Value = fl(5)
@@ -194,13 +194,31 @@ Private Sub MoRongHang(ByVal n As Long)
     Next
     Application.CutCopyMode = False
     With ThisWorkbook.Worksheets(SH_KT)
-        .Range("A" & l + 1 & ":B" & l + n).ClearContents
+        .Range("B" & l + 1 & ":B" & l + n).ClearContents
         .Range("E" & l + 1 & ":E" & l + n).ClearContents
         .Range("U" & l + 1 & ":W" & l + n).ClearContents
         .Range("AJ" & l + 1 & ":AU" & l + n).ClearContents
     End With
     ThisWorkbook.Worksheets(SH_DATA).Range("A" & l + 1 & ":M" & l + n).ClearContents
     Application.ScreenUpdating = True
+End Sub
+
+Private Sub DangKyTenDam(ByVal tang As String, ByVal ten As String, ByVal nhan As String)
+    ' them dam ETABS vao sheet TenDam (neu chua co); cot D (ten theo CAD) do nguoi dung nhap
+    Dim ws As Worksheet: Set ws = ThisWorkbook.Worksheets("TenDam")
+    Dim r As Long
+    For r = 10 To 1009
+        If ws.Cells(r, 2).Value = ten Then Exit Sub
+        If Len(ws.Cells(r, 2).Value) = 0 Then
+            ws.Cells(r, 1).Value = tang: ws.Cells(r, 2).Value = ten: ws.Cells(r, 3).Value = nhan
+            Exit Sub
+        End If
+    Next
+End Sub
+
+Public Sub MoBangTenDam()
+    ThisWorkbook.Worksheets("TenDam").Activate
+    ThisWorkbook.Worksheets("TenDam").Range("D10").Select
 End Sub
 
 Private Function TimHang(ws As Worksheet, ByVal key As String) As Long
@@ -226,13 +244,13 @@ End Function
 '----------------------------------------------------------------------
 Public Sub XoaDuLieuCu()
     If MsgBox("XOA TOAN BO du lieu cu?" & vbCrLf & "- Noi luc, b, h, L trong ETABS_Data" & vbCrLf & _
-              "- Ten dam, vi tri, bo tri thep, thep dai trong KiemTra" & vbCrLf & "(Cong thuc va cau hinh khong bi xoa)", _
+              "- Dam ETABS, vi tri, bo tri thep, thep dai trong KiemTra" & vbCrLf & "(Cong thuc, cau hinh va bang TenDam [ten CAD] KHONG bi xoa)", _
               vbYesNo + vbExclamation, "Xoa du lieu cu") = vbNo Then Exit Sub
     Dim wsD As Worksheet, wsK As Worksheet
     Set wsD = ThisWorkbook.Worksheets(SH_DATA): Set wsK = ThisWorkbook.Worksheets(SH_KT)
     Application.ScreenUpdating = False
     wsD.Range("A" & FIRST_ROW & ":M" & MAX_ROW).ClearContents
-    wsK.Range("A" & FIRST_ROW & ":B" & MAX_ROW).ClearContents
+    wsK.Range("B" & FIRST_ROW & ":B" & MAX_ROW).ClearContents
     wsK.Range("E" & FIRST_ROW & ":E" & MAX_ROW).ClearContents
     wsK.Range("U" & FIRST_ROW & ":W" & MAX_ROW).ClearContents
     wsK.Range("AJ" & FIRST_ROW & ":AU" & MAX_ROW).ClearContents
@@ -280,8 +298,8 @@ Private Sub TaoNutTrenSheet(ws As Worksheet, ByVal cot As String, ByVal hang As 
         If Left(b.Name, 4) = "btn_" Then b.Delete
     Next
     Dim caps As Variant, macs As Variant
-    caps = Array("1. Ket noi ETABS", "2. Nap combo", "3. Lay du lieu ETABS", "Xoa du lieu cu", "Xoa noi luc (giu thep)", "Tinh lai", "Xuat PDF")
-    macs = Array("KiemTraKetNoi", "NapDanhSachCombo", "LayDuLieuETABS", "XoaDuLieuCu", "XoaNoiLuc", "TinhLai", "XuatPDF")
+    caps = Array("1. Ket noi ETABS", "2. Nap combo", "3. Lay du lieu ETABS", "Ten dam CAD", "Xoa du lieu cu", "Xoa noi luc (giu thep)", "Tinh lai", "Xuat PDF")
+    macs = Array("KiemTraKetNoi", "NapDanhSachCombo", "LayDuLieuETABS", "MoBangTenDam", "XoaDuLieuCu", "XoaNoiLuc", "TinhLai", "XuatPDF")
     Dim x0 As Double, y0 As Double
     x0 = ws.Range(cot & hang).Left: y0 = ws.Range(cot & hang).Top
     For i = 0 To UBound(caps)

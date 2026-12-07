@@ -124,21 +124,22 @@ def frame_force(sm, name, combos):
 
 
 def envelope(rows, L, cface):
-    """-> [(Mmin, Mmax, V)] cho Start, Mid, End; None neu khong co du lieu."""
+    """-> [(Mmin, Mmax, V)] cho Start, Mid, End; None neu khong co du lieu.
+    Start/End: station gan dau/cuoi dam nhat (cach dau c = cface).
+    Mid: M duong lon nhat (Mmax) lay tren TOAN BO nhip; M am (Mmin) va V lay trong 1/3 giua."""
     if not rows:
         return None
     x_start = min((r[0] for r in rows), key=lambda s: abs(s - cface))
     x_end = min((r[0] for r in rows), key=lambda s: abs(s - (L - cface)))
-    zones = [lambda s: abs(s - x_start) < TOL,
-             lambda s: L / 3 - TOL <= s <= 2 * L / 3 + TOL,
-             lambda s: abs(s - x_end) < TOL]
+    ends = [lambda s: abs(s - x_start) < TOL, lambda s: abs(s - x_end) < TOL]
     res = []
-    for z in zones:
+    for z in ends[:1]:
         sel = [r for r in rows if z(r[0])]
-        if not sel:
-            res.append((0.0, 0.0, 0.0)); continue
-        v = max((r[2] for r in sel), key=abs)
-        res.append((min(r[1] for r in sel), max(r[1] for r in sel), v))
+        res.append((min(r[1] for r in sel), max(r[1] for r in sel), max((r[2] for r in sel), key=abs)))
+    third = [r for r in rows if L / 3 - TOL <= r[0] <= 2 * L / 3 + TOL] or rows
+    res.append((min(r[1] for r in third), max(r[1] for r in rows), max((r[2] for r in third), key=abs)))
+    sel = [r for r in rows if ends[1](r[0])]
+    res.append((min(r[1] for r in sel), max(r[1] for r in sel), max((r[2] for r in sel), key=abs)))
     return res
 
 

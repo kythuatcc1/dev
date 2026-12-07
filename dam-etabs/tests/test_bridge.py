@@ -77,3 +77,10 @@ def test_out_unwraps_nested():
     assert eb.out(("23.2.0", 0.0, 0), 2) == (("23.2.0", 0.0), 0)
     assert eb.out(([3, ["a", "b", "c"], 0],), 2) == ((3, ["a", "b", "c"]), 0)
     assert eb.out((3, ["a", "b", "c"]), 2) == ((3, ["a", "b", "c"]), 0)
+
+def test_mid_takes_global_max_positive():
+    # M duong lon nhat (60) o station 1 m - NGOAI 1/3 giua (2..4 m) -> van phai vao hang Mid
+    rows = [(0.0, -80, 50), (1.0, 60, 30), (2.0, 20, 10), (3.0, 10, -5), (4.0, 20, -25), (5.0, -10, -40), (6.0, -90, -60)]
+    st, mid, end = eb.envelope(rows, 6.0, 0.0)
+    assert mid[1] == 60 and mid[0] == 10 and mid[2] == -25
+    assert st == (-80, -80, 50) and end == (-90, -90, -60)
