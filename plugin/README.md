@@ -65,3 +65,6 @@ Gia dinh mac dinh coppha: xa go 50x100, van 18 (chua co thong so rieng tu nguoi 
 
 ## Bang mat cat nhieu dong (CC1BANG, cua so WinForms goc; CC1BANGW = ban WebView2)
 Cua so rieng kieu KATA: 1 Them mat cat (buoc, so nhip/day tuy y, nhieu cao do), 2 Thong so chung, 3 Bang kiem tra/chinh sua (check, sua truc tiep, hinh mat cat ben phai), 4 Ghi cac dong da check vao ban ve (`CC1BANGVE`, xep ngang/doc). Bang tu luu va khoi phuc o `%LOCALAPPDATA%\CC1Scaffold\rows.json`.
+
+## Bo cai dat
+`dist/CC1Scaffold-Setup.exe`: bam doi, chon "Cai dat" (khong can quyen admin) -> chep bundle vao `%APPDATA%\Autodesk\ApplicationPlugins\CC1Scaffold.bundle`; khoi dong lai AutoCAD. Co nut "Go cai dat". Chay `/silent` de cai im lang, `/silent /uninstall` de go. Can .NET 8 Desktop Runtime (AutoCAD 2025 da cai san). Tao lai bang `./build-installer.sh` (dat `SELF_CONTAINED=true` neu muon exe tu chua runtime, ~73 MB).

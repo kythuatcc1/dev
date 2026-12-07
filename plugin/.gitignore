@@ -1,2 +1,5 @@
 bin/
 obj/
+installer/CC1Setup/payload.zip
+installer/CC1Setup/obj/
+installer/CC1Setup/bin/
