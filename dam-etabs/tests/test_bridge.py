@@ -71,3 +71,9 @@ def test_info_and_combos():
     sm = M()
     assert eb.info(sm)["version"] == "22.3.0"
     assert eb.combo_names(sm) == ["ENV", "NH"]
+
+def test_out_unwraps_nested():
+    assert eb.out((["23.2.0", 0.0, 0],), 2) == (("23.2.0", 0.0), 0)
+    assert eb.out(("23.2.0", 0.0, 0), 2) == (("23.2.0", 0.0), 0)
+    assert eb.out(([3, ["a", "b", "c"], 0],), 2) == ((3, ["a", "b", "c"]), 0)
+    assert eb.out((3, ["a", "b", "c"]), 2) == ((3, ["a", "b", "c"]), 0)

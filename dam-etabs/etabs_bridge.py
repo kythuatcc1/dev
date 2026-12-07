@@ -56,7 +56,10 @@ def connect():
 def out(res, n_out):
     """comtypes tra (out1..outN[, ret]); chuan hoa thanh (outs, ret)."""
     if not isinstance(res, tuple):
-        res = (res,)
+        res = (res,) if not isinstance(res, list) else (res,)
+    # ETABS co the tra ve 1 danh sach chua tat ca: (['23.2.0', 0.0, 0],) -> mo goi
+    if len(res) == 1 and isinstance(res[0], (list, tuple)) and len(res[0]) in (n_out, n_out + 1):
+        res = tuple(res[0])
     if len(res) == n_out + 1:
         return res[:-1], res[-1]
     if len(res) == n_out:
