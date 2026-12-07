@@ -134,6 +134,7 @@ item(47,"k_fratio","Độ võng giới hạn [f] = L / n","n",250,"","Điều ch
 sec(49,"6. LẤY NỘI LỰC TỪ ETABS")
 item(50,"k_cface","Khoảng cách mặt cắt tính đến đầu dầm (mép gối)","c",0,"mm","0 = lấy tại đầu dầm. Nhập nửa bề rộng cột nếu cần lấy tại mép cột")
 item(51,"","Vùng 'Mid' (giữa nhịp)","","L/3 – 2L/3","","Mid = bao nội lực trong 1/3 giữa nhịp")
+item(52,"k_py","Lệnh chạy Python (cầu nối ETABS)","","py -3","","Cài 1 lần: Cai_Python.bat (pip install comtypes). Có thể nhập đường dẫn python.exe đầy đủ")
 sec(53,"7. DANH SÁCH TỔ HỢP TẢI TRỌNG (bấm 'Nạp combo' rồi đánh dấu x)")
 for j,h in enumerate(["Tên combo ETABS","CD: cường độ (uốn, cắt)","NH: tiêu chuẩn ngắn hạn","DH: tiêu chuẩn dài hạn"]):
     c = wsC.cell(54,2+j,h); c.font=f_bold; c.fill=fill(GREEN_H); c.alignment=ctr; c.border=box
@@ -482,6 +483,7 @@ lines = [
 ("2. Sheet CauHinh: chọn cấp bê tông, loại thép, kiểm tra các tham số (ô vàng, chữ xanh = nhập liệu).",""),
 ("NÚT LỆNH (góc phải sheet KiemTra, CauHinh, ETABS_Data – xuất hiện sau khi ghép macro): 1. Kết nối ETABS (kiểm tra kết nối) | 2. Nạp combo | 3. Lấy dữ liệu ETABS | Xóa dữ liệu cũ (xóa sạch để nạp mô hình mới) | Xóa nội lực (giữ thép đã nhập) | Tính lại | Xuất PDF.",""),
 ("3. Bấm 'Nạp combo' → đánh dấu x vào cột CD / NH / DH cho các combo tương ứng.",""),
+("0. Cài một lần: Python 3 (python.org) rồi chạy Cai_Python.bat. Copy etabs_bridge.py để CẠNH file Excel.",""),
 ("4. Trong ETABS chọn các dầm cần kiểm tra (không chọn gì = lấy tất cả dầm). Bấm 'Lấy dữ liệu ETABS' (macro LayDuLieuETABS).",""),
 ("5. Sheet KiemTra: nhập bố trí thép (n, d các lớp) và thép đai ở các ô vàng. Kết quả OK / NG hiện ngay.",""),
 ("6. Sheet ChiTiet: nhập số thứ tự hàng để xem từng bước tính (dùng cho thuyết minh).",""),
@@ -495,7 +497,7 @@ lines = [
 ("",""),
 ("LƯU Ý QUAN TRỌNG","h"),
 ("• Công thức chịu cắt, hệ số φb2, φsw, φb3, ξR, độ võng giới hạn cần được kỹ sư đối chiếu lại với bản TCVN 5574:2018 chính thức trước khi dùng cho hồ sơ.",""),
-("• Macro VBA chưa được thử với ETABS thật khi biên soạn; hãy chạy thử với một mô hình nhỏ và so sánh nội lực với ETABS.",""),
+("• Cầu nối Python (etabs_bridge.py) mới được thử với mô hình ETABS giả, chưa thử với ETABS thật; hãy chạy thử với một mô hình nhỏ và so sánh nội lực với ETABS.",""),
 ("• Mô hình tính độ võng là gần đúng (phương pháp độ cong, hệ số s); không thay thế tính độ võng chi tiết khi dầm quan trọng.",""),
 ]
 for i,(t,k) in enumerate(lines):

@@ -1,0 +1,59 @@
+import os, sys, tempfile
+sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
+import etabs_bridge as eb
+
+class Setup:
+    def __init__(s): s.sel = []
+    def DeselectAllCasesAndCombosForOutput(s): s.sel = []; return 0
+    def SetComboSelectedForOutput(s, n, v=True): s.sel.append(n); return 0
+class Results:
+    def __init__(s, m): s.Setup = Setup(); s.m = m
+    def FrameForce(s, name, t):
+        # station m: 0,1,2,3,4,5,6 ; M3 depends on combo
+        sta = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
+        base = {"ENV": [-80, -20, 30, 40, 30, -20, -90], "NH": [-60, -10, 20, 28, 20, -10, -65]}
+        m3, v2 = [], []
+        for c in s.Setup.sel:
+            m3 += base[c]; v2 += [50, 30, 10, -5, -25, -40, -60]
+        n = len(sta) * len(s.Setup.sel)
+        return (n, ["b"] * n, sta * len(s.Setup.sel), [], [], [], [], [], [], v2, [], [], [], m3, 0)
+class Model:
+    def __init__(s): s.Results = Results(s); s.units = 5
+    def GetModelIsLocked(s): return True
+    def GetPresentUnits(s): return s.units
+    def SetPresentUnits(s, u): s.units = u; return 0
+    class SelectObj:
+        @staticmethod
+        def GetSelected(): return (1, [2], ["B1"], 0)
+    class FrameObj:
+        @staticmethod
+        def GetDesignOrientation(n): return (2, 0)
+        @staticmethod
+        def GetSection(n): return ("B300x600", False, 0)
+        @staticmethod
+        def GetPoints(n): return ("1", "2", 0)
+        @staticmethod
+        def GetLabelFromName(n): return ("B12", "Story3", 0)
+    class PropFrame:
+        @staticmethod
+        def GetRectangle(p): return ("", "C30", 0.6, 0.3, 0, "", "", 0)
+    class PointObj:
+        @staticmethod
+        def GetCoordCartesian(p): return ((0.0 if p == "1" else 6.0), 0.0, 3.0, 0)
+
+def test_extract():
+    sm = Model()
+    lines, skipped = eb.extract(sm, {"cface": 0.0, "CD": ["ENV"], "NH": ["NH"], "DH": []})
+    assert skipped == 0 and len(lines) == 3 and sm.units == 5
+    st, mid, end = lines
+    assert st[:6] == ["Story3", "B1", 300, 600, 6000, "Start"] and st[13] == "B12"
+    assert (st[6], st[7], st[8]) == (-80, -80, 50)          # Start: station 0
+    assert (mid[6], mid[7], mid[8]) == (30, 40, -25)        # Mid: stations 2..4, |V| max = 25 (station 4)
+    assert (end[6], end[7], end[8]) == (-90, -90, -60)
+    assert (st[9], st[10]) == (-60, -60) and (st[11], st[12]) == (0, 0)
+
+def test_csv():
+    sm = Model(); lines, _ = eb.extract(sm, {"cface": 0.0, "CD": ["ENV"], "NH": [], "DH": []})
+    p = os.path.join(tempfile.mkdtemp(), "o.csv"); eb.write_csv(p, lines)
+    rows = open(p).read().split("\r\n")[:3]
+    assert rows[0].split(",")[:6] == ["Story3", "B1", "300", "600", "6000", "Start"]
