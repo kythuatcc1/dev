@@ -1,0 +1,18 @@
+' Chay file nay (double-click) de Excel tu ghep macro vao file .xlsm
+' Yeu cau: Excel > File > Options > Trust Center > Macro Settings > bat "Trust access to the VBA project object model"
+Dim fso, folder, xl, wb
+Set fso = CreateObject("Scripting.FileSystemObject")
+folder = fso.GetParentFolderName(WScript.ScriptFullName)
+On Error Resume Next
+Set xl = CreateObject("Excel.Application")
+xl.Visible = True
+Set wb = xl.Workbooks.Open(folder & "\Kiem_tra_dam_ETABS.xlsx")
+wb.VBProject.VBComponents.Import folder & "\vba\modETABS.bas"
+If Err.Number <> 0 Then
+  MsgBox "Khong import duoc macro: " & Err.Description & vbCrLf & vbCrLf & _
+         "Hay bat 'Trust access to the VBA project object model' (Trust Center) roi chay lai," & vbCrLf & _
+         "hoac import thu cong: Alt+F11 > File > Import File > vba\modETABS.bas", 48
+  WScript.Quit 1
+End If
+wb.SaveAs folder & "\Kiem_tra_dam_ETABS.xlsm", 52
+MsgBox "Da tao Kiem_tra_dam_ETABS.xlsm. Dong va mo lai file .xlsm, bat Enable Content.", 64
