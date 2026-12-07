@@ -49,6 +49,9 @@ namespace VpAnnoScale
             int nWanted = 0, nVp = 0, nSkippedVp = 0, nCand = 0, nNoExt = 0, nOutside = 0, nChanged = 0, nFail = 0;
             var newScales = new List<string>();
             var perLayout = new Dictionary<string, int>();
+            var layoutLog = new List<string>();
+
+            WarmUpLayouts(db, ed);
 
             using (Transaction tr = db.TransactionManager.StartTransaction())
             {
@@ -60,15 +63,27 @@ namespace VpAnnoScale
                     var lay = (Layout)tr.GetObject(e.Value, OpenMode.ForRead);
                     if (lay.ModelType) continue;
                     var btr = (BlockTableRecord)tr.GetObject(lay.BlockTableRecordId, OpenMode.ForRead);
+                    int found = 0, used = 0;
+                    var skipLog = new List<string>();
                     foreach (ObjectId id in btr)
                     {
                         if (id.ObjectClass != RXObject.GetClass(typeof(Viewport))) continue;
+                        found++;
                         var vp = (Viewport)tr.GetObject(id, OpenMode.ForRead);
-                        VpInfo info = BuildInfo(tr, vp, lay.LayoutName);
-                        if (info == null) { nSkippedVp++; continue; }
+                        string why;
+                        VpInfo info = BuildInfo(tr, vp, lay.LayoutName, out why);
+                        if (info == null)
+                        {
+                            nSkippedVp++;
+                            if (why != "viewport tổng") skipLog.Add(vp.Handle + ": " + why);
+                            continue;
+                        }
                         vps.Add(info);
-                        nVp++;
+                        nVp++; used++;
                     }
+                    layoutLog.Add(string.Format("Layout \"{0}\": {1} viewport, dùng {2}{3}",
+                        lay.LayoutName, found, used,
+                        skipLog.Count > 0 ? "  | bỏ qua: " + string.Join("; ", skipLog) : ""));
                 }
 
                 // 2. Gom đối tượng annotative trong Model
@@ -163,9 +178,40 @@ namespace VpAnnoScale
             if (nFail > 0) ed.WriteMessage("\nLỗi: {0}", nFail);
             if (newScales.Count > 0)
                 ed.WriteMessage("\nScale {0}: {1}", apply ? "mới tạo" : "sẽ tạo", string.Join(", ", newScales.Distinct()));
+            foreach (string l in layoutLog) ed.WriteMessage("\n  " + l);
             foreach (var kv in perLayout.OrderBy(k => k.Key))
                 ed.WriteMessage("\n  Layout {0}: {1} lượt đối tượng-viewport", kv.Key, kv.Value);
             ed.WriteMessage("\n");
+        }
+
+        // Kích hoạt lần lượt từng layout (rồi trả về layout ban đầu) để AutoCAD nạp đủ dữ liệu viewport
+        private static void WarmUpLayouts(Database db, Editor ed)
+        {
+            try
+            {
+                LayoutManager lm = LayoutManager.Current;
+                string original = lm.CurrentLayout;
+                var names = new List<string>();
+                using (Transaction tr = db.TransactionManager.StartTransaction())
+                {
+                    var d = (DBDictionary)tr.GetObject(db.LayoutDictionaryId, OpenMode.ForRead);
+                    foreach (DBDictionaryEntry e in d)
+                    {
+                        var lay = (Layout)tr.GetObject(e.Value, OpenMode.ForRead);
+                        if (!lay.ModelType) names.Add(lay.LayoutName);
+                    }
+                    tr.Commit();
+                }
+                foreach (string n in names)
+                {
+                    try { lm.CurrentLayout = n; } catch { }
+                }
+                try { lm.CurrentLayout = original; } catch { }
+            }
+            catch (System.Exception ex)
+            {
+                ed.WriteMessage("\nKhông kích hoạt được layout: {0}", ex.Message);
+            }
         }
 
         // ------------------------------------------------------------------
@@ -195,11 +241,15 @@ namespace VpAnnoScale
         }
 
         // ------------------------------------------------------------------
-        private static VpInfo BuildInfo(Transaction tr, Viewport vp, string layout)
+        private static VpInfo BuildInfo(Transaction tr, Viewport vp, string layout, out string why)
         {
+            why = null;
             // bỏ viewport tổng của layout (Number = 1), viewport tắt, tỷ lệ lỗi, perspective
-            if (vp.Number == 1 || !vp.On || vp.CustomScale <= 1e-12 || vp.PerspectiveOn) return null;
-            if (vp.Width < 1e-9 || vp.Height < 1e-9) return null;
+            if (vp.Number == 1) { why = "viewport tổng"; return null; }
+            if (!vp.On) { why = "viewport đang tắt"; return null; }
+            if (vp.CustomScale <= 1e-12) { why = "tỷ lệ = 0"; return null; }
+            if (vp.PerspectiveOn) { why = "perspective"; return null; }
+            if (vp.Width < 1e-9 || vp.Height < 1e-9) { why = "kích thước = 0"; return null; }
 
             double scale = vp.CustomScale;
             Matrix3d dcs2wcs =
