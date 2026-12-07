@@ -142,6 +142,9 @@ for i in range(60):
     for j in range(4):
         c = wsC.cell(55+i,2+j); c.border = box; c.font = f_in; c.alignment = ctr if j else lft
         if j: c.fill = IN_FILL
+dvx = DataValidation(type="list", formula1='"x"', allow_blank=True, showErrorMessage=False); wsC.add_data_validation(dvx); dvx.add("C55:E114")
+wsC.conditional_formatting.add("C55:E114", CellIsRule(operator="equal", formula=['"x"'], fill=PatternFill("solid", bgColor="A9D08E", fgColor="A9D08E"), font=Font(name=F,bold=True)))
+wsC["B53"].value = "7. DANH SÁCH TỔ HỢP TẢI TRỌNG (bấm '2. Nạp combo', rồi NHẤP ĐÚP vào ô CD/NH/DH để đánh dấu x)"
 wsC.column_dimensions["A"].width = 2
 wsC.column_dimensions["B"].width = 46; wsC.column_dimensions["C"].width = 22
 wsC.column_dimensions["D"].width = 22; wsC.column_dimensions["E"].width = 22; wsC.column_dimensions["F"].width = 78

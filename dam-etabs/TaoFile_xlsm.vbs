@@ -8,6 +8,14 @@ Set xl = CreateObject("Excel.Application")
 xl.Visible = True
 Set wb = xl.Workbooks.Open(folder & "\Kiem_tra_dam_ETABS.xlsx")
 wb.VBProject.VBComponents.Import folder & "\vba\modETABS.bas"
+If Err.Number = 0 Then
+Dim codeName, code, fso2, ts
+codeName = wb.Worksheets("CauHinh").CodeName
+Set fso2 = CreateObject("Scripting.FileSystemObject")
+Set ts = fso2.OpenTextFile(folder & "\vba\Sheet_CauHinh.txt", 1)
+code = ts.ReadAll: ts.Close
+wb.VBProject.VBComponents(codeName).CodeModule.AddFromString code
+End If
 If Err.Number <> 0 Then
   MsgBox "Khong import duoc macro: " & Err.Description & vbCrLf & vbCrLf & _
          "Hay bat 'Trust access to the VBA project object model' (Trust Center) roi chay lai," & vbCrLf & _

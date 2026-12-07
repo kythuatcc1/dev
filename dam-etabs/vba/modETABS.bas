@@ -101,7 +101,10 @@ Public Sub NapDanhSachCombo()
             n = n + 1
         End If
     Next
-    MsgBox "Da nap " & n & " combo. Hay danh dau 'x' vao cot CD / NH / DH.", vbInformation
+    ws.Activate
+    ws.Range("C" & COMBO_ROW0).Select
+    MsgBox "Da nap " & n & " combo." & vbCrLf & "Hay chon combo: NHAP DUP vao o (hoac chon x trong danh sach) o cot" & vbCrLf & _
+           "CD (cuong do) - NH (ngan han) - DH (dai han), roi bam '3. Lay du lieu ETABS'.", vbInformation
 End Sub
 
 Private Function VietCfg(ByVal f As String) As Long
@@ -125,7 +128,14 @@ End Function
 Public Sub LayDuLieuETABS()
     Dim cfg As String: cfg = TepTam("etabs_cfg.txt")
     Dim f As String: f = TepTam("etabs_out.csv")
-    If VietCfg(cfg) = 0 Then MsgBox "Chua chon combo CUONG DO (cot CD) trong sheet CauHinh.", vbExclamation: Exit Sub
+    If VietCfg(cfg) = 0 Then
+        ThisWorkbook.Worksheets(SH_CFG).Activate
+        ThisWorkbook.Worksheets(SH_CFG).Range("C" & COMBO_ROW0).Select
+        MsgBox "Chua chon combo CUONG DO. Da chuyen sang sheet CauHinh:" & vbCrLf & _
+               "NHAP DUP vao o cot CD / NH / DH de danh dau x, roi bam lai '3. Lay du lieu ETABS'." & vbCrLf & _
+               "(Chua co danh sach combo thi bam '2. Nap combo' truoc.)", vbExclamation
+        Exit Sub
+    End If
     If Not ChayBridge("extract", f, cfg) Then Exit Sub
 
     Dim wsD As Worksheet, wsK As Worksheet
