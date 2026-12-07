@@ -42,7 +42,8 @@ namespace CC1Scaffold.Acad
         {
             _page = page; Text = title; Size = size; StartPosition = FormStartPosition.CenterScreen; ShowInTaskbar = false;
             Controls.Add(_wv);
-            Load += async (_, _) => await InitAsync(uiDir);
+            Shown += async (_, _) => await InitAsync(uiDir);
+            FormClosed += (_, _) => { if (ReferenceEquals(_inst, this)) _inst = null; if (ReferenceEquals(_inst2, this)) _inst2 = null; };
         }
 
         async System.Threading.Tasks.Task InitAsync(string uiDir)
@@ -51,7 +52,9 @@ namespace CC1Scaffold.Acad
             {
                 var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CC1Scaffold", "webview2");
                 var env = await CoreWebView2Environment.CreateAsync(null, data);
+                if (IsDisposed || _wv.IsDisposed) return;
                 await _wv.EnsureCoreWebView2Async(env);
+                if (IsDisposed || _wv.IsDisposed) return;
                 var c = _wv.CoreWebView2;
                 c.SetVirtualHostNameToFolderMapping("cc1.local", uiDir, CoreWebView2HostResourceAccessKind.Allow);
                 c.Settings.AreDevToolsEnabled = true; c.Settings.IsStatusBarEnabled = false;
@@ -61,7 +64,8 @@ namespace CC1Scaffold.Acad
             catch (Exception ex)
             {
                 AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nKhong mo duoc WebView2 (" + ex.Message + ") - chuyen sang bang CC1PAL. Cai WebView2 Runtime tu microsoft.com/edge/webview2 neu thieu.\n");
-                Close(); Palette.Show();
+                if (!IsDisposed) BeginInvoke(new Action(() => { try { Close(); } catch { } }));
+                Palette.Show();
             }
         }
 
@@ -81,6 +85,7 @@ namespace CC1Scaffold.Acad
 
         void OnMessage(object? s, CoreWebView2WebMessageReceivedEventArgs e)
         {
+            if (IsDisposed || _wv.IsDisposed || _wv.CoreWebView2 == null) return;
             try
             {
                 var m = JsonNode.Parse(e.WebMessageAsJson)!;
