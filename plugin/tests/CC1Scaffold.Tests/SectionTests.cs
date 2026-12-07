@@ -45,3 +45,13 @@ public class PostStackTests
         Assert.Equal(c.Posts.OrderByDescending(x => x), c.Posts);
     }
 }
+
+public class SpanParserTests
+{
+    [Fact] public void Parses()
+    {
+        var r = SpanParser.Parse("1200*3, 900 600", out var e);
+        Assert.Null(e); Assert.Equal(new double[] { 1200, 1200, 1200, 900, 600 }, r);
+    }
+    [Fact] public void Bad() { SpanParser.Parse("12a", out var e); Assert.NotNull(e); }
+}

@@ -162,12 +162,7 @@ namespace CC1Scaffold.Acad
                 var d = new Vector2d(p2.Value.X - p1.Value.X, p2.Value.Y - p1.Value.Y);
                 double len = d.Length; if (len < 1) return; d = d / len;
 
-                var so = new SectionOptions();
-                var h = ed.GetDouble(new PromptDoubleOptions("\nCao do day van so voi nen (mm) <3500>: ") { DefaultValue = 3500, UseDefaultValue = true, AllowNegative = false, AllowZero = false });
-                if (h.Status != PromptStatus.OK) return;
-                var t = ed.GetDouble(new PromptDoubleOptions("\nChieu day san be tong (mm) <200>: ") { DefaultValue = 200, UseDefaultValue = true, AllowNegative = false });
-                if (t.Status != PromptStatus.OK) return;
-                so = new SectionOptions { SoffitHeight = h.Value, SlabThickness = t.Value };
+                var so = Settings.ToSectionOptions();
 
                 // tim cac nut (RL_P_ROSETTE) nam tren duong cat (sai so 30 mm)
                 var tpos = new List<double>();
@@ -196,10 +191,40 @@ namespace CC1Scaffold.Acad
                 var org = ed.GetPoint("\nDiem dat mat cat (goc trai tren nen): ");
                 if (org.Status != PromptStatus.OK) return;
                 var res = SectionPlanner.Plan(uniq, ledger, so);
-                foreach (var w in res.Warnings) ed.WriteMessage("\n! " + w);
-                if (res.Placements.Count == 0) return;
-                double ox = org.Value.X - uniq[0], oy = org.Value.Y;
+                DrawSection(doc, res, org.Value.X - uniq[0], org.Value.Y);
+            }
+            catch (System.Exception ex) { ed.WriteMessage("\nLoi: " + ex + "\n"); }
+        }
 
+        /// <summary>Ve mat cat khong can mat bang: nhap khoang cach cac cay chong (Settings.Spans).</summary>
+        [CommandMethod("CC1MX")]
+        public void SectionFree()
+        {
+            var doc = AcApp.DocumentManager.MdiActiveDocument; var ed = doc.Editor;
+            try
+            {
+                var spans = SpanParser.Parse(Settings.Spans, out var perr);
+                if (perr != null) { ed.WriteMessage("\nKhoang cach cay chong khong hop le: " + perr + " (vi du 1200*4,900,600)"); return; }
+                var pos = new List<double> { 0 }; foreach (var sp in spans) pos.Add(pos[^1] + sp);
+                var ledger = spans.Select(g => g == 600 || g == 900 || g == 1200).ToList();
+                var org = ed.GetPoint("\nDiem dat mat cat (goc trai tren nen): ");
+                if (org.Status != PromptStatus.OK) return;
+                var res = SectionPlanner.Plan(pos, ledger, Settings.ToSectionOptions());
+                DrawSection(doc, res, org.Value.X, org.Value.Y);
+            }
+            catch (System.Exception ex) { ed.WriteMessage("\nLoi: " + ex + "\n"); }
+        }
+
+        /// <summary>Hien bang cong cu CC1.</summary>
+        [CommandMethod("CC1PAL")]
+        public void ShowPalette() => Palette.Show();
+
+        static void DrawSection(Document doc, SectionResult res, double ox, double oy)
+        {
+            var ed = doc.Editor; var db = doc.Database;
+            foreach (var w in res.Warnings) ed.WriteMessage("\n! " + w);
+            if (res.Placements.Count == 0) return;
+            var uniq0 = 0.0;
                 using var lk = doc.LockDocument();
                 var miss = Library.EnsureBlocks(db, res.Placements.Select(p => p.Block).Distinct());
                 if (miss.Count > 0) { ed.WriteMessage("\nThieu block: " + string.Join(", ", miss)); return; }
@@ -238,9 +263,7 @@ namespace CC1Scaffold.Acad
                 var c = res.Config;
                 ed.WriteMessage($"\nCot {string.Join("+", c.Posts)} mm; jack chan {c.BaseExt:0}; dau jack cam {c.HeadInsert:0}; giang tai nut {string.Join(",", c.LedgerNodes)}.");
                 foreach (var kv in res.Bom) ed.WriteMessage($"\n  {kv.Key,-22} {kv.Value}");
-                ed.WriteMessage($"\nMat cat ve tai ({ox + uniq[0]:0},{oy:0}) - go ZOOM E de xem. Dung UNDO de huy.\n");
-            }
-            catch (System.Exception ex) { ed.WriteMessage("\nLoi: " + ex + "\n"); }
+                ed.WriteMessage($"\nMat cat ve tai ({ox + uniq0:0},{oy:0}) - go ZOOM E de xem. Dung UNDO de huy.\n");
         }
 
         /// <summary>Thong ke block CC1 trong ban ve: bang tren CAD + file CSV.</summary>

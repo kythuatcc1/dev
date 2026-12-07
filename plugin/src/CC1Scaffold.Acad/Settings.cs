@@ -1,0 +1,20 @@
+using CC1Scaffold.Core;
+namespace CC1Scaffold.Acad
+{
+    /// <summary>Thong so dung chung giua bang cong cu va cac lenh.</summary>
+    public static class Settings
+    {
+        public static string Spans = "1200*4";
+        public static double SoffitHeight = 3500, SlabThickness = 200, PlyThickness = 18;
+        public static double PrimaryW = 50, PrimaryH = 100, SecondaryW = 50, SecondaryH = 100, SecondarySpacing = 300;
+        public static int MaxLedgerStep = 1500;
+        public static bool PrimaryPerpendicular = true;
+
+        public static SectionOptions ToSectionOptions() => new SectionOptions
+        {
+            SoffitHeight = SoffitHeight, SlabThickness = SlabThickness, PlyThickness = PlyThickness,
+            PrimaryW = PrimaryW, PrimaryH = PrimaryH, SecondaryW = SecondaryW, SecondaryH = SecondaryH,
+            SecondarySpacing = SecondarySpacing, MaxLedgerStep = MaxLedgerStep, PrimaryPerpendicular = PrimaryPerpendicular,
+        };
+    }
+}

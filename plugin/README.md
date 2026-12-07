@@ -55,3 +55,7 @@ dotnet test tests/CC1Scaffold.Tests        # kiểm tra thuật toán rải (kh�
 - `CC1MC`: chon 2 diem duong cat tren mat bang -> tim cac cay chong (RL_P_ROSETTE) nam tren duong cat -> ve mat cat: jack chan, cot (tu 1000/1500/2000/2500), giang tai cac nut 500 mm, jack dau, xa go chinh/phu, van, be tong san, kich thuoc. Cao do day van nhap tu ban phim (mac dinh 3500), san 200.
 - `CC1TK`: thong ke block CC1 trong ban ve -> bang (Table) tren CAD + `CC1_ThongKe.csv` (mo bang Excel).
 Gia dinh mac dinh coppha: xa go 50x100, van 18 (chua co thong so rieng tu nguoi dung).
+
+## Bang cong cu va mat cat tu do
+- `CC1PAL`: mo bang "CC1 Scaffold" (tu hien khi nap plugin) gom 3 tab: Mat bang, Mat cat (nhap khoang cach cay chong, cao do day van, day san, ky thuat xa go/van), Thong ke.
+- `CC1MX`: ve mat cat khong can mat bang, theo chuoi khoang cach nhap trong bang (vd `1200*4,900,600`).
