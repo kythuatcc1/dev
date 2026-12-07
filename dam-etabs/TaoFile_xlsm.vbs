@@ -14,5 +14,6 @@ If Err.Number <> 0 Then
          "hoac import thu cong: Alt+F11 > File > Import File > vba\modETABS.bas", 48
   WScript.Quit 1
 End If
+xl.Run "modETABS.TaoNut"
 wb.SaveAs folder & "\Kiem_tra_dam_ETABS.xlsm", 52
 MsgBox "Da tao Kiem_tra_dam_ETABS.xlsm. Dong va mo lai file .xlsm, bat Enable Content.", 64

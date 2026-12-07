@@ -346,6 +346,9 @@ for n,L in kcols.items():
     wsK.column_dimensions[L].width = {"name":13,"etabs":11,"txtT":20,"txtB":20,"res":10}.get(n,9)
 wsK.column_dimensions[kcols["_"]].width = 2
 wsK.row_dimensions[8].height = 30
+wsK.row_dimensions[6].height = 32
+wsC.row_dimensions[2].height = 32
+wsE.row_dimensions[5].height = 32
 
 disp = {  # tên cột KiemTra -> template (kết quả)
  "b":'{E:b}',"h":'{E:h}',
@@ -477,7 +480,8 @@ lines = [
 ("QUY TRÌNH SỬ DỤNG","h"),
 ("1. Mở ETABS, mở mô hình đã chạy phân tích (khoá mô hình). Mở file .xlsm này, bật 'Enable Content'.","") ,
 ("2. Sheet CauHinh: chọn cấp bê tông, loại thép, kiểm tra các tham số (ô vàng, chữ xanh = nhập liệu).",""),
-("3. Bấm nút 'Nạp combo' (hoặc chạy macro NapDanhSachCombo) → đánh dấu x vào cột CD / NH / DH cho các combo tương ứng.",""),
+("NÚT LỆNH (góc phải sheet KiemTra, CauHinh, ETABS_Data – xuất hiện sau khi ghép macro): 1. Kết nối ETABS (kiểm tra kết nối) | 2. Nạp combo | 3. Lấy dữ liệu ETABS | Xóa dữ liệu cũ (xóa sạch để nạp mô hình mới) | Xóa nội lực (giữ thép đã nhập) | Tính lại | Xuất PDF.",""),
+("3. Bấm 'Nạp combo' → đánh dấu x vào cột CD / NH / DH cho các combo tương ứng.",""),
 ("4. Trong ETABS chọn các dầm cần kiểm tra (không chọn gì = lấy tất cả dầm). Bấm 'Lấy dữ liệu ETABS' (macro LayDuLieuETABS).",""),
 ("5. Sheet KiemTra: nhập bố trí thép (n, d các lớp) và thép đai ở các ô vàng. Kết quả OK / NG hiện ngay.",""),
 ("6. Sheet ChiTiet: nhập số thứ tự hàng để xem từng bước tính (dùng cho thuyết minh).",""),

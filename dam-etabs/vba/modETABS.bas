@@ -245,15 +245,45 @@ End Function
 '----------------------------------------------------------------------
 ' Tien ich
 '----------------------------------------------------------------------
-Public Sub XoaDuLieuMinhHoa()
-    If MsgBox("Xoa toan bo du lieu ETABS_Data va ten dam / vi tri / thep / dai trong KiemTra?" & vbCrLf & "(Khong xoa cong thuc)", vbYesNo + vbExclamation) = vbNo Then Exit Sub
+Public Sub XoaDuLieuCu()
+    ' Xoa toan bo du lieu cu de nap mo hinh moi: ETABS_Data + ten dam/vi tri + thep + dai (giu cong thuc)
+    If MsgBox("XOA TOAN BO du lieu cu?" & vbCrLf & "- Noi luc, b, h, L trong ETABS_Data" & vbCrLf & _
+              "- Ten dam, vi tri, bo tri thep, thep dai trong KiemTra" & vbCrLf & "(Cong thuc va cau hinh khong bi xoa)", _
+              vbYesNo + vbExclamation, "Xoa du lieu cu") = vbNo Then Exit Sub
     Dim wsD As Worksheet, wsK As Worksheet
     Set wsD = ThisWorkbook.Worksheets(SH_DATA): Set wsK = ThisWorkbook.Worksheets(SH_KT)
+    Application.ScreenUpdating = False
     wsD.Range("A" & FIRST_ROW & ":M" & LAST_ROW).ClearContents
     wsK.Range("A" & FIRST_ROW & ":B" & LAST_ROW).ClearContents
     wsK.Range("E" & FIRST_ROW & ":E" & LAST_ROW).ClearContents
     wsK.Range("U" & FIRST_ROW & ":W" & LAST_ROW).ClearContents
     wsK.Range("AJ" & FIRST_ROW & ":AU" & LAST_ROW).ClearContents
+    Application.ScreenUpdating = True
+    Application.Calculate
+    MsgBox "Da xoa du lieu cu. Bam 'Lay du lieu ETABS' de nap mo hinh moi.", vbInformation
+End Sub
+
+Public Sub XoaNoiLuc()
+    ' Chi xoa noi luc va kich thuoc lay tu ETABS, GIU ten dam, vi tri va thep da nhap
+    If MsgBox("Xoa noi luc / kich thuoc ETABS (giu ten dam, vi tri va bo tri thep)?", vbYesNo + vbQuestion, "Xoa noi luc") = vbNo Then Exit Sub
+    ThisWorkbook.Worksheets(SH_DATA).Range("C" & FIRST_ROW & ":M" & LAST_ROW).ClearContents
+    Application.Calculate
+End Sub
+
+'----------------------------------------------------------------------
+' Kiem tra ket noi ETABS
+'----------------------------------------------------------------------
+Public Sub KiemTraKetNoi()
+    Dim eo As Object, sm As Object
+    Set sm = KetNoiETABS(eo)
+    If sm Is Nothing Then Exit Sub
+    Dim ver As String, mv As Double, f As String, kh As String
+    On Error Resume Next
+    sm.GetVersion ver, mv
+    f = sm.GetModelFilename(True)
+    If sm.GetModelIsLocked() Then kh = "Da phan tich (khoa)" Else kh = "CHUA phan tich"
+    On Error GoTo 0
+    MsgBox "KET NOI THANH CONG" & vbCrLf & "ETABS: " & ver & vbCrLf & "Mo hinh: " & f & vbCrLf & "Trang thai: " & kh, vbInformation, "ETABS"
 End Sub
 
 Public Sub TinhLai()
@@ -270,27 +300,35 @@ Public Sub XuatPDF()
 End Sub
 
 '----------------------------------------------------------------------
-' Tu tao nut bam khi mo file
+' Tu tao nut bam khi mo file (hoac chay thu cong macro TaoNut)
 '----------------------------------------------------------------------
 Public Sub Auto_Open()
-    On Error Resume Next
-    TaoNut ThisWorkbook.Worksheets(SH_KT)
-    TaoNut ThisWorkbook.Worksheets(SH_CFG)
+    TaoNut
 End Sub
 
-Private Sub TaoNut(ws As Worksheet)
-    Dim b As Object
+Public Sub TaoNut()
+    On Error Resume Next
+    TaoNutTrenSheet ThisWorkbook.Worksheets(SH_KT), "F", 6
+    TaoNutTrenSheet ThisWorkbook.Worksheets(SH_CFG), "B", 2
+    TaoNutTrenSheet ThisWorkbook.Worksheets(SH_DATA), "A", 5
+End Sub
+
+Private Sub TaoNutTrenSheet(ws As Worksheet, ByVal cot As String, ByVal hang As Long)
+    Dim b As Object, i As Long
     For Each b In ws.Buttons
         If Left(b.Name, 4) = "btn_" Then b.Delete
     Next
-    Dim caps As Variant, macs As Variant, i As Long, x As Double, y As Double
-    caps = Array("Nap combo", "Lay du lieu ETABS", "Tinh lai", "Xuat PDF")
-    macs = Array("NapDanhSachCombo", "LayDuLieuETABS", "TinhLai", "XuatPDF")
-    If ws.Name = SH_KT Then x = ws.Range("AA3").Left: y = ws.Range("AA3").Top Else x = ws.Range("H3").Left: y = ws.Range("H3").Top
-    For i = 0 To 3
-        Set b = ws.Buttons.Add(x + i * 118, y, 112, 24)
+    Dim caps As Variant, macs As Variant
+    caps = Array("1. Ket noi ETABS", "2. Nap combo", "3. Lay du lieu ETABS", "Xoa du lieu cu", "Xoa noi luc (giu thep)", "Tinh lai", "Xuat PDF")
+    macs = Array("KiemTraKetNoi", "NapDanhSachCombo", "LayDuLieuETABS", "XoaDuLieuCu", "XoaNoiLuc", "TinhLai", "XuatPDF")
+    Dim x0 As Double, y0 As Double, col As Long, row As Long
+    x0 = ws.Range(cot & hang).Left: y0 = ws.Range(cot & hang).Top
+    For i = 0 To UBound(caps)
+        col = i: row = 0
+        Set b = ws.Buttons.Add(x0 + col * 128, y0 + 2, 122, 26)
         b.Name = "btn_" & i
         b.Caption = caps(i)
         b.OnAction = macs(i)
+        b.Font.Bold = True
     Next
 End Sub
