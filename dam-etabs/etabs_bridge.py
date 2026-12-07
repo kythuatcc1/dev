@@ -61,17 +61,17 @@ def out(res, n_out):
         return res[:-1], res[-1]
     if len(res) == n_out:
         return res, 0
-    raise BridgeError("Ket qua COM co %d phan tu, mong doi %d" % (len(res), n_out))
+    raise BridgeError(("Ket qua COM co %d phan tu, mong doi %d: %r" % (len(res), n_out, res))[:400])
 
 
 # --------------------------------------------------------------------------- doc ETABS
 def info(sm):
-    (ver, mv), _ = out(sm.GetVersion(), 2)
+    (ver, mv), _ = out(sm.GetVersion("", 0.0), 2)
     return {"version": ver, "model": sm.GetModelFilename(True), "locked": bool(sm.GetModelIsLocked())}
 
 
 def combo_names(sm):
-    (n, names), ret = out(sm.RespCombo.GetNameList(), 2)
+    (n, names), ret = out(sm.RespCombo.GetNameList(0, []), 2)
     if ret != 0:
         raise BridgeError("RespCombo.GetNameList loi (%s)" % ret)
     return list(names or [])
@@ -79,32 +79,32 @@ def combo_names(sm):
 
 def beam_list(sm):
     """Dam duoc chon trong ETABS; neu khong chon gi -> tat ca khung."""
-    (n, types, names), _ = out(sm.SelectObj.GetSelected(), 3)
+    (n, types, names), _ = out(sm.SelectObj.GetSelected(0, [], []), 3)
     chosen = [nm for t, nm in zip(types or [], names or []) if t == 2]
     if chosen:
         return chosen
-    (n, names), _ = out(sm.FrameObj.GetNameList(), 2)
+    (n, names), _ = out(sm.FrameObj.GetNameList(0, []), 2)
     return list(names or [])
 
 
 def is_beam(sm, name):
-    (ori,), ret = out(sm.FrameObj.GetDesignOrientation(name), 1)
+    (ori,), ret = out(sm.FrameObj.GetDesignOrientation(name, 0), 1)
     return ret != 0 or ori == 2          # 2 = Beam; khong doc duoc -> coi la dam
 
 
 def section_size(sm, name):
     """(b, h) theo m; None neu khong phai tiet dien chu nhat."""
-    (prop, _auto), _ = out(sm.FrameObj.GetSection(name), 2)
-    (_f, _m, t3, t2, _c, _n, _g), ret = out(sm.PropFrame.GetRectangle(prop), 7)
+    (prop, _auto), _ = out(sm.FrameObj.GetSection(name, "", ""), 2)
+    (_f, _m, t3, t2, _c, _n, _g), ret = out(sm.PropFrame.GetRectangle(prop, "", "", 0.0, 0.0, 0, "", ""), 7)
     if ret != 0 or not t3 or t3 <= 0:
         return None
     return t2, t3
 
 
 def beam_length(sm, name):
-    (p1, p2), _ = out(sm.FrameObj.GetPoints(name), 2)
-    (x1, y1, z1), _ = out(sm.PointObj.GetCoordCartesian(p1), 3)
-    (x2, y2, z2), _ = out(sm.PointObj.GetCoordCartesian(p2), 3)
+    (p1, p2), _ = out(sm.FrameObj.GetPoints(name, "", ""), 2)
+    (x1, y1, z1), _ = out(sm.PointObj.GetCoordCartesian(p1, 0.0, 0.0, 0.0), 3)
+    (x2, y2, z2), _ = out(sm.PointObj.GetCoordCartesian(p2, 0.0, 0.0, 0.0), 3)
     return ((x2 - x1) ** 2 + (y2 - y1) ** 2 + (z2 - z1) ** 2) ** 0.5
 
 
@@ -113,7 +113,7 @@ def frame_force(sm, name, combos):
     sm.Results.Setup.DeselectAllCasesAndCombosForOutput()
     for c in combos:
         sm.Results.Setup.SetComboSelectedForOutput(c)
-    outs, ret = out(sm.Results.FrameForce(name, 0), 14)
+    outs, ret = out(sm.Results.FrameForce(name, 0, 0, *([[]] * 13)), 14)
     if ret != 0 or not outs[0]:
         return []
     sta, v2, m3 = outs[2], outs[9], outs[13]
@@ -161,7 +161,7 @@ def extract(sm, cfg):
                 skipped += 1; continue
             nh = (envelope(frame_force(sm, name, cfg["NH"]), L, cfg["cface"]) if cfg["NH"] else None) or [(0, 0, 0)] * 3
             dh = (envelope(frame_force(sm, name, cfg["DH"]), L, cfg["cface"]) if cfg["DH"] else None) or [(0, 0, 0)] * 3
-            (lab, story), _ = out(sm.FrameObj.GetLabelFromName(name), 2)
+            (lab, story), _ = out(sm.FrameObj.GetLabelFromName(name, "", ""), 2)
             for i, pos in enumerate(("Start", "Mid", "End")):
                 lines.append([story, name, round(b * 1000), round(h * 1000), round(L * 1000), pos,
                               cd[i][0], cd[i][1], cd[i][2], nh[i][0], nh[i][1], dh[i][0], dh[i][1], lab])

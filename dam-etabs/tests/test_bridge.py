@@ -8,7 +8,8 @@ class Setup:
     def SetComboSelectedForOutput(s, n, v=True): s.sel.append(n); return 0
 class Results:
     def __init__(s, m): s.Setup = Setup(); s.m = m
-    def FrameForce(s, name, t):
+    def FrameForce(s, name, t, *outs):
+        assert len(outs) == 14, 'FrameForce can du 14 tham so out'
         # station m: 0,1,2,3,4,5,6 ; M3 depends on combo
         sta = [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0]
         base = {"ENV": [-80, -20, 30, 40, 30, -20, -90], "NH": [-60, -10, 20, 28, 20, -10, -65]}
@@ -24,22 +25,24 @@ class Model:
     def SetPresentUnits(s, u): s.units = u; return 0
     class SelectObj:
         @staticmethod
-        def GetSelected(): return (1, [2], ["B1"], 0)
+        def GetSelected(a, b, c): return (1, [2], ["B1"], 0)
     class FrameObj:
         @staticmethod
-        def GetDesignOrientation(n): return (2, 0)
+        def GetDesignOrientation(n, o): return (2, 0)
         @staticmethod
-        def GetSection(n): return ("B300x600", False, 0)
+        def GetSection(n, a, b): return ("B300x600", False, 0)
         @staticmethod
-        def GetPoints(n): return ("1", "2", 0)
+        def GetPoints(n, a, b): return ("1", "2", 0)
         @staticmethod
-        def GetLabelFromName(n): return ("B12", "Story3", 0)
+        def GetLabelFromName(n, a, b): return ("B12", "Story3", 0)
     class PropFrame:
         @staticmethod
-        def GetRectangle(p): return ("", "C30", 0.6, 0.3, 0, "", "", 0)
+        def GetRectangle(p, *a):
+            assert len(a) == 7
+            return ("", "C30", 0.6, 0.3, 0, "", "", 0)
     class PointObj:
         @staticmethod
-        def GetCoordCartesian(p): return ((0.0 if p == "1" else 6.0), 0.0, 3.0, 0)
+        def GetCoordCartesian(p, x, y, z): return ((0.0 if p == "1" else 6.0), 0.0, 3.0, 0)
 
 def test_extract():
     sm = Model()
@@ -57,3 +60,14 @@ def test_csv():
     p = os.path.join(tempfile.mkdtemp(), "o.csv"); eb.write_csv(p, lines)
     rows = open(p).read().split("\r\n")[:3]
     assert rows[0].split(",")[:6] == ["Story3", "B1", "300", "600", "6000", "Start"]
+
+def test_info_and_combos():
+    class M(Model):
+        def GetVersion(s, v, n): return ("22.3.0", 22.3, 0)
+        def GetModelFilename(s, b): return "x.edb"
+        class RespCombo:
+            @staticmethod
+            def GetNameList(n, names): return (2, ["ENV", "NH"], 0)
+    sm = M()
+    assert eb.info(sm)["version"] == "22.3.0"
+    assert eb.combo_names(sm) == ["ENV", "NH"]
