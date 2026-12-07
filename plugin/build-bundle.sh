@@ -13,6 +13,7 @@ build 2025 net8.0-windows  25.0.1
 build 2026 net10.0-windows 25.1.1
 build 2027 net10.0-windows 26.0.0
 cp ../library/CC1_Library.dxf "$OUT/Contents/library/"
+cp -r ui "$OUT/Contents/ui"
 cp ../library/catalog.json    "$OUT/Contents/library/"
 comp() { cat <<X
   <Components Description="AutoCAD $1">

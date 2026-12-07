@@ -59,3 +59,6 @@ Gia dinh mac dinh coppha: xa go 50x100, van 18 (chua co thong so rieng tu nguoi 
 ## Bang cong cu va mat cat tu do
 - `CC1PAL`: mo bang "CC1 Scaffold" (tu hien khi nap plugin) gom 3 tab: Mat bang, Mat cat (nhap khoang cach cay chong, cao do day van, day san, ky thuat xa go/van), Thong ke.
 - `CC1MX`: ve mat cat khong can mat bang, theo chuoi khoang cach nhap trong bang (vd `1200*4,900,600`).
+
+## Giao dien WebView2 (CC1UI)
+`CC1UI` mo cua so rieng (HTML/JS qua WebView2, thu muc `Contents/ui`), tu mo khi nap plugin. Tab Mat cat: chon buoc chong, thong so, hinh SVG cap nhat truc tiep, nut ve CC1MX/CC1MC. Neu thieu WebView2 Runtime se tu chuyen ve bang CC1PAL.

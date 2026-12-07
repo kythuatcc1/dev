@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
@@ -25,6 +26,14 @@ namespace CC1Scaffold.Acad
         }
 
         /// <summary>Tra ve danh sach block chua co trong thu vien.</summary>
+        public static string? FindUiDir()
+        {
+            string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!;
+            foreach (var p in new[] { Path.Combine(dir, "..", "ui"), Path.Combine(dir, "ui") })
+                if (File.Exists(Path.Combine(p, "index.html"))) return Path.GetFullPath(p);
+            return null;
+        }
+
         public static List<string> EnsureBlocks(Database db, IEnumerable<string> names)
         {
             var missing = new List<string>();

@@ -216,6 +216,9 @@ namespace CC1Scaffold.Acad
         }
 
         /// <summary>Hien bang cong cu CC1.</summary>
+        [CommandMethod("CC1UI")]
+        public void ShowWebUi() => WebForm.ShowUi();
+
         [CommandMethod("CC1PAL")]
         public void ShowPalette() => Palette.Show();
 

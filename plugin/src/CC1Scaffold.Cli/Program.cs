@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CC1Scaffold.Core;
+if (args.Length >= 3 && args[0] == "ui") { File.WriteAllText(args[2], SectionUi.Handle(File.ReadAllText(args[1]))); return; }
 if (args.Length >= 3 && args[0] == "section")
 {
     var si = JsonDocument.Parse(File.ReadAllText(args[1])).RootElement;

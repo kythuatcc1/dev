@@ -16,6 +16,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="AutoCAD.NET" Version="$(AcadPkgVer)" ExcludeAssets="runtime" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
     <ProjectReference Include="..\CC1Scaffold.Core\CC1Scaffold.Core.csproj" />
   </ItemGroup>
 </Project>

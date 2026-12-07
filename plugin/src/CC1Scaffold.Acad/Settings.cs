@@ -10,6 +10,13 @@ namespace CC1Scaffold.Acad
         public static int MaxLedgerStep = 1500;
         public static bool PrimaryPerpendicular = true;
 
+        public static void ApplyFrom(UiParams u)
+        {
+            Spans = u.Spans; SoffitHeight = u.SoffitHeight; SlabThickness = u.SlabThickness; PlyThickness = u.PlyThickness;
+            PrimaryW = u.PrimaryW; PrimaryH = u.PrimaryH; SecondaryW = u.SecondaryW; SecondaryH = u.SecondaryH;
+            SecondarySpacing = u.SecondarySpacing; MaxLedgerStep = u.MaxLedgerStep; PrimaryPerpendicular = u.PrimaryPerpendicular;
+        }
+
         public static SectionOptions ToSectionOptions() => new SectionOptions
         {
             SoffitHeight = SoffitHeight, SlabThickness = SlabThickness, PlyThickness = PlyThickness,

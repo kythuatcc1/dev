@@ -55,3 +55,14 @@ public class SpanParserTests
     }
     [Fact] public void Bad() { SpanParser.Parse("12a", out var e); Assert.NotNull(e); }
 }
+
+public class UiTests
+{
+    [Fact] public void Handle_ok()
+    {
+        var j = SectionUi.Handle("{\"step\":900,\"count\":3,\"soffit\":4300}");
+        Assert.Contains("\"ok\":true", j); Assert.Contains("svg", j);
+    }
+    [Fact] public void Handle_bad_spans() => Assert.Contains("\"ok\":false", SectionUi.Handle("{\"custom\":\"abc\"}"));
+    [Fact] public void Handle_low() => Assert.Contains("\"ok\":false", SectionUi.Handle("{\"soffit\":800}"));
+}
