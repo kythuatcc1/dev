@@ -7,6 +7,8 @@ namespace CC1Scaffold.Acad
         public static string Spans = "1200*4";
         public static double SoffitHeight = 3500, SlabThickness = 200, PlyThickness = 18;
         public static double PrimaryW = 50, PrimaryH = 100, SecondaryW = 50, SecondaryH = 100, SecondarySpacing = 300;
+        public static readonly System.Collections.Generic.List<(string Name, UiParams P)> PendingRows = new();
+        public static double RowGap = 1500; public static bool RowVertical;
         public static int MaxLedgerStep = 1500;
         public static bool PrimaryPerpendicular = true;
 

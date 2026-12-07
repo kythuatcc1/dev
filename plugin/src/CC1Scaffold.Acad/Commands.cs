@@ -260,13 +260,41 @@ namespace CC1Scaffold.Acad
             catch (System.Exception ex) { ed.WriteMessage("\nLoi: " + ex + "\n"); }
         }
 
+        /// <summary>Ghi cac dong da check trong bang mat cat (CC1BANG) vao ban ve.</summary>
+        [CommandMethod("CC1BANGVE")]
+        public void DrawRows()
+        {
+            var doc = AcApp.DocumentManager.MdiActiveDocument; var ed = doc.Editor;
+            try
+            {
+                if (Settings.PendingRows.Count == 0) { ed.WriteMessage("\nChua co dong nao duoc check."); return; }
+                var org = ed.GetPoint("\nDiem dat mat cat dau tien (goc trai tren nen): ");
+                if (org.Status != PromptStatus.OK) return;
+                double x = org.Value.X, y = org.Value.Y; int ok = 0;
+                foreach (var (name, p) in Settings.PendingRows)
+                {
+                    var (res, err) = SectionUi.Compute(p);
+                    if (res == null) { ed.WriteMessage($"\n! {name}: {err}"); continue; }
+                    DrawSection(doc, res, x, y, name + "  " + p.Spans + "  +" + (res.Rects.Max(r => r.Y1) - p.SlabThickness - p.PlyThickness).ToString("0"));
+                    double w = res.Rects.Max(r => r.X1) - res.Rects.Min(r => r.X0), h = res.Rects.Max(r => r.Y1);
+                    if (Settings.RowVertical) y -= h + Settings.RowGap + 1500; else x += w + Settings.RowGap + 800;
+                    ok++;
+                }
+                ed.WriteMessage($"\nDa ghi {ok}/{Settings.PendingRows.Count} mat cat.\n");
+            }
+            catch (System.Exception ex) { ed.WriteMessage("\nLoi: " + ex + "\n"); }
+        }
+
+        [CommandMethod("CC1BANG")]
+        public void ShowTableUi() => WebForm.ShowTable();
+
         [CommandMethod("CC1UI")]
         public void ShowWebUi() => WebForm.ShowUi();
 
         [CommandMethod("CC1PAL")]
         public void ShowPalette() => Palette.Show();
 
-        static void DrawSection(Document doc, SectionResult res, double ox, double oy)
+        static void DrawSection(Document doc, SectionResult res, double ox, double oy, string? title = null)
         {
             var ed = doc.Editor; var db = doc.Database;
             foreach (var w in res.Warnings) ed.WriteMessage("\n! " + w);
@@ -303,6 +331,8 @@ namespace CC1Scaffold.Acad
                             : new RotatedDimension(0, a, b, new Point3d(a.X, a.Y + dm.Offset, 0), "", db.Dimstyle);
                         rd.Layer = dm.Layer; Add(rd);
                     }
+                    if (title != null)
+                        Add(new DBText { Position = new Point3d(ox, oy - 750, 0), TextString = title, Height = 160, Layer = "!CC1 MC KICHTHUOC" });
                     foreach (var lb in res.Labels)
                         Add(new DBText { Position = new Point3d(ox + lb.X, oy + lb.Y, 0), TextString = lb.Text, Height = 100, Layer = lb.Layer });
                     tr.Commit();

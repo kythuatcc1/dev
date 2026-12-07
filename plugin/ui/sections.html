@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>CC1 | Bảng mặt cắt</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--line:#d5dbe3;--tx:#1d2733;--mu:#6b7785;--ac:#1f5fbf;--hd:#e9eef6;--sel:#1f5fbf}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:12.5px "Segoe UI",Arial,sans-serif;height:100vh;display:flex}
+#left{width:700px;display:flex;flex-direction:column;padding:10px 12px;gap:6px;border-right:1px solid var(--line);overflow:auto;background:var(--card)}
+#right{flex:1;display:flex;flex-direction:column;min-width:0;padding:10px 14px;gap:8px}
+h3{margin:8px 0 2px;font-size:12px;color:#17407f;letter-spacing:.3px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+button{background:#fff;border:1px solid var(--line);border-radius:4px;padding:5px 12px;cursor:pointer;font:inherit}
+button:hover{border-color:var(--ac)}
+button.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+input,select{border:1px solid var(--line);border-radius:3px;padding:3px 5px;font:inherit;background:#fff;min-width:0}
+input.s{width:64px}
+.f label{color:var(--mu);margin:0 3px 0 8px}
+.box{border:1px solid var(--line);border-radius:4px;padding:6px 8px;background:#fafbfd}
+#grid{border:1px solid var(--line);flex:1;min-height:220px;overflow:auto;background:#fff}
+table{border-collapse:collapse;width:100%}
+th{position:sticky;top:0;background:var(--hd);text-align:left;font-weight:600;padding:5px 6px;border-bottom:1px solid var(--line);font-size:12px;white-space:nowrap}
+td{padding:2px 4px;border-bottom:1px solid #eef1f5;white-space:nowrap}
+td input{width:100%;border-color:transparent;background:transparent}
+td input:focus{border-color:var(--ac);background:#fff}
+tr.sel td{background:var(--sel);color:#fff}tr.sel td input{color:#fff}
+tr.sel td input:focus{color:#1d2733}
+tr.bad td{color:#c0392b}tr.bad.sel td{color:#ffd1c9}
+td.c{text-align:center}
+#st{color:var(--mu);font-size:12px;min-height:16px}
+#pv{flex:1;background:#fff;border:1px solid var(--line);display:flex;min-height:0}
+#pv svg{width:100%;height:100%}
+#pv svg .t{fill:#33404d}
+#ttl{font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:#fff;border:1px solid var(--line);border-radius:4px;padding:3px 8px}.chip span{color:var(--mu);margin-right:5px}
+.empty{margin:auto;color:var(--mu)}
+</style></head><body>
+<div id="left">
+ <h3>1  THÊM MẶT CẮT</h3>
+ <div class="box f">
+  Tên <input id="nName" class="s" value="MC1">
+  <label>Bước</label><select id="nStep"><option>600</option><option>900</option><option selected>1200</option></select>
+  <label>Số nhịp</label><input id="nCount" class="s" type="number" value="4" min="1" max="60" style="width:52px">
+  <br style="line-height:30px"><span style="display:block;height:6px"></span>
+  <label style="margin-left:0">Cao độ đáy ván (cách nhau dấu phẩy)</label><input id="nH" value="3500" style="width:150px">
+  <label>Sàn</label><input id="nSlab" class="s" value="200" style="width:52px">
+  <label>Hoặc dãy</label><input id="nCustom" placeholder="1200*3,900" style="width:120px">
+  <span style="display:block;height:6px"></span>
+  <button class="pri" id="add">+ Thêm</button><button id="dup">Nhân bản dòng chọn</button><button id="del">Xóa đã chọn</button><button id="clr">Xóa hết</button>
+ </div>
+ <h3>2  THÔNG SỐ CHUNG (cốp pha, giằng)</h3>
+ <div class="box f">
+  <label style="margin-left:0">Dày ván</label><input id="ply" class="s" value="18">
+  <label>XG chính r×c</label><input id="pw" class="s" value="50" style="width:44px">×<input id="ph" class="s" value="100" style="width:44px">
+  <label>XG phụ r×c</label><input id="sw" class="s" value="50" style="width:44px">×<input id="sh" class="s" value="100" style="width:44px">
+  <label>bước</label><input id="ss" class="s" value="300" style="width:44px">
+  <span style="display:block;height:6px"></span>
+  <label style="margin-left:0">Giằng cách tầng</label><select id="ledgerStep"><option>500</option><option>1000</option><option selected>1500</option><option>2000</option></select>
+  <label>XG chính ⟂ cắt</label><input type="checkbox" id="perp" checked>
+ </div>
+ <h3>3  KIỂM TRA VÀ CHỈNH SỬA KẾT QUẢ</h3>
+ <div class="bar"><button id="all">Check tất cả</button><button id="none">Bỏ check</button><span id="st"></span></div>
+ <div id="grid"><table><thead><tr><th>✓</th><th>Tên</th><th>Dãy bước (mm)</th><th>Đáy ván</th><th>Sàn</th><th>Bộ cột</th><th>Jack C/Đ</th><th>Giằng</th></tr></thead><tbody id="tb"></tbody></table></div>
+ <h3>4  GHI KẾT QUẢ VỀ BẢN VẼ</h3>
+ <div class="bar f">
+  <label style="margin-left:0">Xếp</label><select id="dir"><option value="h">Ngang</option><option value="v">Dọc</option></select>
+  <label>Cách nhau</label><input id="gap" class="s" value="1500">
+  <button class="pri" id="draw" style="margin-left:auto">Ghi các dòng đã check vào bản vẽ</button>
+ </div>
+</div>
+<div id="right"><div id="ttl">Chọn một dòng để xem mặt cắt</div><div id="pv"><div class="empty">Chưa có mặt cắt</div></div><div class="chips" id="chips"></div></div>
+<script>
+const host=(window.chrome&&window.chrome.webview)||null, $=id=>document.getElementById(id);
+let rows=[],sel=-1,uid=1,saveT=null; const cache={};
+const common=()=>({ply:$('ply').value,pw:$('pw').value,ph:$('ph').value,sw:$('sw').value,sh:$('sh').value,ss:$('ss').value,ledgerStep:$('ledgerStep').value,perp:$('perp').checked});
+const rp=r=>({custom:r.spans,soffit:r.soffit,slab:r.slab,...common()});
+function post(m){if(host)host.postMessage(m);}
+function save(){clearTimeout(saveT);saveT=setTimeout(()=>post({type:'save',rows:rows.map(r=>({id:r.id,name:r.name,spans:r.spans,soffit:r.soffit,slab:r.slab,checked:r.checked}))}),300);}
+function compute(r){clearTimeout(r.t);r.t=setTimeout(()=>post({type:'compute',id:r.id,params:rp(r)}),120);}
+function render(){
+  $('tb').innerHTML=rows.map((r,i)=>{const c=cache[r.id]||{};const g=c.ok?c.info:null;
+   return `<tr data-i="${i}" class="${i===sel?'sel':''} ${c.ok===false?'bad':''}">
+   <td class="c"><input type="checkbox" data-k="checked" ${r.checked?'checked':''} style="width:auto"></td>
+   <td><input data-k="name" value="${r.name}" style="width:70px"></td>
+   <td><input data-k="spans" value="${r.spans}" style="width:150px"></td>
+   <td><input data-k="soffit" value="${r.soffit}" style="width:60px"></td>
+   <td><input data-k="slab" value="${r.slab}" style="width:44px"></td>
+   <td>${g?g[3][1].split(' = ')[0]:(c.ok===false?'lỗi':'…')}</td><td>${g?g[4][1].replace(' mm','')+' / '+g[5][1].replace(' mm',''):''}</td><td>${g?g[6][1]:''}</td></tr>`}).join('');
+  const n=rows.length,k=rows.filter(r=>r.checked).length,bad=rows.filter(r=>cache[r.id]&&cache[r.id].ok===false).length;
+  $('st').textContent=`${n} mặt cắt · ${k} đã check`+(bad?` · ${bad} lỗi`:'');
+  showPrev();
+}
+function showPrev(){const r=rows[sel];if(!r){$('ttl').textContent='Chọn một dòng để xem mặt cắt';return;}
+  const c=cache[r.id];$('ttl').textContent=`${r.name} — nhịp ${r.spans} — đáy ván +${r.soffit}`;
+  if(!c){$('pv').innerHTML='<div class="empty">Đang tính…</div>';return;}
+  if(c.ok){$('pv').innerHTML=c.svg;$('chips').innerHTML=c.info.map(i=>`<div class="chip"><span>${i[0]}</span>${i[1]}</div>`).join('');}
+  else{$('pv').innerHTML='<div class="empty" style="color:#c0392b">'+c.error+'</div>';$('chips').innerHTML='';}}
+$('tb').addEventListener('click',e=>{const tr=e.target.closest('tr');if(!tr)return;const i=+tr.dataset.i;if(i!==sel){sel=i;document.querySelectorAll('#tb tr').forEach(t=>t.classList.toggle('sel',+t.dataset.i===i));showPrev();}});
+$('tb').addEventListener('change',e=>{const tr=e.target.closest('tr');if(!tr)return;const r=rows[+tr.dataset.i],k=e.target.dataset.k;
+  r[k]=e.target.type==='checkbox'?e.target.checked:e.target.value;save();if(k!=='checked'&&k!=='name'){delete cache[r.id];compute(r);}render();});
+function addRow(name,spans,soffit,slab,checked=true){const r={id:uid++,name,spans,soffit,slab,checked};rows.push(r);compute(r);return r;}
+$('add').onclick=()=>{const hs=$('nH').value.split(/[,; ]+/).filter(x=>x);const sp=$('nCustom').value.trim()||`${$('nStep').value}*${$('nCount').value}`;
+  const base=$('nName').value||'MC';hs.forEach((h,i)=>addRow(hs.length>1?`${base}-${i+1}`:base,sp,h,$('nSlab').value));
+  const m=/^(.*?)(\d+)$/.exec(base);if(m)$('nName').value=m[1]+(+m[2]+1);sel=rows.length-1;save();render();};
+$('dup').onclick=()=>{const r=rows[sel];if(!r)return;addRow(r.name+'b',r.spans,r.soffit,r.slab,r.checked);sel=rows.length-1;save();render();};
+$('del').onclick=()=>{rows=rows.filter((r,i)=>i!==sel&&true);sel=Math.min(sel,rows.length-1);save();render();};
+$('clr').onclick=()=>{rows=[];sel=-1;save();render();};
+$('all').onclick=()=>{rows.forEach(r=>r.checked=true);save();render();};$('none').onclick=()=>{rows.forEach(r=>r.checked=false);save();render();};
+['ply','pw','ph','sw','sh','ss','ledgerStep','perp'].forEach(id=>$(id).addEventListener('input',()=>{rows.forEach(r=>{delete cache[r.id];compute(r);});render();}));
+$('draw').onclick=()=>post({type:'draw',gap:+$('gap').value||1500,vertical:$('dir').value==='v',rows:rows.map(r=>({name:r.name,checked:r.checked,params:rp(r)}))});
+if(host)host.addEventListener('message',e=>{const m=e.data;
+  if(m.type==='preview'){cache[m.id]=m;render();}
+  else if(m.type==='init'){(m.rows||[]).forEach(r=>{rows.push({...r,id:uid++});compute(rows[rows.length-1]);});if(rows.length)sel=0;render();}});
+post({type:'ready'});render();
+</script></body></html>

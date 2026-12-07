@@ -15,21 +15,32 @@ namespace CC1Scaffold.Acad
     /// <summary>Cua so rieng chua giao dien HTML (WebView2).</summary>
     public class WebForm : Form
     {
-        static WebForm? _inst;
+        static WebForm? _inst, _inst2;
+        readonly string _page;
+        static string RowsFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CC1Scaffold", "rows.json");
         readonly WebView2 _wv = new() { Dock = DockStyle.Fill };
+
+        public static void ShowTable()
+        {
+            if (_inst2 != null && !_inst2.IsDisposed) { _inst2.Show(); _inst2.Activate(); return; }
+            var dir = Library.FindUiDir();
+            if (dir == null) { AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nKhong thay thu muc giao dien 'ui'.\n"); return; }
+            _inst2 = new WebForm(dir, "sections.html", "CC1 | Bang mat cat", new Size(1350, 820));
+            AcApp.ShowModelessDialog(_inst2);
+        }
 
         public static void ShowUi()
         {
             if (_inst != null && !_inst.IsDisposed) { _inst.Show(); _inst.Activate(); return; }
             var dir = Library.FindUiDir();
             if (dir == null) { Palette.Show(); AcApp.DocumentManager.MdiActiveDocument?.Editor.WriteMessage("\nKhong thay thu muc giao dien 'ui' - dung bang CC1PAL.\n"); return; }
-            _inst = new WebForm(dir);
+            _inst = new WebForm(dir, "index.html", "CC1 Scaffold", new Size(1100, 760));
             AcApp.ShowModelessDialog(_inst);
         }
 
-        WebForm(string uiDir)
+        WebForm(string uiDir, string page, string title, Size size)
         {
-            Text = "CC1 Scaffold"; Size = new Size(1100, 760); StartPosition = FormStartPosition.CenterScreen; ShowInTaskbar = false;
+            _page = page; Text = title; Size = size; StartPosition = FormStartPosition.CenterScreen; ShowInTaskbar = false;
             Controls.Add(_wv);
             Load += async (_, _) => await InitAsync(uiDir);
         }
@@ -45,7 +56,7 @@ namespace CC1Scaffold.Acad
                 c.SetVirtualHostNameToFolderMapping("cc1.local", uiDir, CoreWebView2HostResourceAccessKind.Allow);
                 c.Settings.AreDevToolsEnabled = true; c.Settings.IsStatusBarEnabled = false;
                 c.WebMessageReceived += OnMessage;
-                c.Navigate("https://cc1.local/index.html");
+                c.Navigate("https://cc1.local/" + _page);
             }
             catch (Exception ex)
             {
@@ -75,10 +86,34 @@ namespace CC1Scaffold.Acad
                 var m = JsonNode.Parse(e.WebMessageAsJson)!;
                 switch ((string?)m["type"])
                 {
-                    case "ready": _wv.CoreWebView2.PostWebMessageAsJson(InitJson()); break;
+                    case "ready":
+                        if (_page == "sections.html")
+                        {
+                            var rows = File.Exists(RowsFile) ? File.ReadAllText(RowsFile) : "[]";
+                            _wv.CoreWebView2.PostWebMessageAsJson("{\"type\":\"init\",\"rows\":" + rows + "}");
+                        }
+                        else _wv.CoreWebView2.PostWebMessageAsJson(InitJson());
+                        break;
+                    case "save":
+                        Directory.CreateDirectory(Path.GetDirectoryName(RowsFile)!);
+                        File.WriteAllText(RowsFile, m["rows"]!.ToJsonString()); break;
+                    case "draw":
+                        {
+                            Settings.PendingRows.Clear();
+                            foreach (var row in m["rows"]!.AsArray())
+                            {
+                                if (row == null || row["checked"]?.GetValue<bool>() != true) continue;
+                                using var jd = JsonDocument.Parse(row["params"]!.ToJsonString());
+                                Settings.PendingRows.Add(((string?)row["name"] ?? "MC", UiParams.FromJson(jd.RootElement)));
+                            }
+                            Settings.RowGap = m["gap"]?.GetValue<double>() ?? 1500; Settings.RowVertical = m["vertical"]?.GetValue<bool>() ?? false;
+                            var dc = AcApp.DocumentManager.MdiActiveDocument;
+                            if (dc != null) { dc.SendStringToExecute("CC1BANGVE ", true, false, false); try { AcApp.MainWindow.Focus(); } catch { } }
+                            break;
+                        }
                     case "compute":
                         var r = JsonNode.Parse(SectionUi.Handle(m["params"]!.ToJsonString()))!.AsObject();
-                        r["type"] = "preview"; _wv.CoreWebView2.PostWebMessageAsJson(r.ToJsonString()); break;
+                        r["type"] = "preview"; if (m["id"] != null) r["id"] = m["id"]!.DeepClone(); _wv.CoreWebView2.PostWebMessageAsJson(r.ToJsonString()); break;
                     case "run":
                         using (var d = JsonDocument.Parse(m["params"]!.ToJsonString())) Settings.ApplyFrom(UiParams.FromJson(d.RootElement));
                         var cmd = (string?)m["cmd"];
