@@ -216,6 +216,50 @@ namespace CC1Scaffold.Acad
         }
 
         /// <summary>Hien bang cong cu CC1.</summary>
+        /// <summary>Chon vung chu nhat tren mat cat da ve, sao chep ra cho moi kem khung va kich thuoc vung.</summary>
+        [CommandMethod("CC1VC")]
+        public void SectionRegion()
+        {
+            var doc = AcApp.DocumentManager.MdiActiveDocument; var ed = doc.Editor; var db = doc.Database;
+            try
+            {
+                var c1 = ed.GetPoint("\nGoc thu nhat cua vung mat cat can lay: "); if (c1.Status != PromptStatus.OK) return;
+                var c2o = new PromptCornerOptions("\nGoc doi dien: ", c1.Value); var c2 = ed.GetCorner(c2o); if (c2.Status != PromptStatus.OK) return;
+                var sel = ed.SelectWindow(c1.Value, c2.Value);
+                if (sel.Status != PromptStatus.OK || sel.Value.Count == 0) { ed.WriteMessage("\nKhong co doi tuong nao nam tron trong vung chon."); return; }
+                double x0 = Math.Min(c1.Value.X, c2.Value.X), y0 = Math.Min(c1.Value.Y, c2.Value.Y);
+                double x1 = Math.Max(c1.Value.X, c2.Value.X), y1 = Math.Max(c1.Value.Y, c2.Value.Y);
+                var dest = ed.GetPoint("\nDiem dat vung sao chep (goc trai duoi): "); if (dest.Status != PromptStatus.OK) return;
+                var disp = Matrix3d.Displacement(new Vector3d(dest.Value.X - x0, dest.Value.Y - y0, 0));
+                using var lk = doc.LockDocument();
+                Library.EnsureLayer(db, "!CC1 MC VUNG", 3);
+                using var tr = db.TransactionManager.StartTransaction();
+                var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
+                var ms = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
+                var ids = new ObjectIdCollection(sel.Value.GetObjectIds());
+                var map = new IdMapping();
+                db.DeepCloneObjects(ids, ms.ObjectId, map, false);
+                int n = 0;
+                foreach (IdPair pr in map)
+                {
+                    if (!pr.IsPrimary || !pr.IsCloned) continue;
+                    if (tr.GetObject(pr.Value, OpenMode.ForWrite) is Entity en) { en.TransformBy(disp); n++; }
+                }
+                double w = x1 - x0, h = y1 - y0;
+                var fr = new Polyline();
+                fr.AddVertexAt(0, new Point2d(dest.Value.X, dest.Value.Y), 0, 0, 0);
+                fr.AddVertexAt(1, new Point2d(dest.Value.X + w, dest.Value.Y), 0, 0, 0);
+                fr.AddVertexAt(2, new Point2d(dest.Value.X + w, dest.Value.Y + h), 0, 0, 0);
+                fr.AddVertexAt(3, new Point2d(dest.Value.X, dest.Value.Y + h), 0, 0, 0);
+                fr.Closed = true; fr.Layer = "!CC1 MC VUNG"; ms.AppendEntity(fr); tr.AddNewlyCreatedDBObject(fr, true);
+                var tx = new DBText { Position = new Point3d(dest.Value.X, dest.Value.Y - 220, 0), Height = 120, Layer = "!CC1 MC VUNG", TextString = $"Vung mat cat {w:0} x {h:0} mm" };
+                ms.AppendEntity(tx); tr.AddNewlyCreatedDBObject(tx, true);
+                tr.Commit();
+                ed.WriteMessage($"\nDa sao chep {n} doi tuong, vung {w:0} x {h:0} mm. Dung UNDO de huy.\n");
+            }
+            catch (System.Exception ex) { ed.WriteMessage("\nLoi: " + ex + "\n"); }
+        }
+
         [CommandMethod("CC1UI")]
         public void ShowWebUi() => WebForm.ShowUi();
 

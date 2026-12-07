@@ -159,6 +159,7 @@ namespace CC1Scaffold.Acad
             Full(perp);
             var b1 = Palette.Btn("Vẽ mặt cắt tự do (CC1MX)", "CC1MX", 0); b1.Click += (_, _) => Apply(); b1.Dock = DockStyle.Fill; b1.Height = 34; Full(b1);
             var b2 = Palette.Btn("Vẽ mặt cắt theo đường cắt trên mặt bằng (CC1MC)", "CC1MC", 0); b2.Click += (_, _) => Apply(); b2.Dock = DockStyle.Fill; b2.Height = 34; Full(b2);
+            var b3 = Palette.Btn("Chọn vùng mặt cắt để xuất (CC1VC)", "CC1VC", 0); b3.Dock = DockStyle.Fill; b3.Height = 34; Full(b3);
 
             // gia tri ban dau
             var sp = SpanParser.Parse(Settings.Spans, out _);
