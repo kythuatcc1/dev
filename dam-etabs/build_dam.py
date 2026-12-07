@@ -9,8 +9,10 @@ from openpyxl.worksheet.datavalidation import DataValidation
 from openpyxl.formatting.rule import CellIsRule, FormulaRule
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "Kiem_tra_dam_ETABS.xlsx"
-FIRST, NROWS = 10, 240
+FIRST, NROWS = 10, 600
 LAST = FIRST + NROWS - 1
+MAXROWS = 3000                      # VBA tu mo rong toi da
+LASTX = FIRST + MAXROWS - 1
 
 # ---------- màu / kiểu ----------
 GREEN_T, GREEN_H, GREEN_S = "A9D08E", "C6E0B4", "E2EFDA"
@@ -323,7 +325,7 @@ wsK["N4"]="Design/ Thiết kế :"; wsK["N4"].font=f_bold; wsK.merge_cells("P4:S
 wsK["N5"]="Check/ Kiểm tra :"; wsK["N5"].font=f_bold; wsK.merge_cells("P5:S5"); wsK["P5"].fill=IN_FILL
 wsK["U3"]='="Bê tông "&CauHinh!D4&"   Thép dọc "&CauHinh!D5&"   Thép đai "&CauHinh!D6'; wsK["U3"].font=f_bold
 wsK["U4"]='="ξR = "&TEXT(k_xiR,"0.000")&"   αR = "&TEXT(k_aR,"0.000")&"   μmax = "&TEXT(k_mumax,"0.00%")'; wsK["U4"].font=f_norm
-wsK["U5"]='="Số hàng NG: "&COUNTIF(%s%d:%s%d,"NG")' % (kcols["res"],FIRST,kcols["res"],LAST); wsK["U5"].font=f_red
+wsK["U5"]='="Số hàng NG: "&COUNTIF(%s%d:%s%d,"NG")' % (kcols["res"],FIRST,kcols["res"],LASTX); wsK["U5"].font=f_red
 
 groups = [("Tiết diện","name","pos"),("Trọng tâm","aT","aB"),("Thép lớp trên","MT","ckT"),("Thép lớp dưới","MB","ckB"),
           ("Thép đai","Q","ckQ"),("Kiểm tra vết nứt","Mnh","ckC"),("Độ võng","f","ckF"),("Kết luận","res","res"),
@@ -401,7 +403,7 @@ for i,(nm,et,ps,top,bot,sw) in enumerate(exk):
     for k,val in zip(("nsw","dsw","sw"),sw): wsK[f"{kcols[k]}{rr}"]=val
 # điều kiện màu
 red = PatternFill("solid", bgColor="FF0000", fgColor="FF0000")
-rng = f"A{FIRST}:{kcols['res']}{LAST}"
+rng = f"A{FIRST}:{kcols['res']}{LASTX}"
 wsK.conditional_formatting.add(rng, CellIsRule(operator="equal", formula=['"NG"'], fill=red, font=Font(name=F,bold=True,color="FFFFFF")))
 wsK.conditional_formatting.add(rng, CellIsRule(operator="equal", formula=['"OK"'], font=Font(name=F,bold=True,color="00B050")))
 wsK.conditional_formatting.add(rng, CellIsRule(operator="equal", formula=['"Ok"'], font=Font(name=F,bold=True,color="00B050")))
@@ -420,10 +422,10 @@ wsD["A1"] = "THUYẾT MINH TÍNH TOÁN CHI TIẾT MỘT MẶT CẮT DẦM"; wsD[
 for j in range(1,7): wsD.cell(1,j).fill = fill(GREEN_T)
 wsD["A3"] = "Số thứ tự hàng (1 = hàng đầu của sheet KiemTra):"; wsD["A3"].font = f_bold
 wsD["D3"] = 2; wsD["D3"].font = f_in; wsD["D3"].fill = IN_FILL; wsD["D3"].border = box; wsD["D3"].alignment = ctr
-dvr = DataValidation(type="whole", operator="between", formula1="1", formula2=str(NROWS)); wsD.add_data_validation(dvr); dvr.add("D3")
+dvr = DataValidation(type="whole", operator="between", formula1="1", formula2=str(MAXROWS)); wsD.add_data_validation(dvr); dvr.add("D3")
 wsD["A4"] = "Dầm / vị trí:"; wsD["A4"].font = f_bold
-wsD["D4"] = f'=INDEX(KiemTra!$A${FIRST}:$A${LAST},$D$3)&"  –  "&INDEX(KiemTra!$E${FIRST}:$E${LAST},$D$3)'; wsD["D4"].font = f_bold
-def IDX(name): return f"INDEX(TinhToan!${tcols[name]}${FIRST}:${tcols[name]}${LAST},$D$3)"
+wsD["D4"] = f'=INDEX(KiemTra!$A${FIRST}:$A${LASTX},$D$3)&"  –  "&INDEX(KiemTra!$E${FIRST}:$E${LASTX},$D$3)'; wsD["D4"].font = f_bold
+def IDX(name): return f"INDEX(TinhToan!${tcols[name]}${FIRST}:${tcols[name]}${LASTX},$D$3)"
 rows = [
  ("1. TIẾT DIỆN VÀ BỐ TRÍ THÉP",None,None,None,None),
  ("Bề rộng b","b","bw","mm","Từ ETABS"),("Chiều cao h","h","hh","mm","Từ ETABS"),

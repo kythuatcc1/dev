@@ -10,7 +10,7 @@ Private Const SH_CFG As String = "CauHinh"
 Private Const SH_DATA As String = "ETABS_Data"
 Private Const SH_KT As String = "KiemTra"
 Private Const FIRST_ROW As Long = 10
-Private Const LAST_ROW As Long = 249
+Private Const MAX_ROW As Long = 3009          ' toi da 3000 hang (1000 dam)
 Private Const COMBO_ROW0 As Long = 55
 Private Const COMBO_N As Long = 60
 
@@ -151,7 +151,7 @@ Public Sub LayDuLieuETABS()
                 r = TimHang(wsD, key)
                 If r = 0 Then
                     r = HangTrong(wsD)
-                    If r = 0 Then MsgBox "Het cho (toi da " & (LAST_ROW - FIRST_ROW + 1) & " hang).", vbExclamation: Exit For
+                    If r = 0 Then MsgBox "Het cho (toi da " & (MAX_ROW - FIRST_ROW + 1) & " hang).", vbExclamation: Exit For
                     wsK.Cells(r, 1).Value = fl(0) & "-" & fl(13)
                     wsK.Cells(r, 2).Value = fl(1)
                     wsK.Cells(r, 5).Value = fl(5)
@@ -171,16 +171,52 @@ Public Sub LayDuLieuETABS()
     MsgBox "Da lay " & nDam & " dam tu ETABS. Hay nhap bo tri thep o sheet KiemTra.", vbInformation
 End Sub
 
+Private Function LastRow() As Long
+    ' hang cuoi dang co cong thuc (TinhToan cot A)
+    LastRow = ThisWorkbook.Worksheets("TinhToan").Cells(ThisWorkbook.Worksheets("TinhToan").Rows.Count, 1).End(xlUp).Row
+End Function
+
+Private Sub MoRongHang(ByVal n As Long)
+    ' keo cong thuc xuong them n hang (KiemTra, TinhToan, ETABS_Data), xoa du lieu nhap o hang moi
+    Dim l As Long: l = LastRow()
+    If l + n > MAX_ROW Then n = MAX_ROW - l
+    If n <= 0 Then Exit Sub
+    Dim nm As Variant, ws As Worksheet, c As Long
+    Application.ScreenUpdating = False
+    For Each nm In Array(SH_KT, SH_DATA, "TinhToan")
+        Set ws = ThisWorkbook.Worksheets(nm)
+        Select Case nm
+            Case SH_KT: c = 47
+            Case SH_DATA: c = 14
+            Case Else: c = ws.Cells(9, ws.Columns.Count).End(xlToLeft).Column
+        End Select
+        ws.Range(ws.Cells(l, 1), ws.Cells(l, c)).Copy ws.Range(ws.Cells(l + 1, 1), ws.Cells(l + n, c))
+    Next
+    Application.CutCopyMode = False
+    With ThisWorkbook.Worksheets(SH_KT)
+        .Range("A" & l + 1 & ":B" & l + n).ClearContents
+        .Range("E" & l + 1 & ":E" & l + n).ClearContents
+        .Range("U" & l + 1 & ":W" & l + n).ClearContents
+        .Range("AJ" & l + 1 & ":AU" & l + n).ClearContents
+    End With
+    ThisWorkbook.Worksheets(SH_DATA).Range("A" & l + 1 & ":M" & l + n).ClearContents
+    Application.ScreenUpdating = True
+End Sub
+
 Private Function TimHang(ws As Worksheet, ByVal key As String) As Long
     Dim r As Long
-    For r = FIRST_ROW To LAST_ROW
+    For r = FIRST_ROW To LastRow()
         If ws.Cells(r, 14).Value = key Then TimHang = r: Exit Function
     Next
 End Function
 
 Private Function HangTrong(ws As Worksheet) As Long
     Dim r As Long
-    For r = FIRST_ROW To LAST_ROW
+    For r = FIRST_ROW To LastRow()
+        If Len(ws.Cells(r, 2).Value) = 0 Then HangTrong = r: Exit Function
+    Next
+    MoRongHang 300                                   ' het cho -> mo rong them 300 hang
+    For r = FIRST_ROW To LastRow()
         If Len(ws.Cells(r, 2).Value) = 0 Then HangTrong = r: Exit Function
     Next
 End Function
@@ -195,11 +231,11 @@ Public Sub XoaDuLieuCu()
     Dim wsD As Worksheet, wsK As Worksheet
     Set wsD = ThisWorkbook.Worksheets(SH_DATA): Set wsK = ThisWorkbook.Worksheets(SH_KT)
     Application.ScreenUpdating = False
-    wsD.Range("A" & FIRST_ROW & ":M" & LAST_ROW).ClearContents
-    wsK.Range("A" & FIRST_ROW & ":B" & LAST_ROW).ClearContents
-    wsK.Range("E" & FIRST_ROW & ":E" & LAST_ROW).ClearContents
-    wsK.Range("U" & FIRST_ROW & ":W" & LAST_ROW).ClearContents
-    wsK.Range("AJ" & FIRST_ROW & ":AU" & LAST_ROW).ClearContents
+    wsD.Range("A" & FIRST_ROW & ":M" & MAX_ROW).ClearContents
+    wsK.Range("A" & FIRST_ROW & ":B" & MAX_ROW).ClearContents
+    wsK.Range("E" & FIRST_ROW & ":E" & MAX_ROW).ClearContents
+    wsK.Range("U" & FIRST_ROW & ":W" & MAX_ROW).ClearContents
+    wsK.Range("AJ" & FIRST_ROW & ":AU" & MAX_ROW).ClearContents
     Application.ScreenUpdating = True
     Application.Calculate
     MsgBox "Da xoa du lieu cu. Bam 'Lay du lieu ETABS' de nap mo hinh moi.", vbInformation
@@ -207,13 +243,13 @@ End Sub
 
 Public Sub XoaNoiLuc()
     If MsgBox("Xoa noi luc / kich thuoc ETABS (giu ten dam, vi tri va bo tri thep)?", vbYesNo + vbQuestion, "Xoa noi luc") = vbNo Then Exit Sub
-    ThisWorkbook.Worksheets(SH_DATA).Range("C" & FIRST_ROW & ":M" & LAST_ROW).ClearContents
+    ThisWorkbook.Worksheets(SH_DATA).Range("C" & FIRST_ROW & ":M" & MAX_ROW).ClearContents
     Application.Calculate
 End Sub
 
 Public Sub TinhLai()
     Application.CalculateFull
-    Dim n As Long: n = Application.WorksheetFunction.CountIf(ThisWorkbook.Worksheets(SH_KT).Range("AH" & FIRST_ROW & ":AH" & LAST_ROW), "NG")
+    Dim n As Long: n = Application.WorksheetFunction.CountIf(ThisWorkbook.Worksheets(SH_KT).Range("AH" & FIRST_ROW & ":AH" & MAX_ROW), "NG")
     MsgBox "Xong. So hang NG: " & n, IIf(n > 0, vbExclamation, vbInformation)
 End Sub
 
