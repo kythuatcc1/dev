@@ -286,7 +286,10 @@ namespace CC1Scaffold.Acad
         }
 
         [CommandMethod("CC1BANG")]
-        public void ShowTableUi() => WebForm.ShowTable();
+        public void ShowTableUi() => SectionsForm.ShowIt();
+
+        [CommandMethod("CC1BANGW")]
+        public void ShowTableWeb() => WebForm.ShowTable();
 
         [CommandMethod("CC1UI")]
         public void ShowWebUi() => WebForm.ShowUi();

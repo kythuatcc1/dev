@@ -63,5 +63,5 @@ Gia dinh mac dinh coppha: xa go 50x100, van 18 (chua co thong so rieng tu nguoi 
 ## Giao dien WebView2 (CC1UI)
 `CC1UI` mo cua so rieng (HTML/JS qua WebView2, thu muc `Contents/ui`), tu mo khi nap plugin. Tab Mat cat: chon buoc chong, thong so, hinh SVG cap nhat truc tiep, nut ve CC1MX/CC1MC. Neu thieu WebView2 Runtime se tu chuyen ve bang CC1PAL.
 
-## Bang mat cat nhieu dong (CC1BANG)
+## Bang mat cat nhieu dong (CC1BANG, cua so WinForms goc; CC1BANGW = ban WebView2)
 Cua so rieng kieu KATA: 1 Them mat cat (buoc, so nhip/day tuy y, nhieu cao do), 2 Thong so chung, 3 Bang kiem tra/chinh sua (check, sua truc tiep, hinh mat cat ben phai), 4 Ghi cac dong da check vao ban ve (`CC1BANGVE`, xep ngang/doc). Bang tu luu va khoi phuc o `%LOCALAPPDATA%\CC1Scaffold\rows.json`.

@@ -54,7 +54,7 @@ namespace CC1Scaffold.Acad
     }
 
     /// <summary>Hinh minh hoa mat cat, ve bang GDI+ tu cung bo giai (SectionPlanner) voi lenh CC1MX.</summary>
-    class SectionPreview : Panel
+    public class SectionPreview : Panel
     {
         SectionResult? _res; string? _msg;
         public SectionPreview() { DoubleBuffered = true; BackColor = Color.FromArgb(34, 40, 49); ResizeRedraw = true; }
