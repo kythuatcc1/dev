@@ -93,10 +93,10 @@ const host={
    if(e.type==='checkbox')e.checked=v==='1';else if(e.tagName==='SELECT'&&![...e.options].some(o=>o.value===v)){const o=document.createElement('option');o.textContent=v;e.appendChild(o);e.value=v}else e.value=v});
    if(d._roH!==undefined)$('#height').readOnly=d._roH==='1'},
  lists(t){const d=parse(t);const L=k=>(d[k]||'').split('\n').filter(x=>x);
-   fill($('#story'),L('stories'));['matCol','matWall','matBeam'].forEach(i=>fill($('#'+i),L('mats')));fill($('#spring'),L('springs'))},
+   fill($('#story'),L('stories'));['matCol','matWall','matBeam'].forEach(i=>fill($('#'+i),L('mats')));fill($('#spring'),L('springs'));save();if($('#story').value)send('story:'+$('#story').value)},
  conn(t){const[ok,m]=dec(t).split('\t');$('#dot').className='dot '+(ok==='1'?'ok':'bad');$('#model').textContent=ok==='1'?m:'mất kết nối'},
  status(t){$('#status').textContent=dec(t)}, hb(t){$('#hb').textContent=dec(t)},
- layers(t){const L=dec(t).split('\n').filter(x=>x);$$('.ly').forEach(s=>fill(s,L))}
+ layers(t){const L=dec(t).split('\n').filter(x=>x);$$('.ly').forEach(s=>fill(s,L));save()}
 };
 $$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.remove('on'));$$('section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.t).classList.add('on')});
 document.addEventListener('change',e=>{if(e.target.id==='story')send('story:'+e.target.value);save()});
