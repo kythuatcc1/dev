@@ -33,9 +33,7 @@ Public Sub EtabsApi_TaoSheet()
     ws.Range("B3").Value = "Lenh chay Python": ws.Range("C3").Value = "py -3"
     ws.Range("C3").Interior.Color = RGB(255, 242, 204): ws.Range("C3").Font.Color = RGB(0, 0, 255)
     ws.Range("D3").Value = "(cai 1 lan: Cai_Python.bat; etabs_bridge.py de CANH file Excel)"
-    ws.Range("B4").Value = "Tien to tiet dien tinh bang mm": ws.Range("C4").Value = "D"
-    ws.Range("C4").Interior.Color = RGB(255, 242, 204): ws.Range("C4").Font.Color = RGB(0, 0, 255)
-    ws.Range("D4").Value = "(vd D200X400 = mm; ten khac, vd B60x60 = cm, tu nhan x10 ra mm)"
+    DatDonViTietDien ws
     ws.Range("B5").Value = "Cach dung:"
     ws.Range("B5").Font.Bold = True
     ws.Range("B6").Value = "1) Mo ETABS, mo mo hinh, Run Analysis.   2) Bam 'Nap combo' roi chon x o cot 'Chon' (combo dung de lay luc)."
@@ -291,17 +289,29 @@ Public Sub EtabsApi_LocSoLieu()
     Application.ScreenUpdating = True
 End Sub
 
-' Cot V (b) va W (h) cua 'loc sl': doc tiet dien dang <chu><b>X<h> khong phan biet hoa/thuong.
-' Tien to khai bao o 'ETABS API'!C4 (mac dinh D) -> mm; tien to khac (vd B60x60) -> cm, nhan 10 ra mm.
+' Chon don vi kich thuoc tiet dien dam (ten tiet dien ETABS, vd B60x60 / D200X400):
+'   mm = so trong ten la mm | cm = so trong ten la cm (x10 ra mm) | Theo tien to = chu D -> mm, chu khac -> cm
+Private Sub DatDonViTietDien(ws As Worksheet)
+    ws.Range("B4").Value = "Don vi kich thuoc tiet dien"
+    Dim v As String: v = CStr(ws.Range("C4").Value)
+    If v <> "mm" And v <> "cm" Then ws.Range("C4").Value = "Theo tien to"
+    With ws.Range("C4")
+        .Interior.Color = RGB(255, 242, 204): .Font.Color = RGB(0, 0, 255): .HorizontalAlignment = xlCenter
+        .Validation.Delete
+        .Validation.Add Type:=xlValidateList, AlertStyle:=xlValidAlertStop, Formula1:="mm,cm,Theo tien to"
+    End With
+    ws.Range("D4").Value = "(Theo tien to: D200X400 = mm, B60x60 = cm. Doi xong bam 'Loc so lieu')"
+End Sub
+
+' Cot V (b) va W (h) cua 'loc sl': doc tiet dien dang <chu><b>X<h>, khong phan biet hoa/thuong, ra mm.
 Private Sub SuaCongThucTietDien(ws As Worksheet)
     Dim a As Worksheet: Set a = Sh()
-    If Len(CStr(a.Range("C4").Value)) = 0 Then
-        a.Range("B4").Value = "Tien to tiet dien tinh bang mm": a.Range("C4").Value = "D"
-    End If
-    Dim u As String, f0 As String, k As String
+    DatDonViTietDien a
+    Dim u As String, f0 As String, k As String, c As String
     u = "UPPER(U4)"
+    c = "'" & SH_API & "'!$C$4"
     f0 = "MIN(FIND({0,1,2,3,4,5,6,7,8,9}," & u & "&""0123456789""))"
-    k = "IF(LEFT(" & u & ",LEN('" & SH_API & "'!$C$4))=UPPER('" & SH_API & "'!$C$4),1,10)"
+    k = "IF(" & c & "=""mm"",1,IF(" & c & "=""cm"",10,IF(LEFT(" & u & ",1)=""D"",1,10)))"
     On Error Resume Next
     ws.Range("V4").Formula = "=VALUE(MID(" & u & "," & f0 & ",FIND(""X""," & u & ")-" & f0 & "))*" & k
     If Err.Number <> 0 Then MsgBox "Khong ghi duoc cong thuc o V4 (co the dang nam trong vung mang): " & Err.Description, vbExclamation: Err.Clear
