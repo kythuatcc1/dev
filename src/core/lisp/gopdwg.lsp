@@ -149,8 +149,8 @@
         (cond
           ((member ty '("CIRCLE" "ARC")) (if (setq r (cdr (assoc 40 e))) (setq bb (gop-bb-pad bb r))))
           ((= ty "ELLIPSE") (if (setq v (cdr (assoc 11 e))) (setq bb (gop-bb-pad bb (sqrt (+ (* (car v) (car v)) (* (cadr v) (cadr v))))))))
-          ((= ty "TEXT") (setq bb (gop-bb-pad bb (* (max 1 (strlen (vl-princ-to-string (cdr (assoc 1 e))))) (if (cdr (assoc 40 e)) (cdr (assoc 40 e)) 0.0)))))
-          ((= ty "MTEXT") (setq bb (gop-bb-pad bb (max (if (cdr (assoc 41 e)) (cdr (assoc 41 e)) 0.0) (* 10.0 (if (cdr (assoc 40 e)) (cdr (assoc 40 e)) 0.0))))))))
+          ((= ty "TEXT") (setq bb (gop-bb-pad bb (min 30000.0 (* (max 1 (strlen (vl-princ-to-string (cdr (assoc 1 e))))) (if (cdr (assoc 40 e)) (cdr (assoc 40 e)) 0.0))))))
+          ((= ty "MTEXT") (setq bb (gop-bb-pad bb (min 30000.0 (max (if (cdr (assoc 41 e)) (cdr (assoc 41 e)) 0.0) (* 10.0 (if (cdr (assoc 40 e)) (cdr (assoc 40 e)) 0.0)))))))))
       bb)))
 
 (defun gop-block-bbox (nm / c d en bb)
@@ -176,6 +176,8 @@
   (cond
     ((null p) nil)
     ((null bb) (list (car p) (cadr p) (car p) (cadr p)))
+    ;; khoi co vung bao bat thuong (lon > 5e5) -> chi dung diem chen, tranh keo ca ban ve vao
+    ((or (> (- (caddr bb) (car bb)) 5e5) (> (- (cadddr bb) (cadr bb)) 5e5)) (list (car p) (cadr p) (car p) (cadr p)))
     (T
      (setq cs (cos rot) sn (sin rot))
      (foreach c (list (list (car bb) (cadr bb)) (list (caddr bb) (cadr bb)) (list (caddr bb) (cadddr bb)) (list (car bb) (cadddr bb)))
@@ -275,6 +277,9 @@
   (gop-setvar "CTAB" "Model")
   (if (/= (strcase (getvar "CTAB")) "MODEL") (command "_.MODEL"))
   (gop-log (strcat "CTAB hien tai: " (getvar "CTAB")))
+  (gop-log (strcat "Nguon: INSUNITS=" (vl-princ-to-string (getvar "INSUNITS")) " UCSORG=" (vl-princ-to-string (getvar "UCSORG"))
+                   " UCSXDIR=" (vl-princ-to-string (getvar "UCSXDIR")) " MEASUREMENT=" (vl-princ-to-string (getvar "MEASUREMENT"))))
+  (command "_.UCS" "_W")
   ;; chan doan model space
   (setq allss (ssget "_X" '((410 . "Model"))))
   (gop-log (strcat "Model co " (itoa (if allss (sslength allss) 0)) " doi tuong; EXTMIN=" (vl-princ-to-string (getvar "EXTMIN")) " EXTMAX=" (vl-princ-to-string (getvar "EXTMAX"))))
@@ -457,7 +462,7 @@
   (if (null names) (gop-log "CANH BAO: khong co xref khung trong ban ve")))
 
 ;; kiem tra sau gop: viewport nao khong co doi tuong trong cua so nhin thi canh bao
-(defun gop-verify (lays / allss bbl j e bb lay vps i ve win n ssx it)
+(defun gop-verify (lays / allss bbl j e bb lay vps i ve win n ssx it sg)
   (setq *gop-bbc* nil bbl nil j 0)
   (setq allss (ssget "_X" '((410 . "Model"))))
   (if allss
@@ -477,10 +482,31 @@
             (setq win (gop-vp-window ve) n 0 ssx (ssadd))
             (foreach it bbl (if (gop-bb-hit (cdr it) win) (progn (ssadd (car it) ssx) (setq n (1+ n)))))
             (gop-log (strcat "KIEM TRA [" lay "] vp" (itoa i) ": " (itoa n) " doi tuong trong cua so " (vl-princ-to-string (car win)) "->" (vl-princ-to-string (cadr win))))
+            (setq sg nil)
+            (gop-setvar "CTAB" "Model")
+            (vl-catch-all-apply '(lambda () (command "_.ZOOM" "_W" (car win) (cadr win))))
+            (gop-cancel)
+            (setq sg (ssget "_C" (car win) (cadr win)))
+            (vl-catch-all-apply 'gop-hist (list sg (strcat lay " vp" (itoa i) " [ssget sau ZOOM W]")))
+            (if (and (= n 0) sg (> (sslength sg) 0)) (setq n (sslength sg)))
+            (gop-setvar "CTAB" lay)
             (if (> n 0) (vl-catch-all-apply 'gop-hist (list ssx (strcat lay " vp" (itoa i))))
               (gop-log (strcat "CANH BAO: layout [" lay "] viewport " (itoa i) " TRONG (khong co doi tuong trong vung nhin)")))))
         (setq i (1+ i)))))
   (gop-setvar "CTAB" "Model"))
+
+;; log vi tri mau cua doi tuong tao sau `le` (de biet noi dung roi o dau)
+(defun gop-sample-new (le / en e ty cnt k)
+  (setq en (if le (entnext le) (entnext)) cnt nil k 0)
+  (while (and en (< k 40))
+    (setq e (entget en) ty (cdr (assoc 0 e)))
+    (if (and (member ty '("MTEXT" "TEXT" "INSERT" "OLE2FRAME" "LWPOLYLINE" "WIPEOUT" "MULTILEADER" "LINE"))
+             (< (if (setq cnt (cdr (assoc ty *gop-smp*))) cnt 0) 3))
+      (progn
+        (setq *gop-smp* (if (assoc ty *gop-smp*) (subst (cons ty (1+ (if cnt cnt 0))) (assoc ty *gop-smp*) *gop-smp*) (cons (cons ty 1) *gop-smp*)))
+        (setq k (1+ k))
+        (gop-log (strcat "    mau " ty " layer=" (vl-princ-to-string (cdr (assoc 8 e))) " p10=" (vl-princ-to-string (cdr (assoc 10 e))) " ten=" (vl-princ-to-string (cdr (assoc 2 e))) " scale=" (vl-princ-to-string (cdr (assoc 41 e)))))))
+    (setq en (entnext en))))
 
 (defun gop-unique-name (nm / base k)
   (setq base nm k 1)
@@ -488,9 +514,15 @@
     (setq k (1+ k) nm (strcat base " (" (itoa k) ")")))
   nm)
 
-(defun gop-merge ( / ss n lay new before le nb newlays)
+(defun gop-merge ( / ss n lay new before le nb newlays insu0)
   (setq *error* gop-err)
   (gop-init)
+  (setq insu0 (getvar "INSUNITS"))
+  (gop-log (strcat "Ban gop: INSUNITS=" (vl-princ-to-string insu0) " UCSORG=" (vl-princ-to-string (getvar "UCSORG")) " MEASUREMENT=" (vl-princ-to-string (getvar "MEASUREMENT"))))
+  (command "_.UCS" "_W")
+  (gop-setvar "INSUNITS" 0)
+  (gop-setvar "INSUNITSDEFSOURCE" 0)
+  (gop-setvar "INSUNITSDEFTARGET" 0)
   ;; 1) don dep khung/model cua file nen
   (gop-setvar "CTAB" "Model")
   (setq ss (ssget "_X" '((410 . "Model"))))
@@ -509,6 +541,8 @@
     (setq le (entlast))
     (command "_.-INSERT" (nth 2 s) (list (nth 3 s) (nth 4 s) 0.0) 1 1 0)
     (command "_.EXPLODE" (entlast))
+    (setq *gop-smp* nil)
+    (gop-sample-new le)
     (setq nb (gop-newbbox le))
     (gop-log (strcat "  Offset dx=" (rtos (nth 3 s) 2 1) " dy=" (rtos (nth 4 s) 2 1) "; vung noi dung moi thuc te: " (vl-princ-to-string nb)))
     (setq ss (ssget "_X" '((410 . "Model"))))
@@ -527,6 +561,7 @@
           (gop-shift-vps new (nth 3 s) (nth 4 s))))))
   ;; 4) xoa layout tam, sua duong dan xref khung
   (foreach l *gop-tmp* (command "_.-LAYOUT" "_D" l))
+  (gop-setvar "INSUNITS" insu0)
   (gop-fix-frame-xrefs (cadr (car *gop-xrefs*)))
   ;; 4b) kiem tra: moi viewport phai co doi tuong trong cua so nhin
   (gop-setvar "CTAB" "Model")
