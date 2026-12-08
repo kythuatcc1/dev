@@ -83,6 +83,47 @@
   (gop-log (strcat "So doi tuong co diem 10 trong tung cua so: " (vl-princ-to-string cnt)))
   k)
 
+;; thong ke loai doi tuong cua tap chon (de biet loai nao bi roi qua cac buoc)
+(defun gop-hist (ss label / i e ty al c out)
+  (setq i 0 al nil)
+  (if ss
+    (while (< i (sslength ss))
+      (setq ty (cdr (assoc 0 (entget (ssname ss i)))))
+      (if (setq c (assoc ty al))
+        (setq al (subst (cons ty (1+ (cdr c))) c al))
+        (setq al (cons (cons ty 1) al)))
+      (setq i (1+ i))))
+  (setq al (vl-sort al '(lambda (a b) (> (cdr a) (cdr b)))) out "")
+  (foreach c al (setq out (strcat out (car c) "=" (itoa (cdr c)) " ")))
+  (gop-log (strcat "KIEU [" label "] tong " (itoa (if ss (sslength ss) 0)) ": " out)))
+
+;; liet ke chi tiet cac loai de roi/khong chon duoc; wins de danh dau co nam trong cua so
+(defun gop-special (ss wins / i e ty k)
+  (setq i 0 k 0)
+  (while (and ss (< i (sslength ss)) (< k 40))
+    (setq e (entget (ssname ss i)) ty (cdr (assoc 0 e)))
+    (if (member ty '("OLE2FRAME" "IMAGE" "ACAD_PROXY_ENTITY" "3DSOLID" "MESH" "MLEADER" "REGION" "BODY" "SURFACE" "WIPEOUT" "UNDERLAY" "PDFUNDERLAY" "DGNUNDERLAY" "ACAD_TABLE" "TABLE" "LIGHT" "HELIX" "ARC_DIMENSION" "ACAD_PROXY"))
+      (progn
+        (setq k (1+ k))
+        (gop-log (strcat "  DB " ty " layer=" (vl-princ-to-string (cdr (assoc 8 e)))
+                         " p10=" (vl-princ-to-string (cdr (assoc 10 e))) " p11=" (vl-princ-to-string (cdr (assoc 11 e)))
+                         " trong-cua-so=" (if (gop-ent-in-wins e wins) "co" "khong")))))
+    (setq i (1+ i))))
+
+;; xref trong ban ve va layer bi khoa
+(defun gop-xref-diag ( / b nm)
+  (setq b (tblnext "BLOCK" T))
+  (while b
+    (if (/= 0 (logand 4 (cdr (assoc 70 b))))
+      (gop-log (strcat "  XREF [" (cdr (assoc 2 b)) "] duong dan=" (vl-princ-to-string (cdr (assoc 1 b))) " co70=" (itoa (cdr (assoc 70 b))))))
+    (setq b (tblnext "BLOCK"))))
+(defun gop-locked-layers ( / l out)
+  (setq l (tblnext "LAYER" T) out "")
+  (while l
+    (if (/= 0 (logand 4 (cdr (assoc 70 l)))) (setq out (strcat out (cdr (assoc 2 l)) "; ")))
+    (setq l (tblnext "LAYER")))
+  (gop-log (strcat "Layer khoa: " out)))
+
 ;; huy lenh dang do (neu lenh loi giua chung)
 (defun gop-cancel ( / k) (setq k 0) (while (and (< k 5) (> (getvar "CMDACTIVE") 0)) (command) (setq k (1+ k))))
 
@@ -181,6 +222,10 @@
     (setq lyr (tblnext "LAYER")))
   (gop-log (strcat "So layer dong bang/tat: " (itoa fz) "; so layer khoa: " (itoa lk)))
   (if allss (vl-catch-all-apply 'gop-pt-diag (list allss (mapcar 'gop-vp-window (reverse vl)))))
+  (vl-catch-all-apply 'gop-hist (list allss "Model goc"))
+  (if allss (vl-catch-all-apply 'gop-special (list allss (mapcar 'gop-vp-window (reverse vl)))))
+  (vl-catch-all-apply 'gop-xref-diag nil)
+  (vl-catch-all-apply 'gop-locked-layers nil)
   ;; pha B: chon trong model theo cua so tung viewport
   (foreach e (reverse vl)
     (setq win (gop-vp-window e))
@@ -204,6 +249,7 @@
   (if (and xmin (> (sslength un) 0))
     (progn
       (gop-log (strcat "Chon " (itoa (sslength un)) " doi tuong; vung " (rtos xmin 2 1) "," (rtos ymin 2 1) " -> " (rtos xmax 2 1) "," (rtos ymax 2 1)))
+      (vl-catch-all-apply 'gop-hist (list un "da chon"))
       (command "_.-WBLOCK" *gop-wb* "" '(0.0 0.0 0.0) un "")
       (if (findfile *gop-wb*)
         (progn
@@ -337,6 +383,7 @@
     (command "_.EXPLODE" (entlast))
     (setq ss (ssget "_X" '((410 . "Model"))))
     (gop-log (strcat "  Da chen + ra model space; model co " (itoa (if ss (sslength ss) 0)) " doi tuong"))
+    (vl-catch-all-apply 'gop-hist (list ss "Model sau chen"))
     (foreach lay (gop-read-lines (nth 5 s))
       (setq before (gop-layoutlist))
       (command "_.-LAYOUT" "_T" (nth 1 s) lay)
