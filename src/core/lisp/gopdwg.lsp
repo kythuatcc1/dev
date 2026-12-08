@@ -83,6 +83,19 @@
   (gop-log (strcat "So doi tuong co diem 10 trong tung cua so: " (vl-princ-to-string cnt)))
   k)
 
+;; huy lenh dang do (neu lenh loi giua chung)
+(defun gop-cancel ( / k) (setq k 0) (while (and (< k 5) (> (getvar "CMDACTIVE") 0)) (command) (setq k (1+ k))))
+
+;; entity co diem group 10/11 nam trong 1 trong cac cua so ((x0 y0 z)(x1 y1 z))
+(defun gop-ent-in-wins (e wins / hit g w)
+  (foreach g e
+    (if (and (not hit) (member (car g) '(10 11)) (listp (cdr g)) (numberp (cadr g)) (numberp (caddr g)))
+      (foreach w wins
+        (if (and (>= (cadr g) (car (car w))) (<= (cadr g) (car (cadr w)))
+                 (>= (caddr g) (cadr (car w))) (<= (caddr g) (cadr (cadr w))))
+          (setq hit T)))))
+  hit)
+
 (defun gop-vp-center (ent / e c tg)
   (setq e (entget ent) c (cdr (assoc 12 e)) tg (cdr (assoc 17 e)))
   (list (+ (car c) (if tg (car tg) 0.0)) (+ (cadr c) (if tg (cadr tg) 0.0))))
@@ -129,7 +142,7 @@
 
 ;; ---------------------------------------------------------------- trich model space theo viewport cua cac layout chon
 (defun gop-extract ( / all un xmin ymin xmax ymax lay vps i e win s j res n nf vl allss bb cw
-                       lyr fz)
+                       lyr fz lk wl)
   (setq *error* gop-err)
   (gop-init)
   (setq all (gop-layoutlist) un (ssadd) n 0 vl nil)
@@ -161,11 +174,12 @@
   ;; chan doan model space
   (setq allss (ssget "_X" '((410 . "Model"))))
   (gop-log (strcat "Model co " (itoa (if allss (sslength allss) 0)) " doi tuong; EXTMIN=" (vl-princ-to-string (getvar "EXTMIN")) " EXTMAX=" (vl-princ-to-string (getvar "EXTMAX"))))
-  (setq fz 0 lyr (tblnext "LAYER" T))
+  (setq fz 0 lk 0 lyr (tblnext "LAYER" T))
   (while lyr
     (if (or (= 1 (logand 1 (cdr (assoc 70 lyr)))) (< (cdr (assoc 62 lyr)) 0)) (setq fz (1+ fz)))
+    (if (/= 0 (logand 4 (cdr (assoc 70 lyr)))) (setq lk (1+ lk)))
     (setq lyr (tblnext "LAYER")))
-  (gop-log (strcat "So layer dong bang/tat: " (itoa fz)))
+  (gop-log (strcat "So layer dong bang/tat: " (itoa fz) "; so layer khoa: " (itoa lk)))
   (if allss (vl-catch-all-apply 'gop-pt-diag (list allss (mapcar 'gop-vp-window (reverse vl)))))
   ;; pha B: chon trong model theo cua so tung viewport
   (foreach e (reverse vl)
@@ -178,6 +192,15 @@
     (gop-log (strcat "  cua so " (vl-princ-to-string (car win)) " -> " (vl-princ-to-string (cadr win))
                      " chon duoc " (itoa (if s (sslength s) 0))))
     (if s (while (< j (sslength s)) (ssadd (ssname s j) un) (setq j (1+ j)))))
+  ;; bo sung: doi tuong co diem 10/11 trong cua so nhung ssget bo sot
+  (if (and xmin allss)
+    (progn
+      (setq wl (mapcar 'gop-vp-window (reverse vl)) j 0 n 0)
+      (while (< j (sslength allss))
+        (if (gop-ent-in-wins (entget (ssname allss j)) wl)
+          (progn (ssadd (ssname allss j) un) (setq n (1+ n))))
+        (setq j (1+ j)))
+      (gop-log (strcat "Chon bo sung theo diem group 10/11: " (itoa n) " doi tuong (da co " (itoa (sslength un)) " sau khi gop)"))))
   (if (and xmin (> (sslength un) 0))
     (progn
       (gop-log (strcat "Chon " (itoa (sslength un)) " doi tuong; vung " (rtos xmin 2 1) "," (rtos ymin 2 1) " -> " (rtos xmax 2 1) "," (rtos ymax 2 1)))
@@ -235,7 +258,7 @@
   (if (findfile *gop-out*) (gop-done ok) (gop-done nil)))
 
 ;; ---------------------------------------------------------------- gop
-(defun gop-vp-try (ent dx dy mode / e c fl e2 want h vid r)
+(defun gop-vp-try (ent dx dy mode / e c fl e2 want h vid r lk cm)
   (setq e (entget ent) c (cdr (assoc 12 e)) fl (cdr (assoc 90 e)) h (cdr (assoc 45 e)) vid (cdr (assoc 69 e)))
   (setq want (list (+ (car (gop-vp-center ent)) dx) (+ (cadr (gop-vp-center ent)) dy)))
   (cond
@@ -246,17 +269,24 @@
      (setq e2 (subst (cons 12 (list (+ (car c) dx) (+ (cadr c) dy) (if (caddr c) (caddr c) 0.0))) (assoc 12 e) e))
      (if (and fl (/= 0 (logand fl 16384))) (setq e2 (subst (cons 90 (- fl 16384)) (assoc 90 e2) e2)))
      (setq r (vl-catch-all-apply 'entmod (list e2))))
-    ((= mode 3)
+    ((or (= mode 3) (= mode 4))
+     (setq lk (and fl (/= 0 (logand fl 16384))) cm (if (= mode 3) "_.MVIEW" "_.-VPORTS"))
      (setq r (vl-catch-all-apply
                '(lambda ()
+                  (if lk (command cm "_L" "_OFF" ent ""))
                   (command "_.MSPACE")
                   (setvar "CVPORT" vid)
                   (command "_.ZOOM" "_C" (list (car want) (cadr want) 0.0) h)
-                  (command "_.PSPACE")))))
+                  (command "_.PSPACE")
+                  (if lk (command cm "_L" "_ON" ent "")))))
+     (gop-cancel)
+     (if (vl-catch-all-error-p r) (gop-log (strcat "    loi: " (vl-catch-all-error-message r))))
+     (if (/= (strcase (getvar "CTAB")) (strcase *gop-cur-lay*)) (gop-setvar "CTAB" *gop-cur-lay*)))
     (T nil))
   (gop-close (gop-vp-center ent) want))
 
 (defun gop-shift-vps (lay dx dy / ss i ent e n ok m fl)
+  (setq *gop-cur-lay* lay)
   (gop-setvar "CTAB" lay)
   (gop-log (strcat "  CTAB=" (getvar "CTAB")))
   (setq ss (gop-viewports lay) i 0 n 0)
@@ -269,7 +299,7 @@
           (gop-log (strcat "  vp" (itoa i) " id=" (vl-princ-to-string (cdr (assoc 69 e))) " co90=" (vl-princ-to-string fl)
                            " layer=" (vl-princ-to-string (cdr (assoc 8 e)))
                            " entmod-khong-doi=" (if (vl-catch-all-error-p (vl-catch-all-apply 'entmod (list e))) "LOI" (if (entmod e) "ok" "nil"))))
-          (while (and (not ok) (<= m 3))
+          (while (and (not ok) (<= m 4))
             (setq ok (gop-vp-try ent dx dy m))
             (gop-log (strcat "    cach " (itoa m) (if ok " -> DICH DUOC" " -> khong duoc")))
             (setq m (1+ m)))
