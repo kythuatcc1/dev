@@ -62,7 +62,7 @@ namespace CadToEtabs.AutoCad
             }
             if (_palette == null)
             {
-                _palette = new PaletteSet("CAD → ETABS") { Size = new System.Drawing.Size(mode == "old" ? 340 : 500, 900), DockEnabled = DockSides.Left | DockSides.Right };
+                _palette = new PaletteSet("CAD → ETABS") { Size = new System.Drawing.Size(mode == "old" ? 340 : 420, mode == "old" ? 900 : 780), DockEnabled = DockSides.Left | DockSides.Right };
                 try
                 {
                     if (mode == "web") { var w = new WebPanel(); _panel = w; _palette.Add("Dựng mô hình", w); }
@@ -82,6 +82,10 @@ namespace CadToEtabs.AutoCad
                 SetAutoSync(_panel.AutoSync || _panel.AutoCreate);
             }
             _palette.Visible = true;
+            if (_ui != "old")
+            {   // mở dạng cửa sổ nổi đủ rộng để thấy trọn bảng (không bị che / không cuộn ngang); người dùng vẫn có thể neo lại
+                try { _palette.Dock = DockSides.None; _palette.Size = new System.Drawing.Size(420, 780); _palette.Location = new System.Drawing.Point(80, 140); } catch { }
+            }
         }
         static bool _docHooked;
 
