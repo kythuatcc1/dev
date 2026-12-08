@@ -122,8 +122,11 @@ namespace CadToEtabs.Core
                 bool missing = reads.Any(r => r == null);
                 bool etabsMoved = reads.Where((r, i) => r != null && !PtsMatch(r, link.Parts[i].Pts)).Any();
 
-                if (cadChanged && mode != SyncMode.EtabsToCad)
+                // CAD → ETABS một chiều: CAD là chuẩn. ETABS thiếu / lệch so với CAD (ví dụ sau Undo) thì đưa về đúng như CAD.
+                bool forceFromCad = mode == SyncMode.CadToEtabs && !cadChanged && (missing || etabsMoved);
+                if ((cadChanged && mode != SyncMode.EtabsToCad) || forceFromCad)
                 {
+                    if (forceFromCad) { Push(g, link, desired); rep.Pushed++; continue; }
                     if (missing || etabsMoved) { rep.Conflicts++; rep.Messages.Add($"{link.Handle}: sửa cả hai phía, lấy theo CAD."); }
                     Push(g, link, desired); rep.Pushed++;
                 }
@@ -154,7 +157,10 @@ namespace CadToEtabs.Core
                 {
                     var o = link.Parts[i];
                     var now = Read(g, o);
-                    if (now != null && SamePart(d, o) && PtsMatch(now, o.Pts)) { result.Add(o); continue; }
+                    if (now != null && PtsMatch(now, d.Pts))
+                    {   // ETABS đã đúng như CAD muốn (bản ghi liên kết có thể cũ): chỉ cập nhật bản ghi
+                        d.EtabsName = o.EtabsName; d.Def = null; result.Add(d); continue;
+                    }
                     var loads = now != null && (o.Kind == PartKind.Beam || o.Kind == PartKind.Column)
                         ? g.GetFrameUniformLoads(o.EtabsName) : new List<KeyValuePair<string, double>>();
                     if (now != null) Planner.Remove(g, o);

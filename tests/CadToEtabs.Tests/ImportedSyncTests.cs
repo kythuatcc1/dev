@@ -109,4 +109,25 @@ public class ImportedSyncTests
         Synchronizer.Run(g, st, cad, SyncMode.CadToEtabs, true);
         Assert.Equal(0.0, g.FramesByName[name].P1.Y, 6);
     }
+
+    [Fact]
+    public void Lien_ket_bi_lui_theo_Undo_thi_CAD_to_ETABS_van_dua_ETABS_ve_dung_nhu_CAD()
+    {
+        // Undo xoá: bảng liên kết còn nguyên (không có tombstone) nhưng ETABS đã mất đối tượng
+        var (g, st, cad, news) = Imported();
+        var h = H(news, PartKind.Beam); var name = st.ByHandle[h].Parts[0].EtabsName;
+        g.DeleteFrame(name);
+        var rep = Synchronizer.Run(g, st, cad, SyncMode.CadToEtabs, true, new HashSet<string> { h });
+        Assert.Equal(1, rep.Pushed); Assert.True(g.FramesByName.ContainsKey(name));
+
+        // Undo di chuyển: bản ghi liên kết ở vị trí cũ, ETABS còn ở vị trí mới, CAD đã về vị trí cũ
+        var h2 = H(news, PartKind.Column); var p2 = st.ByHandle[h2].Parts[0];
+        var f = g.FramesByName[p2.EtabsName]; f.P1 = new Pt3(5, 5, f.P1.Z); f.P2 = new Pt3(5, 5, f.P2.Z);
+        Synchronizer.Run(g, st, cad, SyncMode.CadToEtabs, true, new HashSet<string> { h2 });
+        Assert.Equal(1.0, g.FramesByName[p2.EtabsName].P1.X, 6);
+        // chế độ 2 chiều vẫn coi "ETABS bị xoá" là thao tác của người dùng bên ETABS (không tự dựng lại)
+        g.DeleteFrame(name);
+        Synchronizer.Run(g, st, cad, SyncMode.Both, true, new HashSet<string> { h });
+        Assert.False(g.FramesByName.ContainsKey(name));
+    }
 }

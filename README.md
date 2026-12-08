@@ -56,5 +56,5 @@ Sau mỗi lệnh CAD, plugin so hình học các đối tượng đã liên kế
 - Tải phân bố hướng theo trọng lực (Gravity); load pattern tạo mới kiểu Dead nếu chưa có.
 
 ## Trạng thái kiểm thử
-- Đã test (41 test): logic dựng cột/vách/dầm/sàn/lò xo/tải với ETABS giả; build được cả hai nền.
+- Đã test (42 test): logic dựng cột/vách/dầm/sàn/lò xo/tải với ETABS giả; build được cả hai nền.
 - **Chưa chạy với AutoCAD và ETABS thật** (môi trường dựng là Linux). Chữ ký vài hàm ETABS API (tham số tuỳ chọn, mã enum) viết theo tài liệu CSI; nếu lỗi, chạy `CE_THAMDO` và gửi nhật ký để chỉnh.

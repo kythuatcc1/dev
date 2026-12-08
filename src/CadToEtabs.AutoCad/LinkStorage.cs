@@ -31,6 +31,16 @@ namespace CadToEtabs.AutoCad
             var vals = new List<TypedValue>();
             for (int i = 0; i < text.Length; i += Chunk)
                 vals.Add(new TypedValue((int)DxfCode.Text, text.Substring(i, Math.Min(Chunk, text.Length - i))));
+            // Bảng liên kết phản ánh trạng thái ETABS nên KHÔNG đưa vào lịch sử Undo của CAD
+            // (nếu không, Undo sẽ lùi cả bảng liên kết, và việc ghi sau Undo sẽ xoá luôn Redo).
+            bool prev = db.UndoRecording;
+            db.DisableUndoRecording(true);
+            try { SaveCore(db, vals); }
+            finally { db.DisableUndoRecording(!prev); }
+        }
+
+        static void SaveCore(Database db, List<TypedValue> vals)
+        {
             using var tr = db.TransactionManager.StartTransaction();
             var nod = (DBDictionary)tr.GetObject(db.NamedObjectsDictionaryId, OpenMode.ForWrite);
             Xrecord xr;
