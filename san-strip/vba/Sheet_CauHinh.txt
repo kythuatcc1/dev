@@ -1,0 +1,9 @@
+Private Sub Worksheet_BeforeDoubleClick(ByVal Target As Range, Cancel As Boolean)
+    ' Nhap dup vao o CD / NH / DH de bat-tat dau x
+    If Target.Row >= 55 And Target.Row <= 114 And Target.Column >= 3 And Target.Column <= 5 Then
+        If Len(Me.Cells(Target.Row, 2).Value) > 0 Then
+            If LCase(Trim(CStr(Target.Value))) = "x" Then Target.Value = "" Else Target.Value = "x"
+            Cancel = True
+        End If
+    End If
+End Sub
