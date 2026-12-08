@@ -53,6 +53,7 @@ rows = [
  (19,"Mở rộng tầng chịu nén hết lớp yếu E ≤ 7 MPa (Có/Không)","Có","in",None,"5.6.3.11"),
  (20,"Môđun lớp yếu E ≤ … (kPa)",7000,"in","0","5.6.3.11"),
  (21,"Độ lún cho phép [s]u (cm) – giả định, thiết kế chọn",2.0,"in","0.00","CHƯA có trong tiêu chuẩn cho coppha – anh nhập theo yêu cầu"),
+ (22,"Hệ số an toàn FS (kiểm tra qu theo Vesic)",2.0,"in","0.00","Sơ bộ lấy 2,0 ÷ 3,0; chọn theo yêu cầu thiết kế"),
 ]
 for r,lab,v,kind,fmt,note in rows:
     ws.cell(r,1,lab).font = F_N
@@ -67,7 +68,7 @@ extra = [(24,"Hạng mục","Thuyết minh tính toán tính lún hệ coppha đ
  (35,"Đường dẫn file mẫu .dotx (để trống = cùng thư mục với file Excel)","")]
 for r,lab,v in extra:
     ws.cell(r,1,lab).font = F_N; put(ws, f"C{r}", v, "in")
-for n,r in [("PRJ",4),("SEC",5),("FOOT",6),("GROUND",9),("W",11),("GW",12),("GBT",13),("BETA",15),("KE",16),("GAMMA_C2",17),("KK",18),("SOFTEXT",19),("ESOFT",20),("SU",21)]:
+for n,r in [("PRJ",4),("SEC",5),("FOOT",6),("GROUND",9),("W",11),("GW",12),("GBT",13),("BETA",15),("KE",16),("GAMMA_C2",17),("KK",18),("SOFTEXT",19),("ESOFT",20),("SU",21),("FSV",22)]:
     name(n, f"Thong_tin!$C${r}")
 ws.column_dimensions["A"].width = 58; ws.column_dimensions["B"].width = 2; ws.column_dimensions["C"].width = 60; ws.column_dimensions["E"].width = 80
 
@@ -291,6 +292,61 @@ def case_sheet(title, label, X, Y, H, hf, p2, sheet_note):
     return ws
 case_sheet("Dam","HỆ COPPHA DẦM",12.0,0.80,0.90,-6.80,2.5,"Dầm có tiết diện lớn nhất (mẫu: DY1A)")
 case_sheet("San","HỆ COPPHA SÀN",12.0,1.22,0.20,-5.90,0.0,"Móng đơn = 1 tấm ván lớn nhất (mẫu)")
+
+# ---------------- Vesic
+vs = wb.create_sheet("Vesic")
+vs["A1"] = "KIỂM TRA SỨC CHỊU TẢI CỰC HẠN CỦA ĐẤT NỀN – PHƯƠNG PHÁP VESIC (1973/1975)"; vs["A1"].font = F_T
+vs["A2"] = "Móng đặt tại đáy hố đào, đất dưới đáy móng theo lớp tại cao độ đáy móng; q = σzg,0 (đã đẩy nổi), γ dưới móng đã đẩy nổi. Tải đúng tâm, thẳng đứng."; vs["A2"].font = F_N
+for c_,w in zip("ABCDE",[62,12,14,14,40]): vs.column_dimensions[c_].width = w
+sec(vs,3,"Hạng mục",5)
+vs["C3"] = "Hệ coppha dầm"; vs["D3"] = "Hệ coppha sàn"
+for c_ in "CD": vs[f"{c_}3"].font = F_H
+def vl(r, lab, sym, f, unit="", fmt="0.00", note="", bold=False):
+    vs.cell(r,1,lab).font = F_N; vs.cell(r,2,sym).font = F_N
+    for col, sh in (("C","Dam"),("D","San")):
+        put(vs, f"{col}{r}", f.replace("§", sh).replace("@", col), "n", fmt, bold)
+    vs.cell(r,5,(unit+"  "+note).strip()).font = Font(name="Arial", size=9, italic=True, color="666666")
+vl(4,"Chiều rộng móng B = min(b, L)","B=","=MIN(§!C6,§!C7)","m")
+vl(5,"Chiều dài móng L = max(b, L)","L=","=MAX(§!C6,§!C7)","m")
+vl(6,"Chiều sâu đặt móng","Df=","=§!C11","m")
+vl(7,"Áp lực dưới đáy móng do ngoại lực","p=","=§!C19","kPa")
+vl(8,"Phụ tải bên cạnh móng q = σzg,0 (có đẩy nổi)","q=","=§!C20","kPa","","Thay cho q = Σγh của bảng Vesic gốc")
+vl(9,"Dung trọng đất dưới đáy móng (đẩy nổi)","γ'=","=§!C37","kN/m³","","Có xét MNN")
+vl(10,"Góc ma sát trong lớp đất tại đáy móng","φ=","=INDEX(ST_PHI,MATCH(@6+0.0001,ST_TOP,1))","độ")
+vl(11,"Lực dính lớp đất tại đáy móng","c=","=INDEX(ST_C,MATCH(@6+0.0001,ST_TOP,1))","kPa")
+vl(12,"Hệ số an toàn","FS=","=FSV","","0.00","Thong_tin!C22")
+vl(13,"φ (rad)","","=RADIANS(@10)","","0.0000")
+vl(14,"Nq = e^(π·tanφ)·tan²(45°+φ/2)","Nq=","=EXP(PI()*TAN(@13))*TAN(RADIANS(45)+@13/2)^2","","0.000")
+vl(15,"Nc = (Nq − 1)·cotφ  (φ = 0: 5,14)","Nc=","=IF(@10=0,5.14,(@14-1)/TAN(@13))","","0.000")
+vl(16,"Nγ = 2·(Nq + 1)·tanφ","Nγ=","=2*(@14+1)*TAN(@13)","","0.000")
+vl(17,"B/L","B/L=","=@4/@5","","0.000")
+vl(18,"Sc = 1 + (B/L)·(Nq/Nc)","Sc=","=1+@17*@14/@15","","0.000")
+vl(19,"Sq = 1 + (B/L)·tanφ","Sq=","=1+@17*TAN(@13)","","0.000")
+vl(20,"Sγ = max(0,6 ; 1 − 0,4·B/L)","Sγ=","=MAX(0.6,1-0.4*@17)","","0.000")
+vl(21,"k = Df/B (Df/B ≤ 1) hoặc arctan(Df/B) (Df/B > 1)","k=","=IF(@4=0,0,IF(@6/@4<=1,@6/@4,ATAN(@6/@4)))","","0.000","rad")
+vl(22,"dq = 1 + 2·tanφ·(1 − sinφ)²·k","dq=","=1+2*TAN(@13)*(1-SIN(@13))^2*@21","","0.000")
+vl(23,"dc = 1 + 0,4k (φ = 0) hoặc dq − (1 − dq)/(Nc·tanφ)","dc=","=IF(@10=0,1+0.4*@21,@22-(1-@22)/(@15*TAN(@13)))","","0.000")
+vl(24,"dγ","dγ=","=1","","0.000")
+vl(25,"Thành phần lực dính c·Nc·Sc·dc","","=@11*@15*@18*@23","kPa","0.00")
+vl(26,"Thành phần phụ tải q·Nq·Sq·dq","","=@8*@14*@19*@22","kPa","0.00")
+vl(27,"Thành phần trọng lượng 0,5·γ'·B·Nγ·Sγ·dγ","","=0.5*@9*@4*@16*@20*@24","kPa","0.00")
+vl(28,"Sức chịu tải cực hạn qu","qu=","=@25+@26+@27","kPa","0.00","",True)
+vl(29,"Sức chịu tải cho phép qa = qu / FS","qa=","=@28/@12","kPa","0.00","",True)
+vl(30,"Kiểm tra p ≤ qa","",'=IF(@7<=@29,"ĐẠT","KHÔNG ĐẠT")',"","@")
+vl(31,"Hệ số sử dụng p / qa","","=@7/@29","","0.000")
+vl(32,"Hệ số an toàn thực tế qu / p","FSthực=","=@28/@7","","0.00")
+vl(33,"Đối chiếu Rd,SLS (TCVN 9362:2026)","Rd,SLS=","=§!C51","kPa","0.00")
+for c_ in "CD":
+    vs[f"{c_}28"].fill = FILL_OK; vs[f"{c_}29"].fill = FILL_OK
+sec(vs,35,"Văn bản (dùng cho xuất thuyết minh Word)",5)
+def vt(r, lab, f):
+    vs.cell(r,1,lab).font = F_N
+    for col in "CD": put(vs, f"{col}{r}", f.replace("@", col))
+vt(36,"Phương trình thay số qu (UnicodeMath)",'="q_u="&ROUND(@25,2)&"+"&ROUND(@8,2)&"×"&ROUND(@14,3)&"×"&ROUND(@19,3)&"×"&ROUND(@22,3)&"+"&ROUND(0.5,1)&"×"&ROUND(@9,2)&"×"&ROUND(@4,2)&"×"&ROUND(@16,3)&"×"&ROUND(@20,3)&"×1="&ROUND(@28,2)&" ""kPa"""')
+vt(37,"Phương trình qa","=\"q_a=q_u/FS=\"&ROUND(@28,2)&\"/\"&ROUND(@12,2)&\"=\"&ROUND(@29,2)&\" \"\"kPa\"\"\"")
+vt(38,"Nhận xét",'="p = "&ROUND(@7,2)&" kPa "&IF(@7<=@29,"≤","> ")&" qa = "&ROUND(@29,2)&" kPa (qu = "&ROUND(@28,2)&" kPa, FS = "&ROUND(@12,2)&"): "&IF(@7<=@29,"nền đủ khả năng chịu tải theo Vesic.","nền KHÔNG đủ khả năng chịu tải theo Vesic.")')
+vt(39,"Kết luận","=IF(@7<=@29,\"Đạt\",\"Không đạt\")")
+vs.freeze_panes = "C4"
 # ---------------- Mau_TM (kịch bản xuất thuyết minh)
 mt = wb.create_sheet("Mau_TM")
 for j,t in enumerate(["Loại","Tham số","Nội dung (token {Sheet!Ô:n})","Cột D","Cột E","Cột F","Cột G"]):

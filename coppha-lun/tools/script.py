@@ -69,6 +69,19 @@ def build():
               "d1 – Chiều sâu đặt móng (m); db – Chiều sâu tầng hầm (m); φII, cII, γII lấy trung bình gia quyền trong lớp dày z = b/2 dưới đáy móng (5.6.2.4)"]:
         bul(t)
 
+    h2("Sức chịu tải cực hạn của đất nền theo Vesic")
+    p("Ngoài kiểm tra theo cường độ tính toán Rd,SLS, sức chịu tải cực hạn của đất nền dưới đáy hệ coppha được kiểm tra bổ sung theo lý thuyết Vesic (1973, 1975), với tải trọng đúng tâm, thẳng đứng:")
+    eq("q_u=c N_c S_c d_c+q N_q S_q d_q+0,5 γ' B N_γ S_γ d_γ")
+    eq("N_q=e^(π tanφ) tan^2(45°+φ/2),   N_c=(N_q−1) cotφ,   N_γ=2(N_q+1) tanφ")
+    eq("S_c=1+B/L⋅N_q/N_c,   S_q=1+B/L⋅tanφ,   S_γ=1−0,4 B/L ≥ 0,6")
+    eq("d_q=1+2 tanφ (1−sinφ)^2 k,   d_c=d_q−(1−d_q)/(N_c tanφ),   d_γ=1")
+    eq("q_a=q_u/FS")
+    for t in ["B, L – Cạnh bé và cạnh lớn của đáy móng (m); k = Df/B khi Df/B ≤ 1, k = arctan(Df/B) [rad] khi Df/B > 1",
+              "q – Phụ tải bên cạnh móng, lấy bằng σzg,0 (áp lực thiên nhiên tại đáy móng, đã xét đẩy nổi dưới mực nước ngầm)",
+              "γ' – Dung trọng đất dưới đáy móng, đã xét đẩy nổi; c, φ – Lực dính và góc ma sát trong của lớp đất tại đáy móng",
+              "FS – Hệ số an toàn, lấy bằng {Thong_tin!C22:1}; điều kiện kiểm tra: p ≤ qa"]:
+        bul(t)
+
     # ================= CHƯƠNG 2 =================
     h1("THÔNG SỐ ĐỊA CHẤT CÔNG TRÌNH")
     h2("Thông số cơ lý của các lớp đất")
@@ -166,6 +179,34 @@ def build():
         p("Độ lún của nền (công thức 17, 20), với β = {Thong_tin!C15:2}:")
         eq("s=β ∑_(i=1)^n▒((σ_(zp,i) h_i)/E_(e,i))={%s!C72:3} \"cm\"" % S)
         pb("Nhận xét: {%s!C79:t}" % S)
+        VC = "C" if S == "Dam" else "D"
+        V = lambda cell, n: "{Vesic!%s%s:%s}" % (VC, cell, n)
+        h2("Kiểm tra sức chịu tải cực hạn theo Vesic")
+        p("Sức chịu tải cực hạn của đất nền dưới đáy móng được kiểm tra bổ sung theo lý thuyết Vesic (công thức nêu tại Chương 1), lớp đất tại đáy móng có φ, c như sau:")
+        add("BOX", "8.4;2.3;2.3;1.9", "THÔNG SỐ VÀ HỆ SỐ VESIC")
+        kv("- B: Cạnh bé của đáy móng", "B=", V(4, 2), "m")
+        kv("- L: Cạnh lớn của đáy móng", "L=", V(5, 2), "m")
+        kv("- q = σzg,0: Phụ tải bên cạnh móng", "q=", V(8, 2), "kPa")
+        kv("- γ': Dung trọng đất dưới đáy móng (đẩy nổi)", "γ'=", V(9, 2), "kN/m³")
+        kv("- φ: Góc ma sát trong lớp đất tại đáy móng", "φ=", V(10, 2), "độ")
+        kv("- c: Lực dính lớp đất tại đáy móng", "c=", V(11, 2), "kPa")
+        kv("- Hệ số sức chịu tải Nc", "Nc=", V(15, 3), "")
+        kv("- Hệ số sức chịu tải Nq", "Nq=", V(14, 3), "")
+        kv("- Hệ số sức chịu tải Nγ", "Nγ=", V(16, 3), "")
+        kv("- Hệ số hình dạng Sc", "Sc=", V(18, 3), "")
+        kv("- Hệ số hình dạng Sq", "Sq=", V(19, 3), "")
+        kv("- Hệ số hình dạng Sγ", "Sγ=", V(20, 3), "")
+        kv("- Hệ số độ sâu dc (k = " + V(21, 3) + ")", "dc=", V(23, 3), "")
+        kv("- Hệ số độ sâu dq", "dq=", V(22, 3), "")
+        kv("- Hệ số độ sâu dγ", "dγ=", V(24, 3), "")
+        kv("Sức chịu tải cực hạn của đất nền:", "qu=", V(28, 2), "kPa", "B")
+        kv("Sức chịu tải cho phép (FS = {Thong_tin!C22:2}):", "qa=", V(29, 2), "kPa", "B")
+        add("ENDBOX")
+        p("Thay số:")
+        eq(V(36, "t"))
+        eq(V(37, "t"))
+        pb("Nhận xét: " + V(38, "t"))
+        VC = "C" if S == "Dam" else "D"
 
     case("Dam", "Xem hệ coppha dầm là 1 móng băng, chọn dầm có tiết diện lớn nhất để tính lún. Chọn vị trí bất lợi nhất (đáy móng gần mặt đất tự nhiên hơn, giá trị σzg,0 nhỏ hơn) để tính toán.")
     case("San", "Xem hệ coppha sàn là 1 móng đơn, để thiên về an toàn chọn tiết diện móng đơn bằng đúng tiết diện lớn nhất của 1 tấm ván lớn nhất. Để an toàn, không xét đến khả năng chịu lực của phần dầm sau khi bê tông ninh kết.")
@@ -177,5 +218,10 @@ def build():
     for S in ("Dam", "San"):
         add("TR", "", "{%s!C4:t}|{%s!C19:2}|{%s!C20:2}|{%s!C51:2}|{%s!C53:3}|{%s!C72:2}|{%s!C82:t}" % ((S,) * 7))
     add("ENDTBL")
-    p("Ghi chú: (1) γc1 chọn theo Bảng 2 với chỉ số sệt I_L giả định cho lớp sét dưới đáy móng; (2) k = {Thong_tin!C18:2}; (3) độ lún cho phép [s]u = {Thong_tin!C21:2} cm là giá trị giả định, cần do thiết kế xác định.")
+    add("CAPT", "", "Bảng {#CH}.{#TBL}. Kiểm tra sức chịu tải cực hạn theo Vesic")
+    add("TBL", "3.6;1.9;1.9;1.9;1.9;2.0;2.0", "Hạng mục|p (kPa)|qu (kPa)|qa (kPa)|p/qa|FS thực tế|Kết luận", "lcccccc")
+    for S, VC in (("Dam", "C"), ("San", "D")):
+        add("TR", "", "{%s!C4:t}|{%s!C19:2}|{Vesic!%s28:2}|{Vesic!%s29:2}|{Vesic!%s31:3}|{Vesic!%s32:2}|{Vesic!%s39:t}" % (S, S, VC, VC, VC, VC, VC))
+    add("ENDTBL")
+    p("Ghi chú: (1) γc1 chọn theo Bảng 2 với chỉ số sệt I_L giả định cho lớp sét dưới đáy móng; (2) k = {Thong_tin!C18:2}; (3) độ lún cho phép [s]u = {Thong_tin!C21:2} cm là giá trị giả định, cần do thiết kế xác định; (4) kiểm tra Vesic dùng hệ số an toàn FS = {Thong_tin!C22:2}, đất tại đáy móng có đẩy nổi, tải đúng tâm.")
     return R
