@@ -5,6 +5,7 @@ from openpyxl.workbook.defined_name import DefinedName
 from openpyxl.utils import get_column_letter as CL
 from tables import ALPHA, MGQC
 from calc import DEFAULT_LAYERS
+from script import build as build_script
 
 OUT = sys.argv[1]
 wb = Workbook()
@@ -57,6 +58,15 @@ for r,lab,v,kind,fmt,note in rows:
     ws.cell(r,1,lab).font = F_N
     put(ws, f"C{r}", v, kind, fmt)
     ws.cell(r,5,note).font = Font(name="Arial", size=9, italic=True, color="666666")
+ws["A23"] = "THÔNG TIN XUẤT THUYẾT MINH WORD (bìa, đầu trang, trang ký)"; ws["A23"].font = F_B
+extra = [(24,"Hạng mục","Thuyết minh tính toán tính lún hệ coppha đất"),(25,"Gói thầu","Tên gói thầu"),
+ (26,"Chủ đầu tư","TÊN CHỦ ĐẦU TƯ"),(27,"Tư vấn giám sát","TÊN ĐƠN VỊ TƯ VẤN GIÁM SÁT"),(28,"Nhà thầu","TÊN NHÀ THẦU"),
+ (29,"Đơn vị thẩm tra","TÊN ĐƠN VỊ THẨM TRA"),(30,"Trạng thái hồ sơ (ô góc phải đầu trang)","HỒ SƠ THẨM TRA"),
+ (31,"Tiêu đề bìa (dòng dưới 'THUYẾT MINH')","TÍNH LÚN HỆ COPPHA ĐẤT"),(32,"Tiêu đề trang tên (dòng dưới 'THUYẾT MINH TÍNH TOÁN')","TÍNH LÚN HỆ COPPHA ĐẤT"),
+ (33,"Dấu thập phân trong Word (, hoặc .)",","),(34,"Công thức dạng Equation của Word (Có/Không)","Có"),
+ (35,"Đường dẫn file mẫu .dotx (để trống = cùng thư mục với file Excel)","")]
+for r,lab,v in extra:
+    ws.cell(r,1,lab).font = F_N; put(ws, f"C{r}", v, "in")
 for n,r in [("PRJ",4),("SEC",5),("FOOT",6),("GROUND",9),("W",11),("GW",12),("GBT",13),("BETA",15),("KE",16),("GAMMA_C2",17),("KK",18),("SOFTEXT",19),("ESOFT",20),("SU",21)]:
     name(n, f"Thong_tin!$C${r}")
 ws.column_dimensions["A"].width = 58; ws.column_dimensions["B"].width = 2; ws.column_dimensions["C"].width = 60; ws.column_dimensions["E"].width = 80
@@ -267,9 +277,41 @@ def case_sheet(title, label, X, Y, H, hf, p2, sheet_note):
         put(ws,f"Z{r}",f"=INDEX(ST_E,Y{r})","n","0"); put(ws,f"AA{r}",f"=KE*Z{r}","n","0")
         put(ws,f"AB{r}",f"=(V{r-1}+V{r})/2*$C$19","n","0.00")
         put(ws,f"AC{r}",f"=IF(W{r}<=0,0,BETA*(V{r-1}+V{r})/2*IF($C$19<=$C$20,$C$19*W{r}/AA{r},($C$19-$C$20)*W{r}/Z{r}+$C$20*W{r}/AA{r})*100)","n","0.0000")
+    sec(ws,75,"5. Văn bản kết luận (dùng cho xuất thuyết minh Word)")
+    tx = lambda r,lab,f: (ws.cell(r,1,lab).__setattr__("font",F_N), put(ws,f"C{r}",f))
+    R2 = lambda ref,n=2: f"ROUND({ref},{n})"
+    tx(76,"Nhận xét ổn định",'=IF(C19<=C51,"Đất nền đảm bảo điều kiện ổn định.","Đất nền KHÔNG đảm bảo điều kiện ổn định, cần mở rộng diện tích đáy móng.")')
+    tx(77,"Phát biểu p0",f'="Áp lực thêm thẳng đứng dưới đáy móng: p0 = p − pd = "&{R2("C21")}&" kPa "&IF(C21<0,"< 0","> 0")&"."')
+    tx(78,"Phát biểu phương pháp lún",'=IF(C19<=C20,"Áp lực do ngoại lực dưới đáy móng nhỏ hơn áp lực thiên nhiên trong đất tại đáy móng do trọng lượng của đất phía trên (p ≤ σzg,0). Nền không bị gia tải thêm so với trạng thái ban đầu mà chỉ được gia tải lại sau khi đào đất, nên độ lún tính theo công thức (20) với môđun gia tải lại Ee = "&KE&"·E.","Áp lực do ngoại lực lớn hơn áp lực thiên nhiên tại đáy móng (p > σzg,0): độ lún tính theo công thức (17).")')
+    tx(79,"Nhận xét lún",f'="Độ lún của nền dưới "&LOWER(C4)&" s = "&{R2("C72")}&" cm "&IF(C72<=C73,"≤","> ")&" [s]u = "&{R2("C73",1)}&" cm (giá trị [s]u là giả định, do thiết kế chọn)."')
+    tx(80,"So sánh p và Rd,SLS",f'="p = "&{R2("C19")}&" kPa "&IF(C19<=C51,"<","≥")&" Rd,SLS = "&{R2("C51")}&" kPa"')
+    tx(81,"Phương trình thay số Rd,SLS (UnicodeMath)",f'="R_(d,SLS)=("&{R2("C46")}&"×"&{R2("C47")}&")/"&{R2("C48")}&" [ "&{R2("C39",4)}&"×"&{R2("C42")}&"×"&{R2("C7")}&"×"&{R2("C37")}&"+"&{R2("C40",4)}&"×"&{R2("C49")}&"×"&{R2("C38")}&IF(C50>0,"+("&{R2("C40",4)}&"−1)×"&{R2("C50")}&"×"&{R2("C38")},"")&"+"&{R2("C41",3)}&"×"&{R2("C36")}&" ]="&{R2("C51")}&" ""kPa"""')
+    tx(82,"Kết luận hạng mục",'=IF(AND(C19<=C51,C72<=C73),"Đạt","Không đạt")')
     ws.freeze_panes = "A3"
     return ws
 case_sheet("Dam","HỆ COPPHA DẦM",12.0,0.80,0.90,-6.80,2.5,"Dầm có tiết diện lớn nhất (mẫu: DY1A)")
 case_sheet("San","HỆ COPPHA SÀN",12.0,1.22,0.20,-5.90,0.0,"Móng đơn = 1 tấm ván lớn nhất (mẫu)")
+# ---------------- Mau_TM (kịch bản xuất thuyết minh)
+mt = wb.create_sheet("Mau_TM")
+for j,t in enumerate(["Loại","Tham số","Nội dung (token {Sheet!Ô:n})","Cột D","Cột E","Cột F","Cột G"]):
+    c = mt.cell(1,1+j,t); c.font = F_H; c.fill = FILL_H
+for i,row in enumerate(build_script()):
+    for j,v in enumerate(row):
+        if v != "":
+            c = mt.cell(2+i,1+j,v); c.font = F_N; c.alignment = Alignment(wrap_text=(j==2), vertical="top")
+for c_,w in zip("ABCDEFG",[8,22,110,16,16,10,8]): mt.column_dimensions[c_].width = w
+mt.freeze_panes = "A2"
+hd = wb.create_sheet("Huong_dan")
+lines = ["XUẤT THUYẾT MINH WORD THEO FORM CC1 (VBA)",
+ "1. Đặt chung một thư mục: file Excel này, CC1_Mau_ThuyetMinh.dotx, hinh_so_do_tinh_lun.png.",
+ "2. Mở Excel, nhấn Alt+F11 → File → Import File… → chọn modXuatThuyetMinh.bas. Lưu file Excel dạng .xlsm.",
+ "3. Điền sheet Thong_tin (tên dự án, gói thầu, chủ đầu tư…), nhập số liệu ở Dia_chat, Dam, San.",
+ "4. Alt+F8 → chọn XuatThuyetMinh → Run. Word mở ra, dựng thuyết minh và lưu cùng thư mục.",
+ "5. Nội dung chữ của thuyết minh nằm ở sheet Mau_TM (mỗi hàng một đoạn/bảng/công thức); sửa chữ ở đó, không cần sửa VBA.",
+ "6. Token {Sheet!Ô:n} lấy số từ ô (n = số chữ số thập phân, t = văn bản). {#CH} {#FIG} {#TBL} là số chương, hình, bảng.",
+ "7. Nếu công thức Equation lỗi hiển thị, đặt Thong_tin!C34 = Không để xuất công thức dạng chữ."]
+for i,t in enumerate(lines):
+    hd.cell(1+i,1,t).font = F_T if i==0 else F_N
+hd.column_dimensions["A"].width = 150
 wb.save(OUT)
 print("saved", OUT)
