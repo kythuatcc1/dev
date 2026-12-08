@@ -18,7 +18,13 @@ ThuVien-CC1/
 ```
 Thư mục bắt đầu bằng `_` (ví dụ `_LichSu`) và file `~$...` bị bỏ qua.
 
+## Cách dùng (giao diện)
+Bấm đúp `Chay-ThuVien.bat` (cần Node.js) → trình duyệt mở giao diện. Bấm "Cài đặt" chọn thư mục thư viện (chứa `1.BanVe`, `2.ThuyetMinh`),
+điền form dự án, tick biện pháp, bấm "Xuất thuyết minh Word" / "Xuất bản vẽ DWG".
+Liên kết thuyết minh ↔ bản vẽ lưu trong `lien-ket.json` ở thư mục thư viện (dùng chung qua OneDrive).
+
 ## Đã có
+- `src/app/` – giao diện web cục bộ (server Node + HTML), chọn biện pháp, form dự án, xuất Word/DWG.
 - `src/core/library.js` – quét thư viện, ghép cặp, báo thiếu.
 - `src/core/word-merge.js` – ghép thuyết minh (hình, Visio OLE, bảng, header/footer, đánh số).
 - `scripts/KTDWG.lsp` – script AutoCAD liệt kê layout/layer/block/xref/thuộc tính để thiết kế bước gộp DWG.

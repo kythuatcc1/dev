@@ -51,4 +51,46 @@ function scan(goc) {
   return list.sort((a, b) => a.loai.localeCompare(b.loai) || a.hangMuc.localeCompare(b.hangMuc) || a.ma.localeCompare(b.ma, 'vi', { numeric: true }));
 }
 
-module.exports = { scan, parseTen };
+// ---------------------------------------------------------------- cấu trúc thực tế: <goc>/1.BanVe, <goc>/2.ThuyetMinh (tên có thể có số đầu, có/không dấu)
+const noDau = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+function findSub(root, re) {
+  if (!fs.existsSync(root)) return null;
+  const d = fs.readdirSync(root, { withFileTypes: true }).filter((e) => e.isDirectory()).find((e) => re.test(noDau(e.name).replace(/[^a-z]/g, '')));
+  return d ? path.join(root, d.name) : null;
+}
+function loaiOf(seg) {
+  const n = noDau(seg).replace(/[^a-z]/g, '');
+  return n === 'nhanuoc' ? 'Nhà nước' : n === 'tunhan' ? 'Tư nhân' : null;
+}
+function listFiles(dir, ext) {
+  return walk(dir).filter((f) => path.extname(f).toLowerCase() === ext).map((f) => {
+    const seg = path.relative(dir, f).split(path.sep).slice(0, -1);
+    const loai = seg.length ? loaiOf(seg[0]) : null;
+    const hm = seg.slice(loai ? 1 : 0).join(' / ');
+    const { ma, ten } = parseTen(f);
+    return { rel: path.relative(dir, f), file: f, ma, ten, loai: loai || 'Chưa phân loại', hangMuc: hm || '(chung)' };
+  }).sort((a, b) => a.loai.localeCompare(b.loai) || a.hangMuc.localeCompare(b.hangMuc) || a.ma.localeCompare(b.ma, 'vi', { numeric: true }) || a.ten.localeCompare(b.ten, 'vi'));
+}
+function scanLibrary(goc) {
+  const out = { goc, banVeDir: null, thuyetMinhDir: null, thuyetMinh: [], banVe: [], khung: [], canhBao: [] };
+  if (!goc || !fs.existsSync(goc)) { out.canhBao.push('Chưa chọn thư mục thư viện hoặc thư mục không tồn tại.'); return out; }
+  out.banVeDir = findSub(goc, /^\d*banve$/);
+  out.thuyetMinhDir = findSub(goc, /^\d*thuyetminh$/);
+  if (!out.banVeDir) out.canhBao.push('Không thấy thư mục bản vẽ (tên dạng "1.BanVe") trong thư viện.');
+  if (!out.thuyetMinhDir) out.canhBao.push('Không thấy thư mục thuyết minh (tên dạng "2.ThuyetMinh") trong thư viện.');
+  if (out.thuyetMinhDir) out.thuyetMinh = listFiles(out.thuyetMinhDir, '.docx');
+  if (out.banVeDir) {
+    const all = listFiles(out.banVeDir, '.dwg');
+    out.khung = all.filter((x) => /khung/i.test(noDau(path.basename(x.file))) || /xref/i.test(x.rel));
+    out.banVe = all.filter((x) => !out.khung.includes(x));
+  }
+  // tự ghép cặp theo mã (nếu bản vẽ có mã đầu tên)
+  out.tuGhep = {};
+  for (const t of out.thuyetMinh) {
+    const b = out.banVe.find((x) => x.ma === t.ma && /^((?:[IVXL]+|\d+)(?:\.\d+)*)$/.test(x.ma));
+    if (b) out.tuGhep[t.rel] = b.rel;
+  }
+  return out;
+}
+
+module.exports = { scan, parseTen, scanLibrary };

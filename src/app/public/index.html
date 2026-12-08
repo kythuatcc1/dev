@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thư Viện Biện Pháp CC1</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark">CC1</span><h1>Thư Viện Biện Pháp</h1></div>
+  <div class="top-actions"><span id="libLabel" class="muted"></span><button id="btnSettings" class="btn ghost">Cài đặt</button></div>
+</header>
+
+<main class="grid">
+  <section class="panel" id="libPanel">
+    <div class="panel-head">
+      <h2>Thư viện</h2>
+      <div class="tabs" id="loaiTabs">
+        <button data-loai="" class="on">Tất cả</button>
+        <button data-loai="Nhà nước">Nhà nước</button>
+        <button data-loai="Tư nhân">Tư nhân</button>
+      </div>
+    </div>
+    <input id="search" class="input" placeholder="Tìm biện pháp, mã, hạng mục…">
+    <div id="warn" class="notice" hidden></div>
+    <div id="libList" class="list"></div>
+  </section>
+
+  <section class="panel" id="projPanel">
+    <div class="panel-head"><h2>Hồ sơ dự án</h2></div>
+    <form id="infoForm" class="form" autocomplete="off">
+      <label class="span2">Tên dự án<input class="input" name="DuAn" placeholder="VD: Trung tâm giao dịch và điều hành viễn thông quốc gia"></label>
+      <label class="span2">Gói thầu<input class="input" name="GoiThau"></label>
+      <label>Chủ đầu tư<input class="input" name="ChuDauTu"></label>
+      <label>Nhà thầu<input class="input" name="NhaThau"></label>
+      <label>Địa điểm<input class="input" name="DiaDiem"></label>
+      <label>Ngày tháng<input class="input" name="NgayThang" placeholder="Tháng 12 năm 2026"></label>
+      <label>Loại hồ sơ<input class="input" name="LoaiHoSo" placeholder="DỰ THẦU"></label>
+      <label>Loại dự án
+        <select class="input" name="LoaiDuAn"><option>Nhà nước</option><option>Tư nhân</option></select>
+      </label>
+    </form>
+
+    <div class="sub-head"><h3>Biện pháp đã chọn</h3><span id="selCount" class="muted"></span></div>
+    <div id="selList" class="list sel"></div>
+
+    <div class="out">
+      <label>Thư mục xuất
+        <div class="row"><input id="outDir" class="input" placeholder="Chọn thư mục lưu kết quả"><button id="btnOut" class="btn ghost" type="button">Chọn…</button></div>
+      </label>
+      <div class="row actions">
+        <button id="btnWord" class="btn primary">Xuất thuyết minh Word</button>
+        <button id="btnDwg" class="btn">Xuất bản vẽ DWG</button>
+      </div>
+      <div id="result" class="result" hidden></div>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg"><div id="dlgBody"></div></dialog>
+<script src="app.js"></script>
+</body>
+</html>
