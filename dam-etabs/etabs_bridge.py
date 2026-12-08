@@ -287,6 +287,27 @@ def selected_unique_names(sm):
     return {nm for t, nm in zip(types or [], names or []) if t == 2}
 
 
+def find_assign_table(sm):
+    """Tim bang gan tiet dien co cot Design Section (ETABS co nhieu bang 'Frame Assignments - ...';
+    bang 'Section Properties' chi co Shape/SectProp nen khong dung duoc)."""
+    cands = [(k, nm) for k, nm in list_tables(sm) if "frame assign" in (k + " " + nm).lower()]
+    cands.sort(key=lambda t: ("summary" not in (t[0] + t[1]).lower(), t[1]))
+    seen = []
+    for k, nm in cands:
+        try:
+            f, r = read_table(sm, k)
+        except Exception:
+            continue
+        seen.append("%s [%s]" % (nm, ", ".join(f)))
+        try:
+            pick_col(f, "DesignSection", "Design Section")
+            pick_col(f, "DesignType", "Design Type")
+        except BridgeError:
+            continue
+        return f, r
+    raise BridgeError("Khong co bang 'Frame Assignments' nao co cot Design Section/Design Type. Da thu: " + "; ".join(seen))
+
+
 def beam_tables(sm, cfg):
     """-> (forces_rows, assign_rows) giong 2 bang copy tu ETABS:
     forces: Story, Beam, Output Case, Station, P, V2, V3, T, M2, M3
@@ -299,7 +320,6 @@ def beam_tables(sm, cfg):
     sm.SetPresentUnits(KN_M_C)
     try:
         kf = table_key(sm, {"beam forces", "element forces - beams"}, ["element forces - beams"])
-        ka = table_key(sm, {"frame assignments - sections", "frame assignments - section properties"}, ["frame assignments - section"])
         db = sm.DatabaseTables
         try:
             db.SetLoadCasesSelectedForDisplay([])
@@ -307,7 +327,7 @@ def beam_tables(sm, cfg):
             pass
         db.SetLoadCombinationsSelectedForDisplay(list(cfg["CD"]))
         ff, fr = read_table(sm, kf)
-        fa, ar = read_table(sm, ka)
+        fa, ar = find_assign_table(sm)
         sel = selected_unique_names(sm)
     finally:
         sm.SetPresentUnits(old_units)
