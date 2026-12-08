@@ -1,0 +1,13 @@
+CAD → ETABS  -  BẢN CHỈ CÓ GIAO DIỆN WEBVIEW2 (CadToEtabsWeb.dll)
+
+1) Chọn thư mục theo bản AutoCAD:
+   net48            : AutoCAD 2022 - 2024
+   net8.0-windows   : AutoCAD 2025 - 2026
+   net10.0-windows  : AutoCAD 2027
+2) Trong AutoCAD gõ NETLOAD, chọn CadToEtabsWeb.dll trong thư mục đó.
+   (Giữ nguyên các file cạnh nó: CadToEtabs.Core.dll, Microsoft.Web.WebView2.*.dll, thư mục runtimes.)
+3) Gõ CETABS (hoặc CETABS_WEB) để mở bảng. Cần Microsoft Edge WebView2 Runtime (Windows 10/11 thường có sẵn).
+4) Bấm chip "Kết nối ETABS" trên đầu bảng, chọn tầng, bấm vào ô Cột / Vách / Dầm ... để thiết lập và dựng.
+
+Không nạp cùng lúc CadToEtabs.dll (bản đầy đủ) và CadToEtabsWeb.dll: hai bản dùng chung lệnh.
+Chẩn đoán: CE_KIEMTRA, CE_THAMDO (nhật ký %TEMP%\CadToEtabs-nhatky.txt), CE_NOIDAM (kiểm tra nối dầm).

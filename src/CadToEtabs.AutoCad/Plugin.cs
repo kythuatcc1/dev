@@ -47,9 +47,11 @@ namespace CadToEtabs.AutoCad
         static void Msg(string s) { try { Ed.WriteMessage("\n" + s + "\n"); } catch { } }
 
         [CommandMethod("CETABS")] public void ShowPanel() => EnsurePanel(LoadUi());
+#if !WEBONLY
         [CommandMethod("CETABS_WPF")] public void ShowWpf() => EnsurePanel("wpf");
-        [CommandMethod("CETABS_WEB")] public void ShowWeb() => EnsurePanel("web");
         [CommandMethod("CETABS_CU")] public void ShowOld() => EnsurePanel("old");
+#endif
+        [CommandMethod("CETABS_WEB")] public void ShowWeb() => EnsurePanel("web");
 
         static string _ui;
         static string UiFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CadToEtabs", "ui.txt");
@@ -69,6 +71,19 @@ namespace CadToEtabs.AutoCad
                 _palette = new PaletteSet("CAD → ETABS") { Size = new System.Drawing.Size(mode == "old" ? 340 : 420, mode == "old" ? 900 : 780), DockEnabled = DockSides.Left | DockSides.Right };
                 try
                 {
+#if WEBONLY
+                    mode = "web";
+                    var w = new WebPanel(); _panel = w; _palette.Add("Dựng mô hình", w);
+                    _ui = mode;
+                }
+                catch (Exception ex)
+                {
+                    try { _palette.Dispose(); } catch { }
+                    _palette = null; _panel = null;
+                    Msg("Không mở được bảng WebView2: " + ex.Message);
+                    return;
+                }
+#else
                     if (mode == "web") { var w = new WebPanel(); _panel = w; _palette.Add("Dựng mô hình", w); }
                     else if (mode == "wpf") { var w = new WpfPanel(); _panel = w; _palette.AddVisual("Dựng mô hình", w); }
                     else { var w = new Panel(); _panel = w; _palette.Add("Dựng mô hình", w); }
@@ -80,6 +95,7 @@ namespace CadToEtabs.AutoCad
                     _palette.Dispose(); _palette = new PaletteSet("CAD → ETABS") { Size = new System.Drawing.Size(340, 900), DockEnabled = DockSides.Left | DockSides.Right };
                     var w = new Panel(); _panel = w; _palette.Add("Dựng mô hình", w); _ui = mode = "old";
                 }
+#endif
                 SaveUi(mode);
                 _panel.AutoSyncChanged += SetAutoSync;
                 if (!_docHooked) { _docHooked = true; Application.DocumentManager.DocumentActivated += (o, e) => { if (_panel != null) { SetAutoSync(_panel.AutoSync || _panel.AutoCreate); try { RefreshLayers(); } catch { } } }; }

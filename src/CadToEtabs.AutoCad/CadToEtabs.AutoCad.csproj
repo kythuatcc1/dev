@@ -11,6 +11,16 @@
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
+  <!-- Bản chỉ có giao diện WebView2: dotnet build -c Release -p:WebOnly=true (xuất ra CadToEtabsWeb.dll) -->
+  <PropertyGroup Condition="'$(WebOnly)' == 'true'">
+    <UseWPF>false</UseWPF>
+    <AssemblyName>CadToEtabsWeb</AssemblyName>
+    <DefineConstants>$(DefineConstants);WEBONLY</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(WebOnly)' == 'true'">
+    <Compile Remove="WpfPanel.cs" />
+    <Compile Remove="Panel.cs" />
+  </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <PackageReference Include="AutoCAD.NET" Version="24.3.0" ExcludeAssets="runtime" />
   </ItemGroup>

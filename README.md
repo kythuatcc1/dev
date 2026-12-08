@@ -58,3 +58,6 @@ Sau mỗi lệnh CAD, plugin so hình học các đối tượng đã liên kế
 ## Trạng thái kiểm thử
 - Đã test (44 test): logic dựng cột/vách/dầm/sàn/lò xo/tải với ETABS giả; build được cả hai nền.
 - **Chưa chạy với AutoCAD và ETABS thật** (môi trường dựng là Linux). Chữ ký vài hàm ETABS API (tham số tuỳ chọn, mã enum) viết theo tài liệu CSI; nếu lỗi, chạy `CE_THAMDO` và gửi nhật ký để chỉnh.
+
+## Bản chỉ có giao diện WebView2
+`dotnet build src/CadToEtabs.AutoCad -c Release -p:WebOnly=true` → `CadToEtabsWeb.dll` (không có bảng WPF / WinForms). Bản đóng gói sẵn: `phat-hanh-web/CadToEtabs-Web.zip`.
