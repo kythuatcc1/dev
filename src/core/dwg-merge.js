@@ -95,10 +95,17 @@ const LISP_FILE_TMP = (workDir) => path.join(workDir, 'gopdwg.lsp');
 function readDone(file) { return fs.existsSync(file) && fs.readFileSync(file, 'utf8').trim() === 'OK'; }
 const readLog = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
 
+// Thư mục làm việc CỐ ĐỊNH (toàn ASCII, không dấu cách) để chỉ cần thêm 1 lần vào Trusted Locations của AutoCAD.
+function workRoot() {
+  const cands = [process.env.CC1_TVBP_WORK, process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'cc1-tvbp'), process.platform === 'win32' ? 'C:\\Users\\Public\\cc1-tvbp' : path.join(os.tmpdir(), 'cc1-tvbp')];
+  return cands.find((c) => c && !/[^\x00-\x7e]/.test(c) && !/\s/.test(c));
+}
+const TRUST_HINT = (txt, dir) => (/load canceled|không nạp|cancel/i.test(txt || '')
+  ? `\n>>> AutoCAD chặn nạp LISP. Thêm thư mục này vào Trusted Locations (gõ OPTIONS > Files > Trusted Locations > Add):\n    ${workRoot()}\n    (tick "Include subfolders" nếu có)\n`
+  : '');
 function makeWorkDir() {
-  let base = os.tmpdir();
-  if (/[^\x00-\x7e]/.test(base) || /\s/.test(base)) base = process.platform === 'win32' ? 'C:\\Users\\Public' : '/tmp';
-  const dir = path.join(base, 'cc1-tvbp', 'job-' + Date.now());
+  const dir = path.join(workRoot(), 'work');
+  fs.rmSync(dir, { recursive: true, force: true });
   fs.mkdirSync(path.join(dir, '0.xREF'), { recursive: true });
   fs.copyFileSync(LISP_FILE, LISP_FILE_TMP(dir));
   return dir;
@@ -111,7 +118,7 @@ async function listLayouts({ acCore, dwg }) {
   const src = path.join(dir, 'src.dwg'); fs.copyFileSync(dwg, src);
   const files = { log: path.join(dir, 'index.log'), done: path.join(dir, 'index.done'), index: path.join(dir, 'index.txt') };
   const r = await runAcCore({ exe: acCore, dwg: src, workDir: dir, name: 'index', job: jobIndex(files), call: '(gop-index)' });
-  if (!readDone(files.done)) throw new Error(`Không đọc được danh sách layout (accoreconsole thoát mã ${r.code}).\n--- nhật ký ---\n${readLog(files.log)}\n--- console ---\n${r.text}\nThư mục làm việc: ${dir}`);
+  if (!readDone(files.done)) throw new Error(`Không đọc được danh sách layout (accoreconsole thoát mã ${r.code}).\n--- nhật ký ---\n${readLog(files.log)}\n--- console ---\n${r.text}${TRUST_HINT(r.text)}\nThư mục làm việc: ${dir}`);
   return fs.readFileSync(files.index, 'utf8').split(/\r?\n/).filter(Boolean).map((l) => { const [i, n, ...t] = l.split('\t'); return { index: +i, viewports: +n, ten: t.join('\t') }; });
 }
 
@@ -130,7 +137,7 @@ async function mergeDwg(o) {
   const step = async (name, exe, dwg, job, call, doneFile, logFile) => {
     const r = await runAcCore({ exe, dwg, workDir: dir, name, job, call });
     const ok = readDone(doneFile);
-    logs.push(`--- ${name} (exit ${r.code}) ---\n${readLog(logFile)}${ok ? '' : '\n--- console ---\n' + r.text}`);
+    logs.push(`--- ${name} (exit ${r.code}) ---\n${readLog(logFile)}${ok ? '' : '\n--- console ---\n' + r.text + TRUST_HINT(r.text)}`);
     if (!ok) throw Object.assign(new Error(`Bước "${name}" thất bại.`), { logs: logs.join('\n') });
     return r;
   };
@@ -176,4 +183,4 @@ async function mergeDwg(o) {
   return { dwg: dst, frame: dstFrame, logs: logText };
 }
 
-module.exports = { mergeDwg, listLayouts, planOffsets, fillTemplate, lispStr, uEsc, mtextUser, jobMerge, jobFrame, jobExtract };
+module.exports = { workRoot, mergeDwg, listLayouts, planOffsets, fillTemplate, lispStr, uEsc, mtextUser, jobMerge, jobFrame, jobExtract };
