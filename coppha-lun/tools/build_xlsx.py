@@ -57,7 +57,7 @@ for r,lab,v,kind,fmt,note in rows:
     ws.cell(r,1,lab).font = F_N
     put(ws, f"C{r}", v, kind, fmt)
     ws.cell(r,5,note).font = Font(name="Arial", size=9, italic=True, color="666666")
-for n,r in [("PRJ",4),("SEC",5),("FOOT",6),("GROUND",9),("W",11),("GW",12),("GBT",13),("BETA",15),("KE",16),("GC2",17),("KK",18),("SOFTEXT",19),("ESOFT",20),("SU",21)]:
+for n,r in [("PRJ",4),("SEC",5),("FOOT",6),("GROUND",9),("W",11),("GW",12),("GBT",13),("BETA",15),("KE",16),("GAMMA_C2",17),("KK",18),("SOFTEXT",19),("ESOFT",20),("SU",21)]:
     name(n, f"Thong_tin!$C${r}")
 ws.column_dimensions["A"].width = 58; ws.column_dimensions["B"].width = 2; ws.column_dimensions["C"].width = 60; ws.column_dimensions["E"].width = 80
 
@@ -199,7 +199,7 @@ def case_sheet(title, label, X, Y, H, hf, p2, sheet_note):
     line(44,"Chỉ số sệt I_L của lớp đó","I_L=","=INDEX(ST_IL,MATCH(C11+0.0001,ST_TOP,1))","","n","0.00","Nhập ở sheet Dia_chat")
     line(45,"γc1 cho đất cát (nhập tay, Bảng 2)","γc1(cát)=",1.4,"","in","0.00","Chỉ dùng khi lớp dưới đáy móng là cát")
     line(46,"Hệ số điều kiện làm việc γc1 (Bảng 2)","γc1=",'=IF(C43="Sét",IF(C44<=0.25,1.25,IF(C44<=0.5,1.2,1.1)),C45)',"","n","0.00")
-    line(47,"Hệ số điều kiện làm việc γc2","γc2=","=GC2","")
+    line(47,"Hệ số điều kiện làm việc γc2","γc2=","=GAMMA_C2","")
     line(48,"Hệ số k","k=","=KK","")
     line(49,"Chiều sâu đặt móng tính từ cao độ quy hoạch","d1=","=C11","m","n","0.00","Không có tầng hầm: d1 = d")
     line(50,"Chiều sâu tầng hầm","db=",0,"m","in","0.00")
