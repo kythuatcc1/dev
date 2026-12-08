@@ -17,7 +17,7 @@ namespace CadToEtabs.AutoCad
             _colB = Txt("400"), _colH = Txt("800"), _wall = Txt("200"), _beamB = Txt("300"), _beamH = Txt("600"),
             _slab = Txt("150"), _pat = Txt("BW"), _val = Txt("3"), _loadH = Txt("1"), _fac = Txt("1");
         readonly CheckBox _fromCad = new CheckBox { Text = "Cột: lấy kích thước từ hình CAD", Checked = true, AutoSize = true };
-        readonly Label _status = new Label { AutoSize = false, Height = 70, Dock = DockStyle.Top, ForeColor = Color.DarkBlue };
+        readonly Label _status = new Label { AutoSize = false, Height = 90, Dock = DockStyle.Top, ForeColor = Color.DarkBlue };
 
         static ComboBox Combo(bool editable = false) =>
             new ComboBox { Dock = DockStyle.Fill, DropDownStyle = editable ? ComboBoxStyle.DropDown : ComboBoxStyle.DropDownList };
@@ -26,17 +26,25 @@ namespace CadToEtabs.AutoCad
         public Panel()
         {
             AutoScroll = true; Dock = DockStyle.Fill;
-            var t = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 3 };
-            t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38)); t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 38));
-            t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 24));
-            void Head(string s) { t.Controls.Add(new Label { Text = s, Font = new Font(Font, FontStyle.Bold), AutoSize = true, Margin = new Padding(0, 10, 0, 2) }, 0, t.RowCount++); t.SetColumnSpan(t.GetControlFromPosition(0, t.RowCount - 1), 3); }
-            void Row(string s, Control c, Control c2 = null, Button b = null)
+            var t = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 4 };
+            t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34)); t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22));
+            t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22)); t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22));
+            void Head(string s)
+            {
+                int r = t.RowCount++;
+                var l = new Label { Text = s, Font = new Font(Font, FontStyle.Bold), AutoSize = true, Margin = new Padding(0, 10, 0, 2) };
+                t.Controls.Add(l, 0, r); t.SetColumnSpan(l, 4);
+            }
+            // nhãn | ô 1 | ô 2 (tuỳ chọn) | nút (tuỳ chọn). Chỉ có ô 1 thì ô 1 chiếm cả cột ô 2.
+            void Row(string s, Control c1, Control c2 = null, Button b = null)
             {
                 int r = t.RowCount++;
                 t.Controls.Add(new Label { Text = s, AutoSize = true, Anchor = AnchorStyles.Left, Margin = new Padding(3, 6, 3, 0) }, 0, r);
-                if (c2 == null) { t.Controls.Add(c, 1, r); t.SetColumnSpan(c, b == null ? 2 : 1); }
-                else { t.Controls.Add(c, 1, r); t.Controls.Add(c2, 2, r); }
-                if (b != null && c2 == null) t.Controls.Add(b, 2, r);
+                t.Controls.Add(c1, 1, r);
+                if (c2 != null) t.Controls.Add(c2, 2, r);
+                else if (b != null) t.SetColumnSpan(c1, 2);
+                else t.SetColumnSpan(c1, 3);
+                if (b != null) t.Controls.Add(b, 3, r);
             }
             Button Btn(string text, string cmd) { var b = new Button { Text = text, Dock = DockStyle.Fill, Height = 26 }; b.Click += (s, e) => Run(cmd); return b; }
 
@@ -48,10 +56,10 @@ namespace CadToEtabs.AutoCad
             Row("Tầng", _story); Row("Cao độ (m)", _elev); Row("Cao tầng H (m)", _height); Row("1 đơn vị CAD = m", _unit);
             Head("Vật liệu"); Row("Cột", _matCol); Row("Vách", _matWall); Row("Dầm / sàn", _matBeam);
             Head("Tiết diện (mm)");
-            Row("Cột b × h", _colB, _colH); t.Controls.Add(Btn("Assign", "CE_COT"), 2, t.RowCount - 1);
-            t.Controls.Add(_fromCad, 0, t.RowCount++); t.SetColumnSpan(_fromCad, 3);
+            Row("Cột b × h", _colB, _colH, Btn("Assign", "CE_COT"));
+            { int r = t.RowCount++; t.Controls.Add(_fromCad, 0, r); t.SetColumnSpan(_fromCad, 4); }
             Row("Vách dày", _wall, null, Btn("Assign", "CE_VACH"));
-            Row("Dầm b × h", _beamB, _beamH); t.Controls.Add(Btn("Assign", "CE_DAM"), 2, t.RowCount - 1);
+            Row("Dầm b × h", _beamB, _beamH, Btn("Assign", "CE_DAM"));
             Row("Sàn dày", _slab, null, Btn("Assign", "CE_SAN"));
             Head("Point Spring"); Row("Spring", _spring, null, Btn("Assign", "CE_LOXO"));
             Head("Tải phân bố lên dầm");

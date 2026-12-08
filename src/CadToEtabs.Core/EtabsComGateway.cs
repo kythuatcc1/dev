@@ -21,12 +21,9 @@ namespace CadToEtabs.Core
 
         public string Connect()
         {
-            object etabs = null;
-            foreach (var prog in new[] { "CSI.ETABS.API.ETABSObject" })
-                etabs = GetRunning(prog);
-            if (etabs == null) throw new InvalidOperationException("Không thấy ETABS đang chạy. Hãy mở ETABS và mở mô hình trước.");
+            var etabs = GetEtabsObject();
             _sap = Get(etabs, "SapModel");
-            Call(_sap, "SetModelIsLocked", new object[] { false });
+            try { Call(_sap, "SetModelIsLocked", new object[] { false }); } catch (Exception ex) { Log("Bỏ qua SetModelIsLocked: " + ex.Message); }
             Call(_sap, "SetPresentUnits", new object[] { Units_kN_m_C });
             var a = new object[] { true };
             return Convert.ToString(Invoke(_sap, "GetModelFilename", a)) ?? "";

@@ -1,45 +1,120 @@
 using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
 using System.Reflection;
-using System.Runtime.InteropServices;
 
 namespace CadToEtabs.Core
 {
-    /// <summary>Gọi COM kiểu late-binding (không cần ETABSv1.dll lúc build), hỗ trợ tham số ref/out.</summary>
+    /// <summary>
+    /// Gọi ETABS API bằng reflection trên ETABSv1.dll của chính bản ETABS đang cài (không cần ETABSv1.dll lúc build).
+    /// Hỗ trợ tham số ref/out, tham số tuỳ chọn (tự bù mặc định) và enum (truyền int).
+    /// </summary>
     public static class ComInterop
     {
-        [DllImport("ole32.dll")] static extern int CLSIDFromProgID([MarshalAs(UnmanagedType.LPWStr)] string progId, out Guid clsid);
-        [DllImport("oleaut32.dll")] static extern int GetActiveObject(ref Guid rclsid, IntPtr pvReserved, [MarshalAs(UnmanagedType.IUnknown)] out object ppunk);
-
-        /// <summary>Lấy đối tượng COM đang chạy (ví dụ ETABS đang mở). Null nếu chưa chạy.</summary>
-        public static object GetRunning(string progId)
-        {
-            if (CLSIDFromProgID(progId, out var clsid) != 0) return null;
-            return GetActiveObject(ref clsid, IntPtr.Zero, out var o) == 0 ? o : null;
-        }
-
         public static Action<string> Log = _ => { };
 
-        /// <summary>Gọi phương thức; các chỉ số trong <paramref name="byRef"/> là tham số ref/out, giá trị trả về nằm lại trong args.</summary>
+        static string Unwrap(Exception ex)
+        {
+            while (ex is TargetInvocationException t && t.InnerException != null) ex = t.InnerException;
+            return ex.GetType().Name + ": " + ex.Message;
+        }
+
+        /// <summary>Tìm ETABSv1.dll: theo tiến trình ETABS đang chạy, rồi theo thư mục cài đặt mặc định.</summary>
+        public static string FindEtabsDll()
+        {
+            var env = Environment.GetEnvironmentVariable("ETABSV1_DLL");
+            if (!string.IsNullOrEmpty(env) && File.Exists(env)) return env;
+            foreach (var p in Process.GetProcessesByName("ETABS"))
+            {
+                try
+                {
+                    var f = Path.Combine(Path.GetDirectoryName(p.MainModule.FileName), "ETABSv1.dll");
+                    if (File.Exists(f)) return f;
+                }
+                catch (Exception ex) { Log("Không đọc được đường dẫn tiến trình ETABS: " + ex.Message); }
+            }
+            foreach (var root in new[] { Environment.GetEnvironmentVariable("ProgramFiles"), @"C:\Program Files" }.Distinct())
+            {
+                if (string.IsNullOrEmpty(root)) continue;
+                var dir = Path.Combine(root, "Computers and Structures");
+                if (!Directory.Exists(dir)) continue;
+                foreach (var d in Directory.GetDirectories(dir, "ETABS*").OrderByDescending(x => x))
+                {
+                    var f = Path.Combine(d, "ETABSv1.dll");
+                    if (File.Exists(f)) return f;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>Lấy đối tượng ETABS (cOAPI) đang chạy qua ETABSv1.Helper.</summary>
+        public static object GetEtabsObject()
+        {
+            var dll = FindEtabsDll();
+            if (dll == null) throw new InvalidOperationException(
+                "Không tìm thấy ETABSv1.dll. Hãy mở ETABS trước, hoặc đặt biến môi trường ETABSV1_DLL trỏ tới file này.");
+            Log("ETABSv1.dll: " + dll);
+            var asm = Assembly.LoadFrom(dll);
+            var helperType = asm.GetType("ETABSv1.Helper") ?? throw new InvalidOperationException("ETABSv1.dll không có lớp Helper.");
+            var helper = Activator.CreateInstance(helperType);
+            var obj = Invoke(helper, "GetObject", new object[] { "CSI.ETABS.API.ETABSObject" });
+            return obj ?? throw new InvalidOperationException("Không thấy ETABS đang chạy. Hãy mở ETABS và mở mô hình trước.");
+        }
+
+        static MethodInfo Find(Type t, string name, int argc)
+        {
+            var all = t.GetMethods(BindingFlags.Public | BindingFlags.Instance)
+                .Concat(t.GetInterfaces().SelectMany(i => i.GetMethods()))
+                .Where(m => m.Name == name).ToList();
+            var m = all.Where(x => { var ps = x.GetParameters();
+                    return ps.Length >= argc && ps.Skip(argc).All(p => p.IsOptional); })
+                .OrderBy(x => x.GetParameters().Length).FirstOrDefault();
+            if (m == null) throw new MissingMethodException($"{t.Name}.{name} với {argc} tham số");
+            return m;
+        }
+
+        /// <summary>Gọi phương thức; tham số ref được cập nhật lại ngay trong <paramref name="args"/>.</summary>
         public static object Invoke(object target, string method, object[] args, params int[] byRef)
         {
-            var mods = new ParameterModifier(args.Length);
-            foreach (var i in byRef) mods[i] = true;
             try
             {
-                var res = target.GetType().InvokeMember(method, BindingFlags.InvokeMethod, null, target, args,
-                    new[] { mods }, null, null);
-                Log($"{method}({string.Join(", ", args)}) -> {res}");
+                var m = Find(target.GetType(), method, args.Length);
+                var ps = m.GetParameters();
+                var full = new object[ps.Length];
+                for (int i = 0; i < ps.Length; i++)
+                {
+                    if (i >= args.Length) { full[i] = Type.Missing; continue; }
+                    var pt = ps[i].ParameterType; if (pt.IsByRef) pt = pt.GetElementType();
+                    full[i] = pt.IsEnum && args[i] != null && !pt.IsInstanceOfType(args[i]) ? Enum.ToObject(pt, args[i]) : args[i];
+                }
+                var res = m.Invoke(target, full);
+                for (int i = 0; i < args.Length; i++) args[i] = full[i] is Enum e ? Convert.ToInt32(e) : full[i];
+                Log($"{method}({string.Join(", ", args.Select(a => a is Array ar ? $"[{ar.Length}]" : a?.ToString()))}) -> {res}");
                 return res;
             }
-            catch (TargetInvocationException ex)
+            catch (Exception ex)
             {
-                Log($"{method} LỖI: {ex.InnerException?.Message}");
-                throw new InvalidOperationException($"ETABS API {method}: {ex.InnerException?.Message}", ex.InnerException);
+                Log($"{method} LỖI: {Unwrap(ex)}");
+                throw new InvalidOperationException($"ETABS API {method}: {Unwrap(ex)}", ex);
             }
         }
 
         public static object Get(object target, string property)
-            => target.GetType().InvokeMember(property, BindingFlags.GetProperty, null, target, null);
+        {
+            try
+            {
+                var p = target.GetType().GetProperty(property) ??
+                    target.GetType().GetInterfaces().Select(i => i.GetProperty(property)).FirstOrDefault(x => x != null);
+                if (p == null) throw new MissingMemberException(target.GetType().Name, property);
+                return p.GetValue(target);
+            }
+            catch (Exception ex)
+            {
+                Log($"get {property} LỖI: {Unwrap(ex)}");
+                throw new InvalidOperationException($"ETABS API .{property}: {Unwrap(ex)}", ex);
+            }
+        }
 
         /// <summary>Gọi hàm ETABS (trả mã int, 0 = OK); ném lỗi nếu khác 0.</summary>
         public static object[] Call(object target, string method, object[] args, params int[] byRef)
