@@ -32,7 +32,9 @@ namespace CadToEtabs.AutoCad
         {
             var grid = new Grid(); grid.Children.Add(_web); grid.Children.Add(_fallback); Content = grid;
             Seed(SettingsStore.Load());
+            _fallback.Text = "Đang khởi tạo WebView2..."; _fallback.Visibility = Visibility.Visible;
             Loaded += async (s, e) => await InitAsync();
+            IsVisibleChanged += async (s, e) => { if (IsVisible) await InitAsync(); };
         }
 
         async System.Threading.Tasks.Task InitAsync()
@@ -41,14 +43,18 @@ namespace CadToEtabs.AutoCad
             try
             {
                 var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CadToEtabs", "webview2");
-                var env = await CoreWebView2Environment.CreateAsync(null, data);
+                var opt = new CoreWebView2EnvironmentOptions("--disable-gpu --disable-gpu-compositing --disable-features=msWebOOUI,msPdfOOUI");
+                var env = await CoreWebView2Environment.CreateAsync(null, data, opt);
+                _web.DefaultBackgroundColor = System.Drawing.Color.FromArgb(238, 241, 244);
                 await _web.EnsureCoreWebView2Async(env);
                 _web.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                 _web.CoreWebView2.Settings.IsZoomControlEnabled = false;
                 _web.CoreWebView2.WebMessageReceived += (o, a) => { try { OnMessage(a.TryGetWebMessageAsString()); } catch (Exception ex) { SetStatus("Lỗi: " + ex.Message); } };
+                _web.CoreWebView2.ProcessFailed += (o, a) => Fail("Tiến trình WebView2 bị lỗi: " + a.ProcessFailedKind);
                 _web.CoreWebView2.NavigationCompleted += (o, a) =>
                 {
-                    _ready = true; Push("host.set", Encode(_v));
+                    if (!a.IsSuccess) { Fail("Không tải được trang: " + a.WebErrorStatus); return; }
+                    _fallback.Visibility = Visibility.Collapsed; _ready = true; Push("host.set", Encode(_v));
                     foreach (var p in _pending) _web.CoreWebView2.ExecuteScriptAsync(p); _pending.Clear();
                 };
                 _web.NavigateToString(LoadHtml());
@@ -60,6 +66,10 @@ namespace CadToEtabs.AutoCad
             }
         }
         bool _initStarted;
+        void Fail(string msg)
+        {
+            Dispatcher.BeginInvoke(new Action(() => { _web.Visibility = Visibility.Collapsed; _fallback.Visibility = Visibility.Visible; _fallback.Text = msg + "\nDùng lệnh CETABS_WPF hoặc CETABS_CU."; }));
+        }
 
         static string LoadHtml()
         {
