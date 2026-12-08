@@ -23,6 +23,7 @@ namespace CC1Scaffold.Acad
             public string Spans { get; set; } = "1200*4";
             public string Soffit { get; set; } = "3500";
             public string Slab { get; set; } = "200";
+            public string System { get; set; } = "Ringlock";
             public string Cot { get; set; } = "";
             public string Jack { get; set; } = "";
             public string Giang { get; set; } = "";
@@ -43,7 +44,8 @@ namespace CC1Scaffold.Acad
         readonly TextBox ply = new() { Text = "18", Width = 44 }, pw = new() { Text = "50", Width = 40 }, ph = new() { Text = "100", Width = 40 },
             sw = new() { Text = "50", Width = 40 }, sh = new() { Text = "100", Width = 40 }, ss = new() { Text = "300", Width = 44 }, gap = new() { Text = "1500", Width = 60 };
         readonly ComboBox ledger = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 70 }, dir = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 80 };
-        readonly CheckBox perp = new() { Text = "Xà gồ chính ⟂ mặt cắt", Checked = true, AutoSize = true };
+        readonly CheckBox perp = new() { Text = "XG chính ⟂ cắt", Checked = false, AutoSize = true };
+        readonly ComboBox nSys = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 90 }, brace = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 100 };
         bool busy;
 
         public static void ShowIt()
@@ -71,7 +73,8 @@ namespace CC1Scaffold.Acad
         {
             Text = "CC1 | Bảng mặt cắt giàn giáo"; Size = new Size(1320, 820); StartPosition = FormStartPosition.CenterScreen;
             Font = new Font("Segoe UI", 9f); ShowInTaskbar = false; MinimumSize = new Size(1000, 640);
-            foreach (var v in new[] { "600", "900", "1200" }) nStep.Items.Add(v); nStep.SelectedItem = "1200";
+            nSys.Items.AddRange(new object[] { "Ringlock", "Giáo nêm" }); nSys.SelectedIndex = 0; brace.Items.AddRange(new object[] { "Không", "Mọi nhịp", "Cách 1 nhịp", "Cách 2 nhịp" }); brace.SelectedIndex = 3;
+            foreach (var v in new[] { "600", "800", "900", "1200" }) nStep.Items.Add(v); nStep.SelectedItem = "1200";
             foreach (var v in new[] { "500", "1000", "1500", "2000" }) ledger.Items.Add(v); ledger.SelectedItem = "1500";
             dir.Items.AddRange(new object[] { "Ngang", "Dọc" }); dir.SelectedIndex = 0;
 
@@ -85,7 +88,7 @@ namespace CC1Scaffold.Acad
             void AddL(Control c) { c.Width = W; left.Controls.Add(c); }
 
             AddL(Head("1  THÊM MẶT CẮT"));
-            var f1 = Flow(Lb("Tên"), nName, Lb("Bước"), nStep, Lb("Số nhịp"), nCount, Lb("Hoặc dãy tùy ý"), nCustom,
+            var f1 = Flow(Lb("Tên"), nName, Lb("Hệ"), nSys, Lb("Bước"), nStep, Lb("Số nhịp"), nCount, Lb("Hoặc dãy tùy ý"), nCustom,
                 Lb("Cao độ đáy ván (cách nhau dấu phẩy)"), nH, Lb("Sàn"), nSlab);
             var b1 = Btn("+ Thêm", (_, _) => AddRows(), true); var b2 = Btn("Nhân bản dòng chọn", (_, _) => Dup());
             var b3 = Btn("Xóa đã chọn", (_, _) => DelSel()); var b4 = Btn("Xóa hết", (_, _) => { rows.Clear(); Changed(); });
@@ -93,7 +96,7 @@ namespace CC1Scaffold.Acad
 
             AddL(Head("2  THÔNG SỐ CHUNG (cốp pha, giằng)"));
             AddL(Flow(Lb("Dày ván"), ply, Lb("XG chính r×c"), pw, ph, Lb("XG phụ r×c"), sw, sh, Lb("bước"), ss,
-                Lb("Giằng cách tầng"), ledger, perp));
+                Lb("Giằng cách tầng"), ledger, Lb("Giằng chéo"), brace, perp));
 
             AddL(Head("3  KIỂM TRA VÀ CHỈNH SỬA KẾT QUẢ"));
             var bar = new FlowLayoutPanel { AutoSize = true, Width = W };
@@ -106,8 +109,8 @@ namespace CC1Scaffold.Acad
             grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI", 9f, FontStyle.Bold);
             grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(31, 95, 191); grid.DefaultCellStyle.SelectionForeColor = Color.White;
             grid.Columns.Add(new DataGridViewCheckBoxColumn { DataPropertyName = "Checked", HeaderText = "Đã check", Width = 58 });
-            Col("Name", "Tên", 70, false); Col("Spans", "Dãy bước (mm)", 130, false); Col("Soffit", "Đáy ván", 62, false); Col("Slab", "Sàn", 44, false);
-            Col("Cot", "Bộ cột", 120, true); Col("Jack", "Jack C/Đ", 70, true); Col("Giang", "Giằng ở nút", 80, true);
+            Col("Name", "Tên", 66, false); Col("System", "Hệ", 70, true); Col("Spans", "Dãy bước (mm)", 120, false); Col("Soffit", "Đáy ván", 62, false); Col("Slab", "Sàn", 44, false);
+            Col("Cot", "Bộ cột", 100, true); Col("Jack", "Jack C/Đ", 70, true); Col("Giang", "Giằng ở nút", 80, true);
             grid.DataSource = rows;
             grid.CellValueChanged += (_, e) => { if (e.RowIndex >= 0 && !busy) Changed(); };
             grid.CurrentCellDirtyStateChanged += (_, _) => { if (grid.IsCurrentCellDirty) grid.CommitEdit(DataGridViewDataErrorContexts.Commit); };
@@ -118,7 +121,7 @@ namespace CC1Scaffold.Acad
             AddL(Flow(Lb("Xếp"), dir, Lb("Cách nhau"), gap, Btn("Ghi các dòng đã check vào bản vẽ", (_, _) => Draw(), true), Btn("Đóng", (_, _) => Close())));
 
             foreach (var t in new[] { ply, pw, ph, sw, sh, ss }) t.TextChanged += (_, _) => Changed();
-            ledger.SelectedIndexChanged += (_, _) => Changed(); perp.CheckedChanged += (_, _) => Changed();
+            ledger.SelectedIndexChanged += (_, _) => Changed(); brace.SelectedIndexChanged += (_, _) => Changed(); perp.CheckedChanged += (_, _) => Changed();
 
             // ---- phai ----
             split.Panel2.Controls.Add(prev); split.Panel2.Controls.Add(info); split.Panel2.Controls.Add(title);
@@ -136,7 +139,7 @@ namespace CC1Scaffold.Acad
         {
             Spans = r.Spans, SoffitHeight = Num(r.Soffit, 3500), SlabThickness = Num(r.Slab, 200), PlyThickness = Num(ply.Text, 18),
             PrimaryW = Num(pw.Text, 50), PrimaryH = Num(ph.Text, 100), SecondaryW = Num(sw.Text, 50), SecondaryH = Num(sh.Text, 100),
-            SecondarySpacing = Num(ss.Text, 300), MaxLedgerStep = int.Parse(ledger.SelectedItem?.ToString() ?? "1500"), PrimaryPerpendicular = perp.Checked,
+            SecondarySpacing = Num(ss.Text, 300), MaxLedgerStep = int.Parse(ledger.SelectedItem?.ToString() ?? "1500"), PrimaryPerpendicular = perp.Checked, Wedge = r.System == "Giáo nêm", BraceEvery = Math.Max(0, brace.SelectedIndex),
         };
 
         void Changed()
@@ -181,13 +184,13 @@ namespace CC1Scaffold.Acad
             string sp = string.IsNullOrWhiteSpace(nCustom.Text) ? $"{nStep.SelectedItem}*{(int)nCount.Value}" : nCustom.Text.Trim();
             string bn = string.IsNullOrWhiteSpace(nName.Text) ? "MC" : nName.Text.Trim();
             for (int i = 0; i < hs.Length; i++)
-                rows.Add(new Row { Name = hs.Length > 1 ? $"{bn}-{i + 1}" : bn, Spans = sp, Soffit = hs[i], Slab = nSlab.Text });
+                rows.Add(new Row { Name = hs.Length > 1 ? $"{bn}-{i + 1}" : bn, System = nSys.SelectedItem?.ToString() ?? "Ringlock", Spans = sp, Soffit = hs[i], Slab = nSlab.Text });
             var m = System.Text.RegularExpressions.Regex.Match(bn, @"^(.*?)(\d+)$");
             if (m.Success) nName.Text = m.Groups[1].Value + (int.Parse(m.Groups[2].Value) + 1);
             Changed();
             if (rows.Count > 0) { grid.ClearSelection(); grid.CurrentCell = grid.Rows[rows.Count - 1].Cells[1]; }
         }
-        void Dup() { var r = Current; if (r == null) return; rows.Add(new Row { Name = r.Name + "b", Spans = r.Spans, Soffit = r.Soffit, Slab = r.Slab, Checked = r.Checked }); Changed(); }
+        void Dup() { var r = Current; if (r == null) return; rows.Add(new Row { Name = r.Name + "b", System = r.System, Spans = r.Spans, Soffit = r.Soffit, Slab = r.Slab, Checked = r.Checked }); Changed(); }
         void DelSel() { var r = Current; if (r == null) return; rows.Remove(r); Changed(); }
         void SetAll(bool v) { foreach (var r in rows) r.Checked = v; Changed(); }
 
@@ -207,7 +210,7 @@ namespace CC1Scaffold.Acad
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(RowsFile)!);
-                File.WriteAllText(RowsFile, JsonSerializer.Serialize(rows.Select(r => new { name = r.Name, spans = r.Spans, soffit = r.Soffit, slab = r.Slab, @checked = r.Checked })));
+                File.WriteAllText(RowsFile, JsonSerializer.Serialize(rows.Select(r => new { name = r.Name, system = r.System, spans = r.Spans, soffit = r.Soffit, slab = r.Slab, @checked = r.Checked })));
             }
             catch { }
         }
@@ -220,7 +223,7 @@ namespace CC1Scaffold.Acad
                 foreach (var e in d.RootElement.EnumerateArray())
                     rows.Add(new Row
                     {
-                        Name = e.GetProperty("name").GetString() ?? "MC", Spans = e.GetProperty("spans").GetString() ?? "1200*4",
+                        Name = e.GetProperty("name").GetString() ?? "MC", System = e.TryGetProperty("system", out var sy) ? (sy.GetString() ?? "Ringlock") : "Ringlock", Spans = e.GetProperty("spans").GetString() ?? "1200*4",
                         Soffit = e.GetProperty("soffit").ToString(), Slab = e.GetProperty("slab").ToString(),
                         Checked = !e.TryGetProperty("checked", out var c) || c.ValueKind != JsonValueKind.False,
                     });

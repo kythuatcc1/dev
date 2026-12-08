@@ -5,7 +5,9 @@ public record SectionOptions
     public double SoffitHeight { get; init; } = 3500;      // cao do day van so voi nen (mm)
     public double SlabThickness { get; init; } = 200;      // chieu day san be tong
     public int MaxLedgerStep { get; init; } = 1500;        // khoang cach lon nhat giua 2 tang giang (boi cua 500)
-    public bool PrimaryPerpendicular { get; init; } = true; // xa go chinh vuong goc duong cat (hien thanh o vuong)
+    public bool Wedge { get; init; } = false;              // false: Ringlock, true: giao nem
+    public int BraceEvery { get; init; } = 3;               // giang cheo moi N nhip (0 = khong)
+    public bool PrimaryPerpendicular { get; init; } = false; // xa go chinh vuong goc duong cat (hien thanh o vuong)
     public double PrimaryW { get; init; } = 50;
     public double PrimaryH { get; init; } = 100;
     public double SecondaryW { get; init; } = 50;
@@ -49,13 +51,13 @@ public static class VerticalSolver
 
     /// <summary>Chon tong chieu dai cot S (boi cua 500, &gt;= 1000), do chinh jack chan e1 va jack dau e2 sao cho
     /// dinh ban dau jack = plateTop. Cong thuc: plateTop = e1 + S - e2 + 564.</summary>
-    public static VerticalConfig Solve(double plateTop, SectionOptions o, out string? error)
+    public static VerticalConfig Solve(double plateTop, SectionOptions o, out string? error, double headHeight = HeadHeight)
     {
         error = null;
         double bestScore = double.MaxValue; int bestS = 0; double bestE1 = 0, bestE2 = 0;
         for (int S = 1000; S <= 30000; S += 500)
         {
-            double delta = plateTop - HeadHeight - S;                       // = e1 - e2
+            double delta = plateTop - headHeight - S;                       // = e1 - e2
             if (delta < BaseExtMin - HeadInsMax - 1e-6 || delta > BaseExtMax - HeadInsMin + 1e-6) continue;
             for (double e1 = BaseExtMin; e1 <= BaseExtMax + 1e-6; e1 += 25)
             {
@@ -67,7 +69,7 @@ public static class VerticalSolver
         }
         if (bestS == 0)
         {
-            error = $"Khong chon duoc cot/jack cho chieu cao dinh dau jack {plateTop:0} mm (can >= {1000 + HeadHeight + BaseExtMin - HeadInsMax:0}).";
+            error = $"Khong chon duoc cot/jack cho chieu cao dinh dau jack {plateTop:0} mm (can >= {1000 + headHeight + BaseExtMin - HeadInsMax:0}).";
             return new VerticalConfig(new List<int>(), 0, 0, new List<int>(), plateTop, 0);
         }
         var posts = new List<int>(); int rem = bestS;
@@ -87,61 +89,130 @@ public static class VerticalSolver
 
 public static class SectionPlanner
 {
-    const string LCol = "!CC1 MC COT", LLed = "!CC1 MC NGANG", LJack = "!CC1 MC JACK", LForm = "!CC1 MC COPPHA", LSlab = "!CC1 MC BETONG", LGnd = "!CC1 MC NEN", LDim = "!CC1 MC KICHTHUOC";
+    const string LCol = "!CC1 MC COT", LLed = "!CC1 MC NGANG", LJack = "!CC1 MC JACK", LBrace = "!CC1 MC CHEO", LForm = "!CC1 MC COPPHA", LSlab = "!CC1 MC BETONG", LGnd = "!CC1 MC NEN", LDim = "!CC1 MC KICHTHUOC";
+    public const double SetBraceOffset = 113;   // RL_E_BRACE_SET (cheo 1200) lech 113 so voi 900/600
 
-    /// <param name="postT">vi tri cac cay chong nam tren duong cat (khoang cach tu diem dau), da sap xep</param>
-    /// <param name="bayHasLedger">bayHasLedger[i]: giang giua postT[i] va postT[i+1] ton tai tren mat bang</param>
+    public static string? RingBrace(int L) => L switch { 600 => "RL_E_BRACE_600", 900 => "RL_E_BRACE_900", 1200 => "RL_E_BRACE_SET", _ => null };
+
+    /// <param name="postT">vi tri cac cay chong tren duong cat, da sap xep</param>
+    /// <param name="bayHasLedger">bayHasLedger[i]: giang giua postT[i] va postT[i+1] ton tai</param>
     public static SectionResult Plan(IReadOnlyList<double> postT, IReadOnlyList<bool> bayHasLedger, SectionOptions o)
     {
         double plateTop = o.SoffitHeight - o.PrimaryH - o.SecondaryH;
-        var cfg = VerticalSolver.Solve(plateTop, o, out var err);
+        double headH = o.Wedge ? 551 : VerticalSolver.HeadHeight;
+        var cfg = VerticalSolver.Solve(plateTop, o, out var err, headH);
         var r = new SectionResult { Config = cfg };
         if (err != null) { r.Warnings.Add(err); return r; }
         if (postT.Count == 0) { r.Warnings.Add("Duong cat khong di qua cay chong nao."); return r; }
-
         double x0 = postT[0], x1 = postT[^1];
-        // ---- cot, jack ----
+        double nodeY0 = cfg.BaseExt + (o.Wedge ? 200 : 250);       // day tam nut dau tien (nem: day cup; ringlock: tam rosette)
+        double Ny(int k) => nodeY0 + 500 * k;
+
+        // ---- cot, jack, dau ----
         foreach (var x in postT)
         {
-            r.Put("RL_E_BASEJACK_A", x, 0, LJack);
-            double b = cfg.BaseExt;
-            foreach (var p in cfg.Posts) { r.Put($"RL_E_POST_{p:D4}", x, b, LCol); b += p; }
-            r.Put("RL_E_HEADJACK_A", x, cfg.HeadY, LJack);
+            if (o.Wedge)
+            {
+                r.Put("NEM_E_BASEJACK", x, 0, LJack);
+                r.Rects.Add(new Rect(x - 25, cfg.BaseExt, x + 25, cfg.BaseExt + cfg.PostStack, LCol, "cot nem"));
+                for (int k = 0; k < cfg.NodeCount; k++) r.Rects.Add(new Rect(x - 60, Ny(k), x + 60, Ny(k) + 50, LCol, "cup nem"));
+                r.Put("NEM_E_UHEAD_500", x, cfg.HeadY, LJack);
+            }
+            else
+            {
+                r.Put("RL_E_BASEJACK_A", x, 0, LJack);
+                double b = cfg.BaseExt;
+                foreach (var p in cfg.Posts) { r.Put($"RL_E_POST_{p:D4}", x, b, LCol); b += p; }
+                r.Put("RL_E_HEADJACK_A", x, cfg.HeadY, LJack);
+            }
         }
-        // ---- giang ngang: neo o cot ben phai cua khoang, tai cac nut da chon ----
+        // ---- giang ngang ----
         for (int i = 0; i + 1 < postT.Count; i++)
         {
             if (i >= bayHasLedger.Count || !bayHasLedger[i]) continue;
             int L = (int)Math.Round(postT[i + 1] - postT[i]);
-            if (L != 600 && L != 900 && L != 1200) { r.Warnings.Add($"Khoang {L} mm khong co giang trong thu vien, bo qua."); continue; }
-            string name = L == 1200 ? "RL_E_LEDGER_1200" : $"RL_E_LEDGER_{L:D4}";
-            foreach (int k in cfg.LedgerNodes) r.Put(name, postT[i + 1] - 60, cfg.BaseExt + 250 + 500 * k, LLed);
+            if (o.Wedge)
+            {
+                if (L != 600 && L != 800 && L != 1200) { r.Warnings.Add($"Khoang {L} mm khong co giang nem (600/800/1200), bo qua."); continue; }
+                foreach (int k in cfg.LedgerNodes)
+                {
+                    double y = Ny(k), xl = postT[i] + 25, xr = postT[i + 1] - 25;
+                    r.Rects.Add(new Rect(xl, y, xr, y + 50, LLed, "giang nem"));
+                    r.Rects.Add(new Rect(xl, y - 50, xl + 35, y, LLed, "giang nem"));
+                    r.Rects.Add(new Rect(xr - 35, y - 50, xr, y, LLed, "giang nem"));
+                    r.Bom[$"NEM_LEDGER_{L}"] = r.Bom.GetValueOrDefault($"NEM_LEDGER_{L}") + 1;
+                }
+            }
+            else
+            {
+                if (L != 600 && L != 900 && L != 1200) { r.Warnings.Add($"Khoang {L} mm khong co giang trong thu vien, bo qua."); continue; }
+                string name = L == 1200 ? "RL_E_LEDGER_1200" : $"RL_E_LEDGER_{L:D4}";
+                foreach (int k in cfg.LedgerNodes) r.Put(name, postT[i + 1] - 60, Ny(k), LLed);
+            }
         }
-        // ---- coppha ----
-        double yp = cfg.PlateTop, a = x0 - o.Overhang, bnd = x1 + o.Overhang;
-        double yHp = yp + o.PrimaryH, ySoffit = yHp + o.SecondaryH;
-        if (o.PrimaryPerpendicular)
+        // ---- giang cheo: cac tang cach nhau dung 1500 giua 2 tang giang, xen ke chieu ----
+        if (o.BraceEvery > 0)
         {
-            foreach (var x in postT) r.Rects.Add(new Rect(x - o.PrimaryW / 2, yp, x + o.PrimaryW / 2, yHp, LForm, "xa go chinh"));
+            for (int i = 0; i + 1 < postT.Count; i += o.BraceEvery)
+            {
+                if (i >= bayHasLedger.Count || !bayHasLedger[i]) continue;
+                int L = (int)Math.Round(postT[i + 1] - postT[i]);
+                int tier = 0;
+                for (int j = 0; j + 1 < cfg.LedgerNodes.Count; j++, tier++)
+                {
+                    int k0 = cfg.LedgerNodes[j], k1 = cfg.LedgerNodes[j + 1];
+                    if (k1 - k0 != 3) continue;
+                    bool mirror = tier % 2 == 1;
+                    if (o.Wedge)
+                    {
+                        double ya = Ny(k0) + 25, yb = Ny(k1) + 25, xl = postT[i] + 25, xr = postT[i + 1] - 25;
+                        r.Lines.Add(mirror ? new Seg(xl, ya, xr, yb, LBrace) : new Seg(xr, ya, xl, yb, LBrace));
+                        r.Bom["NEM_BRACE_" + L] = r.Bom.GetValueOrDefault("NEM_BRACE_" + L) + 1;
+                    }
+                    else
+                    {
+                        var b = RingBrace(L); if (b == null) continue;
+                        double off = L == 1200 ? SetBraceOffset : 0;
+                        double ins = mirror ? postT[i] - off : postT[i + 1] + off;
+                        r.Placements.Add(new Placement(b, ins, Ny(k0), 0, LBrace, mirror ? -1 : 1));
+                        r.Bom[b] = r.Bom.GetValueOrDefault(b) + 1;
+                    }
+                }
+            }
+        }
+        // ---- coppha: xa go chinh, xa go phu, van, be tong ----
+        double yp = cfg.PlateTop, a = x0 - o.Overhang, bnd = x1 + o.Overhang;
+        double yHp = yp + o.PrimaryH, ySoffit = yHp + o.SecondaryH, yTop = ySoffit + o.PlyThickness, yBt = yTop + o.SlabThickness;
+        void Cross(double xa, double ya, double xb, double yb) { r.Lines.Add(new Seg(xa, ya, xb, yb, LForm)); r.Lines.Add(new Seg(xa, yb, xb, ya, LForm)); }
+        string mainTxt = $"Xa go chinh {o.PrimaryW:0}x{o.PrimaryH:0}", secTxt = $"Xa go phu {o.SecondaryW:0}x{o.SecondaryH:0}";
+        if (o.PrimaryPerpendicular)
+        {   // cat vuong goc xa go chinh: chinh = o vuong (co gach cheo) tai dau cot; phu = dai lien tuc
+            foreach (var x in postT) { r.Rects.Add(new Rect(x - o.PrimaryW / 2, yp, x + o.PrimaryW / 2, yHp, LForm, "xa go chinh")); Cross(x - o.PrimaryW / 2, yp, x + o.PrimaryW / 2, yHp); }
             r.Rects.Add(new Rect(a, yHp, bnd, ySoffit, LForm, "xa go phu"));
+            mainTxt += " (o vuong)"; secTxt += " (doc)";
         }
         else
-        {
+        {   // cat vuong goc xa go phu: chinh = dam lien tuc tren dau cot; phu = o vuong (co gach cheo) theo buoc
             r.Rects.Add(new Rect(a, yp, bnd, yHp, LForm, "xa go chinh"));
             for (double x = a + o.SecondaryW / 2; x <= bnd - o.SecondaryW / 2 + 1e-6; x += o.SecondarySpacing)
-                r.Rects.Add(new Rect(x - o.SecondaryW / 2, yHp, x + o.SecondaryW / 2, ySoffit, LForm, "xa go phu"));
+            { r.Rects.Add(new Rect(x - o.SecondaryW / 2, yHp, x + o.SecondaryW / 2, ySoffit, LForm, "xa go phu")); Cross(x - o.SecondaryW / 2, yHp, x + o.SecondaryW / 2, ySoffit); }
+            secTxt += $" a{o.SecondarySpacing:0}";
         }
-        r.Rects.Add(new Rect(a, ySoffit, bnd, ySoffit + o.PlyThickness, LForm, "van"));
-        r.Rects.Add(new Rect(a, ySoffit + o.PlyThickness, bnd, ySoffit + o.PlyThickness + o.SlabThickness, LSlab, "be tong san"));
+        r.Rects.Add(new Rect(a, ySoffit, bnd, yTop, LForm, "van"));
+        r.Rects.Add(new Rect(a, yTop, bnd, yBt, LSlab, "be tong san"));
+        // ghi chu co duong dan, xep tu tren xuong, cach nhau 200
+        double lx = bnd + 250, ly = yBt + 100;
+        void Note(string t, double ty) { r.Labels.Add(new Label(lx + 20, ty - 40, t, LDim)); r.Lines.Add(new Seg(bnd - 100, ty, lx, ty, LDim)); }
+        Note($"San BT {o.SlabThickness:0}", yTop + o.SlabThickness / 2 + 150);
+        Note($"Van {o.PlyThickness:0}", yTop + 40); r.Lines.Add(new Seg(bnd - 100, ySoffit + o.PlyThickness / 2, bnd - 100, yTop + 40, LDim));
+        Note(secTxt, yHp + o.SecondaryH / 2 - 120);
+        Note(mainTxt, yp + o.PrimaryH / 2 - 300);
         r.Lines.Add(new Seg(a - 500, 0, bnd + 500, 0, LGnd));
         // ---- kich thuoc ----
         for (int i = 0; i + 1 < postT.Count; i++) r.Dims.Add(new DimSpec(postT[i], 0, postT[i + 1], 0, -350, false, LDim));
-        r.Dims.Add(new DimSpec(bnd, 0, bnd, ySoffit, 500, true, LDim));
-        r.Labels.Add(new Label(bnd + 150, ySoffit, $"Day van +{ySoffit:0}", LDim));
+        r.Dims.Add(new DimSpec(bnd, 0, bnd, ySoffit, 2600, true, LDim));
         r.Labels.Add(new Label(x0, ySoffit + o.PlyThickness + o.SlabThickness + 120,
-            $"Cot {string.Join('+', cfg.Posts)} | jack chan {cfg.BaseExt:0} | dau jack cam {cfg.HeadInsert:0}", LDim));
-        // ---- thong ke ----
-        r.Bom["RL_E_BASEJACK_A"] = r.Bom.GetValueOrDefault("RL_E_BASEJACK_A");
+            (o.Wedge ? "Giao nem" : "Ringlock") + $" | cot {string.Join('+', cfg.Posts)} | jack chan {cfg.BaseExt:0} | dau jack cam {cfg.HeadInsert:0}", LDim));
         return r;
     }
 }

@@ -1,6 +1,6 @@
 namespace CC1Scaffold.Core;
 
-public record Placement(string Block, double X, double Y, double RotDeg, string Layer);
+public record Placement(string Block, double X, double Y, double RotDeg, string Layer, double ScaleX = 1);
 
 public record PlanOptions
 {

@@ -55,7 +55,7 @@ td.c{text-align:center}
   <label>bước</label><input id="ss" class="s" value="300" style="width:44px">
   <span style="display:block;height:6px"></span>
   <label style="margin-left:0">Giằng cách tầng</label><select id="ledgerStep"><option>500</option><option>1000</option><option selected>1500</option><option>2000</option></select>
-  <label>XG chính ⟂ cắt</label><input type="checkbox" id="perp" checked>
+  <label>Hệ</label><select id="system"><option value="RL">Ringlock</option><option value="NEM">Giáo nêm</option></select><label>Giằng chéo</label><select id="brace"><option value="0">Không</option><option value="1">Mọi nhịp</option><option value="2">Cách 1</option><option value="3" selected>Cách 2</option></select><label>XG chính ⟂ cắt</label><input type="checkbox" id="perp">
  </div>
  <h3>3  KIỂM TRA VÀ CHỈNH SỬA KẾT QUẢ</h3>
  <div class="bar"><button id="all">Check tất cả</button><button id="none">Bỏ check</button><span id="st"></span></div>
@@ -71,7 +71,7 @@ td.c{text-align:center}
 <script>
 const host=(window.chrome&&window.chrome.webview)||null, $=id=>document.getElementById(id);
 let rows=[],sel=-1,uid=1,saveT=null; const cache={};
-const common=()=>({ply:$('ply').value,pw:$('pw').value,ph:$('ph').value,sw:$('sw').value,sh:$('sh').value,ss:$('ss').value,ledgerStep:$('ledgerStep').value,perp:$('perp').checked});
+const common=()=>({system:$("system").value,brace:$("brace").value,ply:$('ply').value,pw:$('pw').value,ph:$('ph').value,sw:$('sw').value,sh:$('sh').value,ss:$('ss').value,ledgerStep:$('ledgerStep').value,perp:$('perp').checked});
 const rp=r=>({custom:r.spans,soffit:r.soffit,slab:r.slab,...common()});
 function post(m){if(host)host.postMessage(m);}
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>post({type:'save',rows:rows.map(r=>({id:r.id,name:r.name,spans:r.spans,soffit:r.soffit,slab:r.slab,checked:r.checked}))}),300);}
@@ -105,7 +105,7 @@ $('dup').onclick=()=>{const r=rows[sel];if(!r)return;addRow(r.name+'b',r.spans,r
 $('del').onclick=()=>{rows=rows.filter((r,i)=>i!==sel&&true);sel=Math.min(sel,rows.length-1);save();render();};
 $('clr').onclick=()=>{rows=[];sel=-1;save();render();};
 $('all').onclick=()=>{rows.forEach(r=>r.checked=true);save();render();};$('none').onclick=()=>{rows.forEach(r=>r.checked=false);save();render();};
-['ply','pw','ph','sw','sh','ss','ledgerStep','perp'].forEach(id=>$(id).addEventListener('input',()=>{rows.forEach(r=>{delete cache[r.id];compute(r);});render();}));
+['ply','pw','ph','sw','sh','ss','ledgerStep','perp','system','brace'].forEach(id=>$(id).addEventListener('input',()=>{rows.forEach(r=>{delete cache[r.id];compute(r);});render();}));
 $('draw').onclick=()=>post({type:'draw',gap:+$('gap').value||1500,vertical:$('dir').value==='v',rows:rows.map(r=>({name:r.name,checked:r.checked,params:rp(r)}))});
 if(host)host.addEventListener('message',e=>{const m=e.data;
   if(m.type==='preview'){cache[m.id]=m;render();}

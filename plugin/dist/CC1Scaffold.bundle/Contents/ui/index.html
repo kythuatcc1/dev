@@ -38,8 +38,12 @@ input:focus,select:focus{outline:1px solid var(--ac2)}
 <main>
 <div class="tab on" id="tab-mc">
 <aside>
+ <div class="card"><h4>Hệ giàn giáo</h4>
+  <div class="r"><label>Hệ</label><select id="system"><option value="RL">Ringlock</option><option value="NEM">Giáo nêm</option></select></div>
+  <div class="r"><label>Giằng chéo</label><select id="brace"><option value="0">Không</option><option value="1">Mọi nhịp</option><option value="2">Cách 1 nhịp</option><option value="3" selected>Cách 2 nhịp</option></select></div>
+ </div>
  <div class="card"><h4>Bước chống</h4>
-  <div class="seg" id="seg"><button data-v="600">600</button><button data-v="900">900</button><button data-v="1200" class="on">1200</button></div>
+  <div class="seg" id="seg"><button data-v="600">600</button><button data-v="900">900</button><button data-v="800">800</button><button data-v="1200" class="on">1200</button></div>
   <div class="r"><label>Số nhịp</label><input id="count" type="number" min="1" max="60" value="4"></div>
   <div class="r"><label>Hoặc dãy tùy ý</label><input id="custom" placeholder="1200*4,900,600"></div>
  </div>
@@ -55,7 +59,7 @@ input:focus,select:focus{outline:1px solid var(--ac2)}
   <div class="r"><label>Xà gồ phụ: rộng</label><input id="sw" value="50"></div>
   <div class="r"><label>Xà gồ phụ: cao</label><input id="sh" value="100"></div>
   <div class="r"><label>Xà gồ phụ: bước</label><input id="ss" value="300"></div>
-  <div class="r"><label>Xà gồ chính ⟂ mặt cắt</label><input id="perp" type="checkbox" checked style="width:auto;justify-self:end"></div>
+  <div class="r"><label>Xà gồ chính ⟂ mặt cắt</label><input id="perp" type="checkbox" style="width:auto;justify-self:end"></div>
  </div>
  <button class="btn" id="run-mx">Vẽ mặt cắt tự do (CC1MX)</button>
  <button class="btn s" id="run-mc">Vẽ theo đường cắt trên mặt bằng (CC1MC)</button>
@@ -76,7 +80,7 @@ const host = (window.chrome && window.chrome.webview) || null;
 const $ = id => document.getElementById(id);
 let step = 1200, timer = null;
 function params(){return {step, count:$('count').value, custom:$('custom').value, soffit:$('soffit').value, slab:$('slab').value, ledgerStep:$('ledgerStep').value,
- ply:$('ply').value, pw:$('pw').value, ph:$('ph').value, sw:$('sw').value, sh:$('sh').value, ss:$('ss').value, perp:$('perp').checked};}
+ ply:$('ply').value, pw:$('pw').value, ph:$('ph').value, sw:$('sw').value, sh:$('sh').value, ss:$('ss').value, perp:$('perp').checked,system:$('system').value,brace:$('brace').value};}
 function post(m){ if(host) host.postMessage(m); }
 function update(){ clearTimeout(timer); timer=setTimeout(()=>post({type:'compute',params:params()}),80); }
 if(host) host.addEventListener('message', e=>{

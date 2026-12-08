@@ -66,3 +66,25 @@ public class UiTests
     [Fact] public void Handle_bad_spans() => Assert.Contains("\"ok\":false", SectionUi.Handle("{\"custom\":\"abc\"}"));
     [Fact] public void Handle_low() => Assert.Contains("\"ok\":false", SectionUi.Handle("{\"soffit\":800}"));
 }
+
+public class BraceWedgeTests
+{
+    static readonly double[] P = { 0, 1200, 2400, 3600, 4800 };
+    static readonly bool[] L = { true, true, true, true };
+
+    [Fact] public void Ringlock_has_braces_mirrored_and_formwork()
+    {
+        var r = SectionPlanner.Plan(P, L, new SectionOptions { SoffitHeight = 4300 });
+        Assert.True(r.Bom.GetValueOrDefault("RL_E_BRACE_SET") >= 2);
+        Assert.Contains(r.Placements, p => p.Block == "RL_E_BRACE_SET" && p.ScaleX < 0);
+        Assert.Contains(r.Rects, q => q.Kind == "xa go chinh"); Assert.Contains(r.Rects, q => q.Kind == "xa go phu"); Assert.Contains(r.Rects, q => q.Kind == "van");
+    }
+    [Fact] public void No_braces_when_disabled()
+        => Assert.DoesNotContain(SectionPlanner.Plan(P, L, new SectionOptions { SoffitHeight = 4300, BraceEvery = 0 }).Placements, p => p.Block.Contains("BRACE"));
+    [Fact] public void Wedge_section()
+    {
+        var r = SectionPlanner.Plan(P, new[] { true, true, true, true }, new SectionOptions { SoffitHeight = 4300, Wedge = true });
+        Assert.Equal(5, r.Bom["NEM_E_BASEJACK"]); Assert.Equal(5, r.Bom["NEM_E_UHEAD_500"]);
+        Assert.Contains(r.Rects, q => q.Kind == "giang nem"); Assert.Contains(r.Lines, l => l.Layer.EndsWith("CHEO"));
+    }
+}

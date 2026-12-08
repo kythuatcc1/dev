@@ -77,19 +77,26 @@ namespace CC1Scaffold.Acad
             RectangleF R(double x0, double y0, double x1, double y1) => new RectangleF(X(x0), Y(y1), Math.Max(1f, (float)((x1 - x0) * sc)), Math.Max(1f, (float)((y1 - y0) * sc)));
             using var slab = new SolidBrush(Color.FromArgb(120, 150, 150, 150)); using var ply = new SolidBrush(Color.FromArgb(200, 214, 170, 100)); using var tim = new SolidBrush(Color.FromArgb(200, 190, 140, 80));
             using var post = new SolidBrush(Color.FromArgb(230, 70, 130, 230)); using var jack = new SolidBrush(Color.FromArgb(230, 200, 70, 50));
-            using var led = new Pen(Color.FromArgb(230, 90, 220, 120), 2f); using var gnd = new Pen(Color.Gray, 1.5f); using var edge = new Pen(Color.FromArgb(60, 255, 255, 255));
+            using var led = new Pen(Color.FromArgb(230, 90, 220, 120), 2f); using var brace = new Pen(Color.FromArgb(240, 242, 182, 50), 2f); using var timMain = new SolidBrush(Color.FromArgb(220, 160, 110, 60)); using var ledB = new SolidBrush(Color.FromArgb(230, 66, 194, 107)); using var gnd = new Pen(Color.Gray, 1.5f); using var edge = new Pen(Color.FromArgb(60, 255, 255, 255));
+            Brush KindBrush(string k) => k switch { "be tong san" => slab, "van" => ply, "xa go chinh" => timMain, "cot nem" => post, "cup nem" => jack, "giang nem" => ledB, _ => tim };
             foreach (var q in _res.Rects)
             {
                 var rc = R(q.X0, q.Y0, q.X1, q.Y1);
-                g.FillRectangle(q.Kind == "be tong san" ? slab : q.Kind == "van" ? ply : tim, rc); g.DrawRectangle(edge, rc.X, rc.Y, rc.Width, rc.Height);
+                g.FillRectangle(KindBrush(q.Kind), rc); g.DrawRectangle(edge, rc.X, rc.Y, rc.Width, rc.Height);
             }
-            foreach (var l in _res.Lines) g.DrawLine(gnd, X(l.X0), Y(l.Y0), X(l.X1), Y(l.Y1));
+            foreach (var l in _res.Lines) g.DrawLine(l.Layer.EndsWith("CHEO") ? brace : gnd, X(l.X0), Y(l.Y0), X(l.X1), Y(l.Y1));
             foreach (var p in _res.Placements)
             {
                 if (p.Block.StartsWith("RL_E_POST_") && int.TryParse(p.Block[10..], out var h)) g.FillRectangle(post, R(p.X - 24, p.Y, p.X + 24, p.Y + h + 75));
-                else if (p.Block == "RL_E_BASEJACK_A") g.FillRectangle(jack, R(p.X - 18, p.Y, p.X + 18, p.Y + 300));
-                else if (p.Block == "RL_E_HEADJACK_A") g.FillRectangle(jack, R(p.X - 18, p.Y, p.X + 18, p.Y + 564));
+                else if (p.Block == "RL_E_BASEJACK_A" || p.Block == "NEM_E_BASEJACK") g.FillRectangle(jack, R(p.X - 18, p.Y, p.X + 18, p.Y + (p.Block[0] == 'N' ? 500 : 300)));
+                else if (p.Block == "RL_E_HEADJACK_A" || p.Block == "NEM_E_UHEAD_500") g.FillRectangle(jack, R(p.X - 18, p.Y, p.X + 18, p.Y + (p.Block[0] == 'N' ? 551 : 564)));
                 else if (p.Block.StartsWith("RL_E_LEDGER_") && int.TryParse(p.Block[12..], out var L)) g.DrawLine(led, X(p.X + 60 - L), Y(p.Y), X(p.X + 60), Y(p.Y));
+                else if (p.Block.StartsWith("RL_E_BRACE_"))
+                {
+                    int bl = p.Block.EndsWith("SET") ? 1200 : int.Parse(p.Block[11..]);
+                    double anchor = p.X - (bl == 1200 ? SectionPlanner.SetBraceOffset : 0) * p.ScaleX;
+                    g.DrawLine(brace, X(anchor), Y(p.Y), X(anchor - bl * p.ScaleX), Y(p.Y + 1500));
+                }
             }
             using var tf = new Font("Segoe UI", 8f);
             var c = _res.Config;
@@ -106,7 +113,9 @@ namespace CC1Scaffold.Acad
         readonly TextBox custom = new();
         readonly ComboBox ledgerStep = new() { DropDownStyle = ComboBoxStyle.DropDownList };
         readonly TextBox soffit = new(), slab = new(), ply = new(), pw = new(), ph = new(), sw = new(), sh = new(), ss = new();
-        readonly CheckBox perp = new() { Text = "Xà gồ chính ⟂ mặt cắt (hiện ô vuông)", AutoSize = true, Checked = true };
+        readonly CheckBox perp = new() { Text = "Xà gồ chính ⟂ mặt cắt (chính hiện ô vuông)", AutoSize = true, Checked = false };
+        readonly ComboBox system = new() { DropDownStyle = ComboBoxStyle.DropDownList };
+        readonly ComboBox brace = new() { DropDownStyle = ComboBoxStyle.DropDownList };
         readonly Label lblSpans = new() { AutoSize = true, ForeColor = Color.DimGray };
         TableLayoutPanel grid = null!; bool loading = true;
 
@@ -143,6 +152,10 @@ namespace CC1Scaffold.Acad
             foreach (var v in new[] { 600, 900, 1200 }) step.Items.Add(v.ToString());
             foreach (var v in new[] { 500, 1000, 1500, 2000 }) ledgerStep.Items.Add(v.ToString());
 
+            system.Items.AddRange(new object[] { "Ringlock", "Giáo nêm" }); brace.Items.AddRange(new object[] { "Không", "Mọi nhịp", "Cách 1 nhịp", "Cách 2 nhịp" });
+            Header("Hệ giàn giáo");
+            Row("Hệ", system);
+            Row("Giằng chéo", brace);
             Header("Bước chống");
             Row("Bước chống (mm)", step);
             Row("Số nhịp", count);
@@ -171,10 +184,11 @@ namespace CC1Scaffold.Acad
             soffit.Text = Settings.SoffitHeight.ToString(ci); slab.Text = Settings.SlabThickness.ToString(ci); ply.Text = Settings.PlyThickness.ToString(ci);
             pw.Text = Settings.PrimaryW.ToString(ci); ph.Text = Settings.PrimaryH.ToString(ci); sw.Text = Settings.SecondaryW.ToString(ci);
             sh.Text = Settings.SecondaryH.ToString(ci); ss.Text = Settings.SecondarySpacing.ToString(ci); perp.Checked = Settings.PrimaryPerpendicular;
+            system.SelectedIndex = Settings.Wedge ? 1 : 0; brace.SelectedIndex = Math.Min(3, Settings.BraceEvery);
             loading = false;
 
             foreach (var t in new[] { custom, soffit, slab, ply, pw, ph, sw, sh, ss }) t.TextChanged += (_, _) => Apply();
-            step.SelectedIndexChanged += (_, _) => Apply(); ledgerStep.SelectedIndexChanged += (_, _) => Apply();
+            step.SelectedIndexChanged += (_, _) => Apply(); system.SelectedIndexChanged += (_, _) => Apply(); brace.SelectedIndexChanged += (_, _) => Apply(); ledgerStep.SelectedIndexChanged += (_, _) => Apply();
             count.ValueChanged += (_, _) => Apply(); perp.CheckedChanged += (_, _) => Apply();
             Apply();
         }
@@ -190,7 +204,7 @@ namespace CC1Scaffold.Acad
             Settings.SecondaryW = D(sw, Settings.SecondaryW); Settings.SecondaryH = D(sh, Settings.SecondaryH);
             Settings.SecondarySpacing = D(ss, Settings.SecondarySpacing);
             if (int.TryParse(ledgerStep.SelectedItem?.ToString(), out var ls)) Settings.MaxLedgerStep = ls;
-            Settings.PrimaryPerpendicular = perp.Checked;
+            Settings.PrimaryPerpendicular = perp.Checked; Settings.Wedge = system.SelectedIndex == 1; Settings.BraceEvery = Math.Max(0, brace.SelectedIndex);
             Refresh2();
         }
 
@@ -202,7 +216,7 @@ namespace CC1Scaffold.Acad
                 if (err != null) { lblSpans.Text = "Dãy bước không hợp lệ: " + err; prev.Set(null, "Dãy bước không hợp lệ (ví dụ 1200*4,900,600)"); return; }
                 var pos = new List<double> { 0 }; foreach (var s in spans) pos.Add(pos[^1] + s);
                 lblSpans.Text = $"Dãy: {Settings.Spans}  →  tổng {pos[^1]:0} mm, {pos.Count} cây chống";
-                var res = SectionPlanner.Plan(pos, spans.Select(g => g == 600 || g == 900 || g == 1200).ToList(), Settings.ToSectionOptions());
+                var res = SectionPlanner.Plan(pos, spans.Select(g => Settings.Wedge ? (g == 600 || g == 800 || g == 1200) : (g == 600 || g == 900 || g == 1200)).ToList(), Settings.ToSectionOptions());
                 prev.Set(res, res.Warnings.Count > 0 ? string.Join("\n", res.Warnings) : null);
             }
             catch (System.Exception ex) { prev.Set(null, ex.Message); }

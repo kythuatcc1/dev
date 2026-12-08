@@ -10,7 +10,8 @@ if (args.Length >= 3 && args[0] == "section")
     {
         SoffitHeight = si.TryGetProperty("soffit", out var sf) ? sf.GetDouble() : 3500,
         SlabThickness = si.TryGetProperty("slab", out var sl) ? sl.GetDouble() : 200,
-        PrimaryPerpendicular = !(si.TryGetProperty("parallel", out var pa) && pa.GetBoolean()),
+        PrimaryPerpendicular = si.TryGetProperty("perp", out var pa) && pa.GetBoolean(),
+        Wedge = si.TryGetProperty("wedge", out var wg) && wg.GetBoolean(),
     };
     var sr = SectionPlanner.Plan(pt, lg, so);
     File.WriteAllText(args[2], JsonSerializer.Serialize(new { sr.Config, sr.Placements, sr.Rects, sr.Lines, sr.Labels, sr.Dims, sr.Bom, sr.Warnings }, new JsonSerializerOptions { WriteIndented = true }));

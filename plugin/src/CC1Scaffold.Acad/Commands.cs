@@ -173,7 +173,7 @@ namespace CC1Scaffold.Acad
                     foreach (ObjectId id in ms)
                     {
                         if (tr.GetObject(id, OpenMode.ForRead) is not BlockReference br) continue;
-                        if (!br.Name.Equals("RL_P_ROSETTE", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (!(br.Name.Equals("RL_P_ROSETTE", StringComparison.OrdinalIgnoreCase) || br.Name.Equals("NEM_P_NODE", StringComparison.OrdinalIgnoreCase) || br.Name.Equals("NEM_P_POST", StringComparison.OrdinalIgnoreCase))) continue;
                         double dx = br.Position.X - p1.Value.X, dy = br.Position.Y - p1.Value.Y;
                         double along = dx * d.X + dy * d.Y, perp = Math.Abs(-dx * d.Y + dy * d.X);
                         if (perp <= 250 && along >= -250 && along <= len + 250) tpos.Add(Math.Round(along));
@@ -206,7 +206,7 @@ namespace CC1Scaffold.Acad
                 var spans = SpanParser.Parse(Settings.Spans, out var perr);
                 if (perr != null) { ed.WriteMessage("\nKhoang cach cay chong khong hop le: " + perr + " (vi du 1200*4,900,600)"); return; }
                 var pos = new List<double> { 0 }; foreach (var sp in spans) pos.Add(pos[^1] + sp);
-                var ledger = spans.Select(g => g == 600 || g == 900 || g == 1200).ToList();
+                var ledger = spans.Select(g => Settings.Wedge ? (g == 600 || g == 800 || g == 1200) : (g == 600 || g == 900 || g == 1200)).ToList();
                 var org = ed.GetPoint("\nDiem dat mat cat (goc trai tren nen): ");
                 if (org.Status != PromptStatus.OK) return;
                 var res = SectionPlanner.Plan(pos, ledger, Settings.ToSectionOptions());
@@ -314,7 +314,7 @@ namespace CC1Scaffold.Acad
                     var ms = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
                     void Add(Entity e) { ms.AppendEntity(e); tr.AddNewlyCreatedDBObject(e, true); }
                     foreach (var p in res.Placements)
-                        Add(new BlockReference(new Point3d(ox + p.X, oy + p.Y, 0), bt[p.Block]) { Rotation = p.RotDeg * Math.PI / 180.0, Layer = p.Layer });
+                        Add(new BlockReference(new Point3d(ox + p.X, oy + p.Y, 0), bt[p.Block]) { Rotation = p.RotDeg * Math.PI / 180.0, Layer = p.Layer, ScaleFactors = new Scale3d(p.ScaleX, 1, 1) });
                     foreach (var r in res.Rects)
                     {
                         var pl = new Polyline();
