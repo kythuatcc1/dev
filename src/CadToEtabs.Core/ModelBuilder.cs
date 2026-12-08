@@ -38,6 +38,16 @@ namespace CadToEtabs.Core
                 : kind == PartKind.Spring ? "x" : _s.ConcreteBeamSlab;
             if (string.IsNullOrWhiteSpace(mat))
                 throw new InvalidOperationException("Chưa chọn vật liệu: bấm \"Kết nối ETABS / làm mới\" rồi chọn vật liệu ở mục Vật liệu.");
+            if (kind != PartKind.Spring)
+            {
+                var avail = _g.GetMaterials();
+                if (avail != null && avail.Count > 0 && !avail.Contains(mat))
+                    throw new InvalidOperationException($"Vật liệu \"{mat}\" không có trong mô hình ETABS đang mở. Có: {string.Join(", ", avail)}. Bấm \"Kết nối ETABS / làm mới\" rồi chọn lại.");
+            }
+            if (kind == PartKind.Beam && (_s.BeamB <= 0 || _s.BeamH <= 0)) throw new InvalidOperationException("Kích thước dầm b, h phải > 0.");
+            if (kind == PartKind.Column && !_s.ColumnSizeFromCad && (_s.ColumnB <= 0 || _s.ColumnH <= 0)) throw new InvalidOperationException("Kích thước cột b, h phải > 0.");
+            if (kind == PartKind.Wall && _s.WallT <= 0) throw new InvalidOperationException("Bề dày vách phải > 0.");
+            if (kind == PartKind.Slab && _s.SlabT <= 0) throw new InvalidOperationException("Bề dày sàn phải > 0.");
             var ctx = _s.Clone(); ctx.StoryElevation = Elevation(r);
             var seen = new HashSet<string>();
             foreach (var e in ents)

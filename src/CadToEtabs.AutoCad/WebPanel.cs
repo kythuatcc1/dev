@@ -141,6 +141,7 @@ namespace CadToEtabs.AutoCad
             try
             {
                 var l = PanelCommon.Connect();
+                ComInterop.Log?.Invoke($"Danh sách ETABS: tầng [{string.Join(", ", l.Stories)}]; vật liệu [{string.Join(", ", l.Materials)}]; lò xo [{string.Join(", ", l.Springs)}]");
                 Push("host.lists", Encode(new Dictionary<string, string>
                 {
                     ["stories"] = string.Join("\n", l.Stories), ["mats"] = string.Join("\n", l.Materials), ["springs"] = string.Join("\n", l.Springs), ["model"] = l.Model,

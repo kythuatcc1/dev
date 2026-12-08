@@ -1,103 +1,216 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8">
 <style>
-:root{--ink:#1b2733;--muted:#556270;--line:#d9dee4;--blue:#1f6fb5;--bg:#eef1f4}
+:root{--ink:#1B2733;--muted:#556270;--soft:#6B7785;--line:#E4E8EC;--line2:#C9D1DA;--blue:#1F6FB5;--bg:#F3F5F8}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;font:13px "Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
-body{display:flex;flex-direction:column}
-header{background:#1b2733;color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 14px}
-header b{font-size:15px}.chip{display:flex;align-items:center;gap:6px;font-size:12px}
-.dot{width:10px;height:10px;border-radius:50%;background:#9ca3af}.dot.ok{background:#34d399}.dot.bad{background:#f87171}
-nav{display:flex;background:#fff;border-bottom:1px solid var(--line)}
-nav button{flex:1;border:0;background:#fff;padding:10px 4px;font:inherit;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent}
-nav button.on{color:var(--blue);font-weight:600;border-bottom-color:var(--blue)}
-main{flex:1;overflow:auto;padding:14px}
-section{display:none}section.on{display:block}
-.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px}
-.card h4{margin:0 0 8px;font-size:13px}
-label{display:block;font-size:11px;color:var(--muted);margin:6px 0 2px}
-input[type=text],select{width:100%;padding:6px 7px;border:1px solid #b8c0c9;border-radius:5px;font:inherit;background:#fff}
-input[readonly]{background:#f4f6f8}
-.row{display:flex;gap:8px}.row>div{flex:1;min-width:0}
-.chk{display:flex;align-items:center;gap:7px;margin:6px 0;font-size:13px;color:var(--ink)}
-.kinds{display:flex;flex-wrap:wrap;gap:4px 14px}
-button.act{border:0;border-radius:6px;color:#fff;font:600 12px "Segoe UI";padding:8px 12px;cursor:pointer;width:100%;margin-top:6px;transition:opacity .15s}
-button.act:hover{opacity:.88}button.act:active{opacity:.7}
-.tile{display:flex;gap:10px}.ico{flex:none;width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-weight:700}
-.tile .body{flex:1;min-width:0}.tile .name{font-weight:600;font-size:14px}
-footer{background:#fff;border-top:1px solid var(--line);padding:8px 14px}
-#status{color:#0b3d6b;margin-bottom:4px;white-space:pre-wrap}#hb{color:var(--muted);font-size:11px}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:13px Inter,"Segoe UI",system-ui,sans-serif}
+button{font-family:inherit;cursor:pointer}
+#app{display:flex;flex-direction:column;gap:12px;padding:16px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.top h1{margin:0;font-size:18px;font-weight:700;letter-spacing:-.2px}
+.top .sub{font-size:12px;color:var(--muted);margin-top:2px;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;background:#EEF0F3;color:#556270;border:0;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:#9CA3AF;display:inline-block}
+.chip.ok{background:#E6F6EE;color:#0B6B3A}.chip.ok i{background:#16A34A}
+.chip.bad{background:#FDECEC;color:#B42318}.chip.bad i{background:#EF4444}
+.steps{display:flex;gap:6px;align-items:center;font-size:11px;color:var(--muted)}
+.steps .s{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.steps .n{width:20px;height:20px;border-radius:50%;background:var(--line2);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px}
+.steps .s.on{color:var(--blue);font-weight:600}.steps .s.on .n{background:var(--blue)}
+.steps .bar{flex:1;height:2px;background:var(--line2);min-width:6px}.steps .bar.on{background:var(--blue)}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.card h3{margin:0;font-size:13px;font-weight:600}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.pills{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px}
+.pill{height:30px;padding:0 14px;border-radius:99px;border:1px solid var(--line2);background:#fff;font-size:12px;white-space:nowrap}
+.pill.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.facts{display:flex;gap:16px;font-size:12px;color:var(--muted);flex-wrap:wrap}.facts b{color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.el{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 2px rgba(16,24,40,.08)}
+.el .h{display:flex;align-items:center;justify-content:space-between}
+.ico{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center}
+.gear{border:0;background:transparent;color:var(--soft);font-size:16px;padding:2px 4px;border-radius:6px}.gear:hover{background:#EEF0F3}
+.el .nm{font-size:14px;font-weight:600}.el .sm{font-size:12px;color:var(--muted);min-height:16px}
+.el .ly{font-size:11px;color:var(--soft)}
+.go{height:32px;border:0;border-radius:8px;color:#fff;font-size:12px;font-weight:600;transition:opacity .15s}
+.go:hover{opacity:.88}.go:active{opacity:.7}
+.edit{display:none;border-top:1px dashed var(--line);padding-top:8px;margin-top:2px;flex-direction:column;gap:6px}.edit.open{display:flex}
+label{font-size:11px;color:var(--muted);display:block;margin-bottom:2px}
+input[type=text],select{width:100%;height:30px;padding:0 8px;border:1px solid var(--line2);border-radius:7px;font:inherit;background:#fff;color:var(--ink)}
+input[readonly]{background:#F4F6F8}
+select{padding-right:4px}
+.sw{display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:10px;margin:0;color:var(--ink)}
+.sw input{width:16px;height:16px;flex:none}
+.btn{height:32px;border-radius:8px;border:1px solid var(--line2);background:#fff;font-size:12px;font-weight:600;color:var(--ink)}
+.btn:hover{background:#F4F6F8}.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}.btn.pri:hover{opacity:.9}
+.hd{display:flex;align-items:center;justify-content:space-between}.hd small{font-size:11px;color:var(--muted)}
+details>summary{cursor:pointer;font-weight:600;font-size:13px;list-style:none;display:flex;align-items:center;justify-content:space-between}
+details>summary::-webkit-details-marker{display:none}
+details>summary:after{content:"▾";color:var(--soft)}details[open]>summary:after{content:"▴"}
+details .in{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.act-row{display:flex;gap:8px;font-size:12px;line-height:1.35}.act-row .t{color:var(--muted);width:52px;flex:none}
+#hb{font-size:11px;color:var(--soft);margin-top:2px}
+.kinds{display:flex;flex-wrap:wrap;gap:6px 16px}.kinds label{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink);margin:0}
 </style></head><body>
-<header><b>CAD → ETABS</b><div class="chip"><span class="dot" id="dot"></span><span id="model">chưa kết nối</span></div></header>
-<nav><button class="on" data-t="t1">Thiết lập</button><button data-t="t2">Dựng</button><button data-t="t3">Đồng bộ</button></nav>
-<main>
-<section id="t1" class="on">
- <button class="act" style="background:#1f6fb5;margin:0 0 10px" onclick="send('refresh')">Kết nối ETABS / làm mới danh sách</button>
- <div class="card"><h4>Tầng (theo ETABS)</h4><select data-k="story" id="story"></select>
-  <div class="row"><div><label>Cao độ (m)</label><input type="text" data-k="elev" readonly></div><div><label>Cao tầng H (m)</label><input type="text" data-k="height" id="height"></div></div></div>
- <div class="card"><h4>Vật liệu bê tông</h4><div class="row"><div><label>Cột</label><select data-k="matCol" id="matCol"></select></div><div><label>Vách</label><select data-k="matWall" id="matWall"></select></div><div><label>Dầm / sàn</label><select data-k="matBeam" id="matBeam"></select></div></div></div>
- <div class="card"><h4>Đơn vị bản vẽ</h4><label>1 đơn vị CAD = ... m (mm → 0.001)</label><input type="text" data-k="unit"></div>
-</section>
-<section id="t2">
- <div class="card tile"><div class="ico" style="background:#c2410c22;color:#c2410c">C</div><div class="body"><div class="name">Cột</div>
-  <div class="row"><div><label>b (mm)</label><input type="text" data-k="colB"></div><div><label>h (mm)</label><input type="text" data-k="colH"></div></div>
-  <div class="chk"><input type="checkbox" data-k="fromCad"> Lấy kích thước từ hình CAD</div><label>Layer tự dựng</label><select data-k="lyCol" class="ly"></select>
-  <button class="act" style="background:#c2410c" onclick="send('cmd:CE_COT')">Chọn &amp; dựng</button></div></div>
- <div class="card tile"><div class="ico" style="background:#4b556322;color:#4b5563">V</div><div class="body"><div class="name">Vách</div>
-  <label>Dày (mm)</label><input type="text" data-k="wall"><label>Layer tự dựng</label><select data-k="lyWall" class="ly"></select>
-  <button class="act" style="background:#4b5563" onclick="send('cmd:CE_VACH')">Chọn &amp; dựng</button></div></div>
- <div class="card tile"><div class="ico" style="background:#1d4ed822;color:#1d4ed8">D</div><div class="body"><div class="name">Dầm</div>
-  <div class="row"><div><label>b (mm)</label><input type="text" data-k="beamB"></div><div><label>h (mm)</label><input type="text" data-k="beamH"></div></div>
-  <label>Layer tự dựng</label><select data-k="lyBeam" class="ly"></select>
-  <button class="act" style="background:#1d4ed8" onclick="send('cmd:CE_DAM')">Chọn &amp; dựng</button></div></div>
- <div class="card tile"><div class="ico" style="background:#0f766e22;color:#0f766e">S</div><div class="body"><div class="name">Sàn</div>
-  <label>Dày (mm)</label><input type="text" data-k="slab"><label>Layer tự dựng</label><select data-k="lySlab" class="ly"></select>
-  <button class="act" style="background:#0f766e" onclick="send('cmd:CE_SAN')">Chọn &amp; dựng</button></div></div>
- <div class="card tile"><div class="ico" style="background:#7c3aed22;color:#7c3aed">L</div><div class="body"><div class="name">Lò xo điểm</div>
-  <label>Point Spring</label><select data-k="spring" id="spring"></select><label>Layer tự dựng</label><select data-k="lySpring" class="ly"></select>
-  <button class="act" style="background:#7c3aed" onclick="send('cmd:CE_LOXO')">Chọn &amp; dựng</button></div></div>
- <div class="card tile"><div class="ico" style="background:#b4530922;color:#b45309">T</div><div class="body"><div class="name">Tải phân bố lên dầm</div>
-  <div class="row"><div><label>Tên tải</label><input type="text" data-k="pat"></div><div><label>Chế độ</label><select data-k="mode"><option>Add</option><option>Replace</option><option>Delete</option></select></div></div>
-  <div class="row"><div><label>Giá trị (kN/m²)</label><input type="text" data-k="val"></div><div><label>Cao (m)</label><input type="text" data-k="loadH"></div><div><label>Hệ số</label><input type="text" data-k="fac"></div></div>
-  <button class="act" style="background:#b45309" onclick="send('cmd:CE_TAI')">Chọn dầm &amp; gán tải</button></div></div>
-</section>
-<section id="t3">
- <div class="card"><h4>Loại cần đồng bộ</h4><div class="kinds">
-  <label class="chk"><input type="checkbox" data-k="kCol"> Cột</label><label class="chk"><input type="checkbox" data-k="kWall"> Vách</label><label class="chk"><input type="checkbox" data-k="kBeam"> Dầm</label><label class="chk"><input type="checkbox" data-k="kSlab"> Sàn</label><label class="chk"><input type="checkbox" data-k="kSpring"> Lò xo</label></div></div>
- <div class="card"><h4>Tự động</h4>
-  <label class="chk"><input type="checkbox" data-k="auto"> Tự cập nhật ETABS khi sửa / di chuyển / xoá trong CAD</label>
-  <label class="chk"><input type="checkbox" data-k="del"> Xoá ở CAD thì xoá bên ETABS</label>
-  <label class="chk"><input type="checkbox" data-k="new"> Vẽ MỚI trên layer đã chọn → tự dựng bên ETABS</label>
-  <label class="chk"><input type="checkbox" data-k="zoom"> Sau mỗi cập nhật, làm mới và zoom vừa khít ETABS</label></div>
- <div class="card"><h4>Đồng bộ thủ công</h4>
-  <button class="act" style="background:#1f6fb5" onclick="send('cmd:CE_DONGBO')">⇄ Đồng bộ 2 chiều</button>
-  <button class="act" style="background:#1d4ed8" onclick="send('cmd:CE_DAY')">CAD → ETABS</button>
-  <button class="act" style="background:#0f766e" onclick="send('cmd:CE_LAY')">ETABS → CAD (sửa hình đã liên kết)</button>
-  <button class="act" style="background:#4b5563" onclick="send('cmd:CE_NHAP')">Nhập đối tượng có sẵn của tầng từ ETABS</button>
-  <button class="act" style="background:#9ca3af" onclick="send('cmd:CE_XOALK')">Xoá liên kết các đối tượng đã chọn</button></div>
-</section>
-</main>
-<footer><div id="status"></div><div id="hb"></div></footer>
+<div id="app">
+ <div class="top">
+  <div><h1>CAD → ETABS</h1><div class="sub" id="sub">Chưa kết nối</div></div>
+  <button class="chip" id="chip" onclick="send('refresh')" title="Bấm để kết nối / làm mới danh sách từ ETABS"><i></i><span id="chiptxt">Kết nối ETABS</span></button>
+ </div>
+
+ <div class="steps">
+  <div class="s" id="s1"><span class="n">1</span>Kết nối</div><div class="bar" id="b1"></div>
+  <div class="s" id="s2"><span class="n">2</span>Tầng</div><div class="bar" id="b2"></div>
+  <div class="s" id="s3"><span class="n">3</span>Dựng</div><div class="bar" id="b3"></div>
+  <div class="s" id="s4"><span class="n">4</span>Theo dõi</div>
+ </div>
+
+ <div class="card">
+  <div class="pills" id="pills"></div>
+  <select data-k="story" id="story" hidden></select>
+  <div class="facts"><div>Cao độ <b id="fE">–</b></div><div>Cao tầng <b id="fH">–</b></div><div>Bê tông <b id="fM">–</b></div></div>
+ </div>
+
+ <div class="grid">
+  <div class="el" id="el-col">
+   <div class="h"><div class="ico" style="background:#C2410C"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="7" y="7" width="10" height="10" rx="1" fill="#fff" fill-opacity=".25"/></svg></div><button class="gear" onclick="tog('ed-col')" title="Thiết lập">⚙</button></div>
+   <div class="nm">Cột</div><div class="sm" id="sm-col"></div><div class="ly" id="ly-col"></div>
+   <div class="edit" id="ed-col">
+    <div class="row"><div><label>b (mm)</label><input type="text" data-k="colB"></div><div><label>h (mm)</label><input type="text" data-k="colH"></div></div>
+    <label class="sw">Lấy kích thước từ hình CAD<input type="checkbox" data-k="fromCad"></label>
+    <div><label>Layer tự dựng</label><select data-k="lyCol" class="lysel"></select></div>
+   </div>
+   <button class="go" style="background:#C2410C" onclick="send('cmd:CE_COT')">Chọn trong CAD</button>
+  </div>
+  <div class="el" id="el-wall">
+   <div class="h"><div class="ico" style="background:#4B5563"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><rect x="3" y="9" width="18" height="6" rx="1" fill="#fff" fill-opacity=".25"/></svg></div><button class="gear" onclick="tog('ed-wall')" title="Thiết lập">⚙</button></div>
+   <div class="nm">Vách</div><div class="sm" id="sm-wall"></div><div class="ly" id="ly-wall"></div>
+   <div class="edit" id="ed-wall">
+    <div><label>Dày (mm)</label><input type="text" data-k="wall"></div>
+    <div><label>Layer tự dựng</label><select data-k="lyWall" class="lysel"></select></div>
+   </div>
+   <button class="go" style="background:#4B5563" onclick="send('cmd:CE_VACH')">Chọn trong CAD</button>
+  </div>
+  <div class="el" id="el-beam">
+   <div class="h"><div class="ico" style="background:#1D4ED8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 12h16"/><circle cx="4" cy="12" r="1.6" fill="#fff"/><circle cx="20" cy="12" r="1.6" fill="#fff"/></svg></div><button class="gear" onclick="tog('ed-beam')" title="Thiết lập">⚙</button></div>
+   <div class="nm">Dầm</div><div class="sm" id="sm-beam"></div><div class="ly" id="ly-beam"></div>
+   <div class="edit" id="ed-beam">
+    <div class="row"><div><label>b (mm)</label><input type="text" data-k="beamB"></div><div><label>h (mm)</label><input type="text" data-k="beamH"></div></div>
+    <div><label>Layer tự dựng</label><select data-k="lyBeam" class="lysel"></select></div>
+   </div>
+   <button class="go" style="background:#1D4ED8" onclick="send('cmd:CE_DAM')">Chọn trong CAD</button>
+  </div>
+  <div class="el" id="el-slab">
+   <div class="h"><div class="ico" style="background:#0F766E"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M4 9l8-4 8 4-8 4z" fill="#fff" fill-opacity=".25"/><path d="M4 14l8 4 8-4"/></svg></div><button class="gear" onclick="tog('ed-slab')" title="Thiết lập">⚙</button></div>
+   <div class="nm">Sàn</div><div class="sm" id="sm-slab"></div><div class="ly" id="ly-slab"></div>
+   <div class="edit" id="ed-slab">
+    <div><label>Dày (mm)</label><input type="text" data-k="slab"></div>
+    <div><label>Layer tự dựng</label><select data-k="lySlab" class="lysel"></select></div>
+   </div>
+   <button class="go" style="background:#0F766E" onclick="send('cmd:CE_SAN')">Chọn trong CAD</button>
+  </div>
+  <div class="el" id="el-spring">
+   <div class="h"><div class="ico" style="background:#7C3AED"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 3v3l-3 1.5 6 3-6 3 6 3-3 1.5v3"/></svg></div><button class="gear" onclick="tog('ed-spring')" title="Thiết lập">⚙</button></div>
+   <div class="nm">Lò xo</div><div class="sm" id="sm-spring"></div><div class="ly" id="ly-spring"></div>
+   <div class="edit" id="ed-spring">
+    <div><label>Point Spring</label><select data-k="spring" id="spring"></select></div>
+    <div><label>Layer tự dựng</label><select data-k="lySpring" class="lysel"></select></div>
+   </div>
+   <button class="go" style="background:#7C3AED" onclick="send('cmd:CE_LOXO')">Chọn trong CAD</button>
+  </div>
+  <div class="el" id="el-load">
+   <div class="h"><div class="ico" style="background:#B45309"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M5 6h14M8 6v6m4-6v6m4-6v6M12 20l-4-5h8z" fill="#fff" fill-opacity=".25"/></svg></div><button class="gear" onclick="tog('ed-load')" title="Thiết lập">⚙</button></div>
+   <div class="nm">Tải lên dầm</div><div class="sm" id="sm-load"></div><div class="ly">Gán tải phân bố</div>
+   <div class="edit" id="ed-load">
+    <div class="row"><div><label>Tên tải</label><input type="text" data-k="pat"></div><div><label>Chế độ</label><select data-k="mode"><option>Add</option><option>Replace</option><option>Delete</option></select></div></div>
+    <div class="row"><div><label>kN/m²</label><input type="text" data-k="val"></div><div><label>Cao (m)</label><input type="text" data-k="loadH"></div><div><label>Hệ số</label><input type="text" data-k="fac"></div></div>
+   </div>
+   <button class="go" style="background:#B45309" onclick="send('cmd:CE_TAI')">Chọn dầm &amp; gán</button>
+  </div>
+ </div>
+
+ <div class="card">
+  <div class="hd"><h3>Theo dõi 2 chiều</h3><small id="cnt"></small></div>
+  <label class="sw">CAD → ETABS tự động<input type="checkbox" data-k="auto"></label>
+  <label class="sw">Xoá ở CAD thì xoá bên ETABS<input type="checkbox" data-k="del"></label>
+  <label class="sw">Vẽ mới theo layer → tự dựng<input type="checkbox" data-k="new"></label>
+  <label class="sw">Làm mới &amp; zoom ETABS sau mỗi cập nhật<input type="checkbox" data-k="zoom"></label>
+  <div class="kinds"><span style="font-size:11px;color:var(--muted)">Đồng bộ loại:</span>
+   <label><input type="checkbox" data-k="kCol">Cột</label><label><input type="checkbox" data-k="kWall">Vách</label><label><input type="checkbox" data-k="kBeam">Dầm</label><label><input type="checkbox" data-k="kSlab">Sàn</label><label><input type="checkbox" data-k="kSpring">Lò xo</label></div>
+  <div class="row"><button class="btn" onclick="send('cmd:CE_LAY')">ETABS → CAD</button><button class="btn pri" onclick="send('cmd:CE_DONGBO')">⇄ Đồng bộ ngay</button></div>
+  <div class="row"><button class="btn" onclick="send('cmd:CE_NHAP')">Nhập từ ETABS</button><button class="btn" onclick="send('cmd:CE_XOALK')">Xoá liên kết</button></div>
+ </div>
+
+ <details class="card">
+  <summary>Thiết lập chung</summary>
+  <div class="in">
+   <div class="row"><div><label>Cao độ (m)</label><input type="text" data-k="elev" readonly></div><div><label>Cao tầng H (m)</label><input type="text" data-k="height" id="height"></div></div>
+   <div><label>Bê tông cột</label><select data-k="matCol" class="mat"></select></div>
+   <div><label>Bê tông vách</label><select data-k="matWall" class="mat"></select></div>
+   <div><label>Bê tông dầm / sàn</label><select data-k="matBeam" class="mat"></select></div>
+   <div><label>1 đơn vị CAD = ... m (mm → 0.001)</label><input type="text" data-k="unit"></div>
+  </div>
+ </details>
+
+ <div class="card">
+  <h3>Hoạt động</h3>
+  <div id="log"><div class="act-row"><span class="t"></span><span style="color:var(--muted)">Chưa có hoạt động.</span></div></div>
+  <div id="hb"></div>
+ </div>
+</div>
 <script>
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const Q=s=>document.querySelector(s), QA=s=>[...document.querySelectorAll(s)];
 function send(m){window.chrome.webview.postMessage(m)}
 const enc=encodeURIComponent, dec=decodeURIComponent;
 function parse(t){const d={};dec(t).split('\n').forEach(l=>{const i=l.indexOf('\t');if(i>0)d[l.slice(0,i)]=dec(l.slice(i+1))});return d}
-function fields(){return $$('[data-k]')}
+function fields(){return QA('[data-k]')}
+function val(k){const e=Q('[data-k="'+k+'"]');return e?(e.type==='checkbox'?e.checked:e.value):''}
 function collect(){return fields().map(e=>e.dataset.k+'\t'+enc(e.type==='checkbox'?(e.checked?'1':'0'):e.value)).join('\n')}
-function save(){send('save:'+collect())}
-function fill(sel,items,keep){const cur=keep??sel.value;sel.innerHTML='';items.forEach(x=>{const o=document.createElement('option');o.textContent=x;sel.appendChild(o)});
-  if(cur&&!items.includes(cur)){const o=document.createElement('option');o.textContent=cur;sel.appendChild(o)} if(cur)sel.value=cur}
+let seeded=false;
+function save(){if(seeded)send('save:'+collect());summary()}
+function tog(id){Q('#'+id).classList.toggle('open')}
+function opt(sel,x){const o=document.createElement('option');o.textContent=x;sel.appendChild(o)}
+// strict: giá trị cũ không còn trong danh sách ETABS thì chọn mục đầu
+function fill(sel,items,strict){const cur=sel.value;sel.innerHTML='';items.forEach(x=>opt(sel,x));
+  if(items.includes(cur))sel.value=cur;else if(!strict&&cur){opt(sel,cur);sel.value=cur}else if(items.length)sel.value=items[0]}
+function now(){const d=new Date();return d.toTimeString().slice(0,8)}
+const logs=[];
+function addLog(t){if(!t)return;if(logs.length&&logs[0].t===t)return;logs.unshift({h:now(),t});if(logs.length>6)logs.pop();
+  Q('#log').innerHTML=logs.map(x=>'<div class="act-row"><span class="t">'+x.h+'</span><span></span></div>').join('');
+  QA('#log .act-row').forEach((r,i)=>r.lastChild.textContent=logs[i].t)}
+function step(n){for(let i=1;i<=4;i++){Q('#s'+i).classList.toggle('on',i<=n);if(i<4)Q('#b'+i).classList.toggle('on',i<n)}}
+let connected=false,built=false;
+function summary(){
+  const fb=val('fromCad');
+  Q('#sm-col').textContent=fb?'từ hình CAD':val('colB')+' × '+val('colH');
+  Q('#sm-wall').textContent='dày '+val('wall');
+  Q('#sm-beam').textContent=val('beamB')+' × '+val('beamH');
+  Q('#sm-slab').textContent='dày '+val('slab');
+  Q('#sm-spring').textContent=val('spring')||'chưa chọn';
+  Q('#sm-load').textContent=(val('pat')||'–')+' · '+val('val')+' kN/m²';
+  [['col','lyCol'],['wall','lyWall'],['beam','lyBeam'],['slab','lySlab'],['spring','lySpring']].forEach(a=>Q('#ly-'+a[0]).textContent='Layer: '+(val(a[1])||'(chưa chọn)'));
+  Q('#fE').textContent=val('elev')?val('elev')+' m':'–';Q('#fH').textContent=val('height')?val('height')+' m':'–';Q('#fM').textContent=val('matCol')||'–';
+  step(!connected?0:!val('story')?1:val('auto')&&built?4:built?3:2);
+  if(connected&&val('auto'))Q('#s4').classList.add('on');
+}
+function pills(items){const p=Q('#pills');p.innerHTML='';items.forEach(x=>{const b=document.createElement('button');b.className='pill';b.textContent=x;b.onclick=()=>{Q('#story').value=x;send('story:'+x);mark();save()};p.appendChild(b)});mark()}
+function mark(){QA('.pill').forEach(b=>b.classList.toggle('on',b.textContent===Q('#story').value))}
 const host={
- set(t){const d=parse(t);fields().forEach(e=>{const v=d[e.dataset.k];if(v===undefined)return;
-   if(e.type==='checkbox')e.checked=v==='1';else if(e.tagName==='SELECT'&&![...e.options].some(o=>o.value===v)){const o=document.createElement('option');o.textContent=v;e.appendChild(o);e.value=v}else e.value=v});
-   if(d._roH!==undefined)$('#height').readOnly=d._roH==='1'},
+ set(t){seeded=true;const d=parse(t);fields().forEach(e=>{const v=d[e.dataset.k];if(v===undefined)return;
+   if(e.type==='checkbox')e.checked=v==='1';
+   else if(e.tagName==='SELECT'&&![...e.options].some(o=>o.value===v)){opt(e,v);e.value=v}else e.value=v});
+   if(d._roH!==undefined)Q('#height').readOnly=d._roH==='1';mark();summary()},
  lists(t){const d=parse(t);const L=k=>(d[k]||'').split('\n').filter(x=>x);
-   fill($('#story'),L('stories'));['matCol','matWall','matBeam'].forEach(i=>fill($('#'+i),L('mats')));fill($('#spring'),L('springs'));save();if($('#story').value)send('story:'+$('#story').value)},
- conn(t){const[ok,m]=dec(t).split('\t');$('#dot').className='dot '+(ok==='1'?'ok':'bad');$('#model').textContent=ok==='1'?m:'mất kết nối'},
- status(t){$('#status').textContent=dec(t)}, hb(t){$('#hb').textContent=dec(t)},
- layers(t){const L=dec(t).split('\n').filter(x=>x);$$('.ly').forEach(s=>fill(s,L));save()}
+   fill(Q('#story'),L('stories'),true);pills(L('stories'));QA('.mat').forEach(s=>fill(s,L('mats'),true));fill(Q('#spring'),L('springs'),true);
+   if(d.model)Q('#sub').textContent=d.model;
+   save();if(Q('#story').value)send('story:'+Q('#story').value)},
+ conn(t){const[ok,m]=dec(t).split('\t');connected=ok==='1';const c=Q('#chip');c.className='chip '+(connected?'ok':'bad');
+   Q('#chiptxt').textContent=connected?'Đã kết nối':'Mất kết nối';Q('#sub').textContent=connected?m:'Lỗi: '+m;addLog(connected?'Đã kết nối ETABS: '+m:'Không kết nối được: '+m);summary()},
+ status(t){const s=dec(t);if(/Đã tạo|dựng|Đồng bộ|cập nhật|Lỗi|xoá|nhập/i.test(s)){if(/Đã tạo/.test(s))built=true;addLog(s.split('\n')[0])}summary()},
+ hb(t){Q('#hb').textContent=dec(t);const m=dec(t).match(/\/\s*(\d+)\s*theo/);if(m)Q('#cnt').textContent=m[1]+' đối tượng'},
+ layers(t){const L=dec(t).split('\n').filter(x=>x);QA('.lysel').forEach(s=>fill(s,L,false));save()}
 };
-$$('nav button').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.remove('on'));$$('section').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('#'+b.dataset.t).classList.add('on')});
-document.addEventListener('change',e=>{if(e.target.id==='story')send('story:'+e.target.value);save()});
+document.addEventListener('change',e=>{if(e.target.id==='story'){send('story:'+e.target.value);mark()}save()});
+document.addEventListener('input',e=>{if(e.target.matches('input[type=text]'))summary()});
+summary();
 </script></body></html>
