@@ -182,6 +182,7 @@ function openD(k){const d=D[k];
  Q('#dIco').innerHTML=Q('.tile[onclick="openD(\''+k+'\')"] .ico').innerHTML;
  const f=Q('#dF');f.innerHTML='';
  if(d.go){const b=document.createElement('button');b.className='go';b.style.background=d.c;b.textContent=d.go[0];b.onclick=()=>cmd(d.go[1]);f.appendChild(b);f.style.display='flex'}else f.style.display='none';
+ if(['col','wall','beam','slab','spring'].includes(k))send('layers');
  Q('#ov').classList.add('on')}
 function closeD(){Q('#ov').classList.remove('on')}
 function cmd(c){save();closeD();send('cmd:'+c)}

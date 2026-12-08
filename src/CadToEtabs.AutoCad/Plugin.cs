@@ -82,10 +82,11 @@ namespace CadToEtabs.AutoCad
                 }
                 SaveUi(mode);
                 _panel.AutoSyncChanged += SetAutoSync;
-                if (!_docHooked) { _docHooked = true; Application.DocumentManager.DocumentActivated += (o, e) => { if (_panel != null) SetAutoSync(_panel.AutoSync || _panel.AutoCreate); }; }
+                if (!_docHooked) { _docHooked = true; Application.DocumentManager.DocumentActivated += (o, e) => { if (_panel != null) { SetAutoSync(_panel.AutoSync || _panel.AutoCreate); try { RefreshLayers(); } catch { } } }; }
                 SetAutoSync(_panel.AutoSync || _panel.AutoCreate);
             }
             _palette.Visible = true;
+            try { RefreshLayers(); } catch { }
             if (_ui != "old")
             {   // mở dạng cửa sổ nổi đủ rộng để thấy trọn bảng (không bị che / không cuộn ngang); người dùng vẫn có thể neo lại
                 try { _palette.Dock = DockSides.None; _palette.Size = new System.Drawing.Size(420, 780); _palette.Location = new System.Drawing.Point(80, 140); } catch { }

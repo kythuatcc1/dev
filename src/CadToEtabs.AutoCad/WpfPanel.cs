@@ -105,6 +105,7 @@ namespace CadToEtabs.AutoCad
             _auto.Click += (s, e) => { AutoSyncChanged?.Invoke(AutoSync || AutoCreate); Save(); };
             _new.Click += (s, e) => { AutoSyncChanged?.Invoke(AutoSync || AutoCreate); Save(); };
             _del.Click += (s, e) => Save();
+            foreach (var c in new[] { _lyCol, _lyBeam, _lyWall, _lySlab, _lySpring }) c.DropDownOpened += (s2, e2) => { try { Plugin.RefreshLayers(); } catch { } };
             Apply(SettingsStore.Load());
         }
 

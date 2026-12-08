@@ -126,6 +126,7 @@ namespace CadToEtabs.AutoCad
                     break;
                 case "cmd": Run(arg); break;
                 case "refresh": RefreshFromEtabs(); break;
+                case "layers": try { Plugin.RefreshLayers(); } catch { } break;
                 case "story": _v["story"] = arg; LoadStory(); break;
             }
         }
