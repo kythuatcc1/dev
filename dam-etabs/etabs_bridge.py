@@ -5,8 +5,10 @@ Lenh:
   ping    --out status.txt              kiem tra ket noi, ghi thong tin ETABS
   combos  --out combos.txt              liet ke ten combo
   extract --cfg cfg.txt --out out.csv   lay b,h,L va noi luc Start/Mid/End cua dam
+  tables  --out tables.txt              liet ke bang du lieu ETABS co chu 'Strip' (kiem tra ten bang)
+  strips  --cfg cfg.txt --out out.csv   lay M, V theo tram cua cac Design Strip (bang Strip Forces)
 
-cfg.txt: moi dong  key=value ; key = cface (m) | CD | NH | DH  (CD/NH/DH co the lap nhieu dong)
+cfg.txt: moi dong  key=value ; key = cface (m) | CD | NH | DH | table  (CD/NH/DH co the lap nhieu dong)
 Don vi doc tu ETABS: kN, m (tu dong dat roi tra lai don vi cu).
 """
 import argparse, glob, importlib, os, sys
@@ -174,6 +176,97 @@ def extract(sm, cfg):
     return lines, skipped
 
 
+# --------------------------------------------------------------------------- Design Strip
+def list_tables(sm):
+    (n, keys, names, _imp), ret = out(sm.DatabaseTables.GetAvailableTables(0, [], [], []), 4)
+    return list(zip(keys or [], names or []))
+
+
+def read_table(sm, key):
+    """-> (fields, rows) cua bang du lieu ETABS (don vi hien hanh)."""
+    (_fk, _ver, fields, n, data), ret = out(sm.DatabaseTables.GetTableForDisplayArray(key, [], "All", 0, [], 0, []), 5)
+    if ret != 0:
+        raise BridgeError("Khong doc duoc bang '%s' (ma %s)" % (key, ret))
+    fields = list(fields or [])
+    k = len(fields)
+    data = list(data or [])
+    return fields, [data[i * k:(i + 1) * k] for i in range(int(n))]
+
+
+def pick_col(fields, *cands):
+    low = [f.lower() for f in fields]
+    for c in cands:
+        if c.lower() in low:
+            return low.index(c.lower())
+    for c in cands:
+        for i, f in enumerate(low):
+            if c.lower() in f:
+                return i
+    raise BridgeError("Bang strip khong co cot %s. Cac cot hien co: %s" % (cands, ", ".join(fields)))
+
+
+def find_strip_table(sm, forced=None):
+    if forced:
+        return forced
+    tabs = list_tables(sm)
+    cand = [k for k, nm in tabs if "strip" in (k + " " + nm).lower() and "force" in (k + " " + nm).lower()]
+    if not cand:
+        raise BridgeError("Khong tim thay bang Strip Forces. Bang co chu 'Strip': %s" %
+                          "; ".join("%s (%s)" % t for t in tabs if "strip" in (t[0] + t[1]).lower()) or "khong co")
+    return cand[0]
+
+
+def strip_rows(sm, table, combos):
+    """-> list (strip, station, M, V) cua tat ca ban ghi trong cac combo da chon."""
+    db = sm.DatabaseTables
+    try:
+        db.SetLoadCasesSelectedForDisplay([])
+    except Exception:
+        pass
+    db.SetLoadCombinationsSelectedForDisplay(list(combos))
+    fields, rows = read_table(sm, table)
+    ist = pick_col(fields, "Strip", "StripName", "Name")
+    ista = pick_col(fields, "Station", "StripStation", "Sta")
+    im = pick_col(fields, "M3", "Moment", "Mu", "M")
+    iv = pick_col(fields, "V2", "Shear", "V")
+    res = []
+    for r in rows:
+        try:
+            res.append((r[ist], round(float(r[ista]), 3), float(r[im]), float(r[iv])))
+        except ValueError:
+            continue
+    return res
+
+
+def extract_strips(sm, cfg):
+    if not sm.GetModelIsLocked():
+        raise BridgeError("Mo hinh chua chay phan tich (chua khoa). Hay Run Analysis trong ETABS truoc.")
+    if not cfg["CD"]:
+        raise BridgeError("Chua chon combo CUONG DO (cot CD trong sheet CauHinh).")
+    old_units = sm.GetPresentUnits()
+    sm.SetPresentUnits(KN_M_C)
+    try:
+        table = find_strip_table(sm, cfg.get("table"))
+        agg = {}
+        for gi, grp in enumerate(("CD", "NH", "DH")):
+            if not cfg[grp]:
+                continue
+            for strip, sta, m, v in strip_rows(sm, table, cfg[grp]):
+                e = agg.setdefault((strip, sta), [[1e30, -1e30, 0.0] for _ in range(3)])
+                g = e[gi]
+                g[0] = min(g[0], m); g[1] = max(g[1], m)
+                if abs(v) > abs(g[2]):
+                    g[2] = v
+    finally:
+        sm.SetPresentUnits(old_units)
+    lines = []
+    for (strip, sta) in sorted(agg, key=lambda k: (k[0], k[1])):
+        g = agg[(strip, sta)]
+        z = lambda x: 0.0 if abs(x) > 1e20 else x
+        lines.append([strip, sta, z(g[0][0]), z(g[0][1]), g[0][2], z(g[1][0]), z(g[1][1]), z(g[2][0]), z(g[2][1])])
+    return lines, table
+
+
 # --------------------------------------------------------------------------- file I/O
 def read_cfg(path):
     cfg = {"cface": 0.0, "CD": [], "NH": [], "DH": []}
@@ -185,6 +278,8 @@ def read_cfg(path):
             k, v = ln.split("=", 1)
             if k == "cface":
                 cfg["cface"] = float(v)
+            elif k == "table":
+                cfg["table"] = v
             elif k in ("CD", "NH", "DH") and v:
                 cfg[k].append(v)
     return cfg
@@ -202,7 +297,7 @@ def write_csv(path, lines):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["ping", "combos", "extract"])
+    ap.add_argument("cmd", choices=["ping", "combos", "extract", "tables", "strips"])
     ap.add_argument("--out", required=True)
     ap.add_argument("--cfg")
     a = ap.parse_args(argv)
@@ -215,6 +310,13 @@ def main(argv=None):
         elif a.cmd == "combos":
             with open(a.out, "w", encoding="cp1252", errors="replace") as f:
                 f.write("\r\n".join(combo_names(sm)))
+        elif a.cmd == "tables":
+            with open(a.out, "w", encoding="cp1252", errors="replace") as f:
+                f.write("\r\n".join("%s | %s" % t for t in list_tables(sm) if "strip" in (t[0] + t[1]).lower()))
+        elif a.cmd == "strips":
+            lines, table = extract_strips(sm, read_cfg(a.cfg))
+            write_csv(a.out, lines)
+            print("table=%s strips=%d rows=%d" % (table, len({l[0] for l in lines}), len(lines)))
         else:
             lines, skipped = extract(sm, read_cfg(a.cfg))
             write_csv(a.out, lines)

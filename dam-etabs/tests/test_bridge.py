@@ -84,3 +84,26 @@ def test_mid_takes_global_max_positive():
     st, mid, end = eb.envelope(rows, 6.0, 0.0)
     assert mid[1] == 60 and mid[0] == 10 and mid[2] == -25
     assert st == (-80, -80, 50) and end == (-90, -90, -60)
+
+
+class StripDB:
+    def __init__(s): s.combos = []
+    def SetLoadCasesSelectedForDisplay(s, l): return 0
+    def SetLoadCombinationsSelectedForDisplay(s, l): s.combos = list(l); return 0
+    def GetAvailableTables(s, a, b, c, d): return (2, ["Strip Forces", "Joint Reactions"], ["Strip Forces", "Joint Reactions"], [1, 1], 0)
+    def GetTableForDisplayArray(s, key, fk, grp, ver, f, n, d):
+        k = 1.0 if s.combos == ["ENV"] else 0.5
+        rows = [["CS1", "0", "ENV", str(-100 * k), str(80 * k)], ["CS1", "2", "ENV", str(60 * k), str(-30 * k)],
+                ["CS1", "2", "ENV", str(70 * k), str(-35 * k)]]
+        flat = [c for r in rows for c in r]
+        return (["Strip", "Station", "OutputCase", "M3", "V2"], 1, ["Strip", "Station", "OutputCase", "M3", "V2"], 3, flat, 0)
+
+def test_strips():
+    class M(Model):
+        DatabaseTables = StripDB()
+    lines, table = eb.extract_strips(M(), {"CD": ["ENV"], "NH": ["X"], "DH": [], "cface": 0.0})
+    assert table == "Strip Forces" and len(lines) == 2
+    a, b = lines
+    assert a[:2] == ["CS1", 0.0] and a[2:5] == [-100.0, -100.0, 80.0]
+    assert b[3] == 70.0 and b[4] == -35.0             # 2 ban ghi cung tram -> bao
+    assert a[5] == -50.0 and a[7] == 0.0               # NH co du lieu, DH trong -> 0
