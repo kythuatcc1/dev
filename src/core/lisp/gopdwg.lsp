@@ -15,6 +15,18 @@
 (defun gop-setvar (n v)
   (vl-catch-all-apply 'setvar (list n v)))
 
+;; Danh sach layout (khong gom Model) theo thu tu tab. accoreconsole khong co ham layoutlist nen doc tu dien ACAD_LAYOUT.
+(defun gop-layoutlist ( / d nm en ed out)
+  (setq d (dictsearch (namedobjdict) "ACAD_LAYOUT"))
+  (foreach p d
+    (cond
+      ((= (car p) 3) (setq nm (cdr p)))
+      ((member (car p) '(350 360))
+       (setq en (cdr p) ed (entget en))
+       (if (and ed (= "LAYOUT" (cdr (assoc 0 ed))) (assoc 71 ed) (> (cdr (assoc 71 ed)) 0))
+         (setq out (cons (cons (cdr (assoc 71 ed)) (cdr (assoc 1 ed))) out))))))
+  (mapcar 'cdr (vl-sort out '(lambda (a b) (< (car a) (car b))))))
+
 (defun gop-init ()
   (gop-setvar "CMDECHO" 0)
   (gop-setvar "FILEDIA" 0)
@@ -82,7 +94,7 @@
   (setq *error* gop-err)
   (gop-init)
   (setq f (gop-open-w *gop-index*) i 0)
-  (foreach l (layoutlist)
+  (foreach l (gop-layoutlist)
     (setq n (if (gop-viewports l) (sslength (gop-viewports l)) 0))
     (write-line (strcat (itoa i) "\t" (itoa n) "\t" l) f)
     (setq i (1+ i)))
@@ -94,7 +106,7 @@
 (defun gop-extract ( / all un xmin ymin xmax ymax lay vps i e win s j res n nf)
   (setq *error* gop-err)
   (gop-init)
-  (setq all (layoutlist) un (ssadd) n 0)
+  (setq all (gop-layoutlist) un (ssadd) n 0)
   (gop-setvar "CTAB" "Model")
   (foreach idx *gop-layouts*
     (setq lay (nth idx all))
@@ -189,7 +201,7 @@
 
 (defun gop-unique-name (nm / base k)
   (setq base nm k 1)
-  (while (member (strcase nm) (mapcar 'strcase (layoutlist)))
+  (while (member (strcase nm) (mapcar 'strcase (gop-layoutlist)))
     (setq k (1+ k) nm (strcat base " (" (itoa k) ")")))
   nm)
 
@@ -202,10 +214,10 @@
   (if ss (command "_.ERASE" ss ""))
   ;; 2) doi ten layout cu de khong trung
   (setq n 0)
-  (foreach l (layoutlist)
+  (foreach l (gop-layoutlist)
     (setq n (1+ n))
     (command "_.-LAYOUT" "_R" l (strcat "GOPTMP" (itoa n))))
-  (setq *gop-tmp* (layoutlist))
+  (setq *gop-tmp* (gop-layoutlist))
   ;; 3) tung nguon
   (foreach s *gop-sources*   ;; (ma src wb dx dy tep-ten-layout)
     (gop-log (strcat "=== Nguon " (nth 0 s) " ==="))
@@ -215,9 +227,9 @@
     (command "_.EXPLODE" (entlast))
     (gop-log "  Da chen + ra model space")
     (foreach lay (gop-read-lines (nth 5 s))
-      (setq before (layoutlist))
+      (setq before (gop-layoutlist))
       (command "_.-LAYOUT" "_T" (nth 1 s) lay)
-      (if (equal before (layoutlist))
+      (if (equal before (gop-layoutlist))
         (gop-log (strcat "  KHONG chep duoc layout [" lay "]"))
         (progn
           (setq new (gop-unique-name (gop-safe-name (strcat (nth 0 s) " - " lay))))
@@ -236,7 +248,7 @@
   ;; 5) don dep (tuy chon)
   (if *gop-purge*
     (progn (command "_.-PURGE" "_A" "*" "_N") (command "_.-PURGE" "_A" "*" "_N")))
-  (gop-log (strcat "Layout cuoi: " (vl-princ-to-string (layoutlist))))
+  (gop-log (strcat "Layout cuoi: " (vl-princ-to-string (gop-layoutlist))))
   (command "_.SAVEAS" "2018" *gop-out*)
   (if (findfile *gop-out*) (gop-done T) (gop-done nil)))
 
