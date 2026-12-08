@@ -300,12 +300,11 @@ def find_assign_table(sm):
             continue
         seen.append("%s [%s]" % (nm, ", ".join(f)))
         try:
-            pick_col(f, "DesignSection", "Design Section")
-            pick_col(f, "DesignType", "Design Type")
+            pick_col(f, "DesignSection", "Design Section", "DesignSect")
         except BridgeError:
             continue
         return f, r
-    raise BridgeError("Khong co bang 'Frame Assignments' nao co cot Design Section/Design Type. Da thu: " + "; ".join(seen))
+    raise BridgeError("Khong co bang 'Frame Assignments' nao co cot Design Section (DesignSect). Da thu: " + "; ".join(seen))
 
 
 def beam_tables(sm, cfg):
@@ -336,11 +335,17 @@ def beam_tables(sm, cfg):
     iV2, iT, iM3 = c(ff, "V2"), c(ff, "T"), c(ff, "M3")
     iP, iV3, iM2 = c(ff, "P"), c(ff, "V3"), c(ff, "M2")
     jS, jL, jU = c(fa, "Story"), c(fa, "Label"), c(fa, "UniqueName", "Unique Name")
-    jD = pick_col(fa, "DesignType", "Design Type")
-    jT = pick_col(fa, "SectionType", "Section Type")
-    jA = pick_col(fa, "AnalysisSection", "Analysis Section", "Section")
-    jP = pick_col(fa, "DesignProcedure", "Design Procedure")
-    jDs = pick_col(fa, "DesignSection", "Design Section", "Section")
+    def opt(*cand):
+        try:
+            return pick_col(fa, *cand)
+        except BridgeError:
+            return None
+    jD = opt("DesignType", "Design Type", "Type")
+    jT = opt("SectionType", "Section Type")
+    jA = opt("AnalysisSection", "Analysis Section", "AnalysisSect")
+    jP = opt("DesignProcedure", "Design Procedure")
+    jDs = pick_col(fa, "DesignSection", "Design Section", "DesignSect")
+    g = lambda r, j: r[j] if j is not None else ""
     have = {(r[iS], r[iB]) for r in fr}
     assign = []
     for r in ar:
@@ -348,7 +353,7 @@ def beam_tables(sm, cfg):
             continue
         if sel and r[jU] not in sel:
             continue
-        assign.append([r[jS], r[jL], r[jU], r[jD], r[jT], r[jA], r[jP], r[jDs]])
+        assign.append([r[jS], r[jL], r[jU], g(r, jD), g(r, jT), g(r, jA), g(r, jP), r[jDs]])
     keep = {(a[0], a[1]) for a in assign}
     forces = []
     for r in fr:

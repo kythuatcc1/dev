@@ -114,18 +114,22 @@ class BeamDB:
     def SetLoadCasesSelectedForDisplay(s, l): return 0
     def SetLoadCombinationsSelectedForDisplay(s, l): s.combos = list(l); return 0
     def GetAvailableTables(s, a, b, c, d):
-        return (2, ["Element Forces - Beams", "Frame Assignments - Section Properties"], ["Beam Forces", "Frame Assignments - Sections"], [1, 1], 0)
+        return (3, ["Element Forces - Beams", "Frame Assignments - Section Properties", "Frame Assignments - Summary"], ["Beam Forces", "Frame Assignments - Section Properties", "Frame Assignments - Summary"], [1, 1, 1], 0)
     def GetTableForDisplayArray(s, key, fk, grp, ver, f, n, d):
-        if key == "Element Forces - Beams":
+        if key == "Frame Assignments - Section Properties":
+            F = ["Story", "Label", "UniqueName", "Shape", "AutoSelect", "SectProp"]
+            rows = [["L1", "B1", "50", "R", "None", "X"]]
+        elif key == "Element Forces - Beams":
             F = ["Story", "Beam", "UniqueName", "OutputCase", "Station", "P", "V2", "V3", "T", "M2", "M3"]
             rows = [["L1", "B1", "50", "TH1", "0.1", "3", "-33", "0.07", "-1.2", "-0.6", "-16"],
                     ["L1", "B1", "50", "TH1", "2.35", "3", "4.5", "0.07", "-1.2", "-0.7", "16"],
                     ["L1", "B9", "51", "TH1", "0.1", "3", "-1", "0.07", "-1.2", "-0.6", "-2"]]
         else:
-            F = ["Story", "Label", "UniqueName", "DesignType", "SectionType", "AnalysisSection", "DesignProcedure", "DesignSection"]
-            rows = [["L1", "B1", "50", "Concrete Rectangular", "N.A.", "D200X350", "N.A.", "D200X350"],
-                    ["L1", "B9", "51", "Concrete Rectangular", "N.A.", "D200X400", "N.A.", "D200X400"],
-                    ["L1", "C1", "9", "Concrete Rectangular", "N.A.", "D300X300", "N.A.", "D300X300"]]
+            # cot that cua bang 'Frame Assignments - Summary'
+            F = ["Story", "Label", "UniqueName", "Type", "Length", "AnalysisSect", "DesignSect", "AxisAngle", "MaxStaSpcg", "MinNumSta"]
+            rows = [["L1", "B1", "50", "Beam", "4.7", "D200X350", "D200X350", "0", "0.5", "3"],
+                    ["L1", "B9", "51", "Beam", "4.7", "D200X400", "D200X400", "0", "0.5", "3"],
+                    ["L1", "C1", "9", "Beam", "4.7", "D300X300", "D300X300", "0", "0.5", "3"]]
         flat = [c for r in rows for c in r]
         return (F, 1, F, len(rows), flat, 0)
 
@@ -136,7 +140,7 @@ def test_beamdata():
             @staticmethod
             def GetSelected(a, b, c): return (0, [], [], 0)
     forces, assign = eb.beam_tables(M(), {"CD": ["TH1"], "NH": [], "DH": [], "cface": 0.0})
-    assert len(assign) == 2 and assign[0][:3] == ["L1", "B1", "50"] and assign[1][7] == "D200X400"   # cot C1 khong co luc -> bo
+    assert len(assign) == 2 and assign[0][:3] == ["L1", "B1", "50"] and assign[0][3] == "Beam" and assign[1][7] == "D200X400"   # cot C1 khong co luc -> bo
     assert len(forces) == 3 and forces[0][:4] == ["L1", "B1", "TH1", 0.1] and forces[1][9] == 16.0
     # chon dam trong ETABS -> chi lay dam do
     class M2(M):
