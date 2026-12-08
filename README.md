@@ -30,6 +30,19 @@ DLL ra ở `src/CadToEtabs.AutoCad/bin/Release/<net48|net8.0-windows>/` (cần c
 
 `CE_THAMDO` ghi nhật ký mọi lời gọi ETABS API ra `%TEMP%\CadToEtabs-nhatky.txt`.
 
+## Đồng bộ 2 chiều
+Mỗi đối tượng CAD dựng bằng Assign (hoặc nhập từ ETABS) được **liên kết** với đối tượng ETABS; bảng liên kết nằm trong file DWG (Xrecord `CADTOETABS_LINKS`), kèm hình học lần đồng bộ cuối.
+
+| Lệnh | Tác dụng |
+|---|---|
+| `CE_DONGBO` | 2 chiều: CAD đổi → dựng lại đối tượng ETABS (giữ tên, tải phân bố đều toàn dài); ETABS đổi → sửa hình CAD; sửa cả hai → CAD thắng |
+| `CE_DAY` / `CE_LAY` | Một chiều CAD→ETABS / ETABS→CAD |
+| `CE_NHAP` | Vẽ vào CAD các cột, dầm, vách, sàn có sẵn của tầng đang chọn (layer `ETABS_*`) và liên kết |
+| `CE_XOALK` | Huỷ liên kết |
+| Tự đẩy | Tick ở bảng: sau mỗi lệnh sửa bản vẽ, đối tượng bị sửa tự cập nhật sang ETABS |
+
+Giới hạn: ETABS không phát sự kiện nên chiều ETABS→CAD chạy khi bấm nút; đổi tiết diện / vật liệu trong ETABS không kéo về CAD; tải phân bố không phải kiểu "đều, toàn chiều dài, hướng trọng lực" sẽ không được giữ khi dựng lại dầm; sàn/vách dựng lại không giữ tải mặt.
+
 ## Quy ước
 - Đơn vị ETABS được đặt về kN-m. "1 đơn vị CAD = m": bản vẽ mm → `0.001`.
 - Cột `b × h`: b theo trục X, h theo trục Y khi góc 0 (b = T2, h = T3).
@@ -37,5 +50,5 @@ DLL ra ở `src/CadToEtabs.AutoCad/bin/Release/<net48|net8.0-windows>/` (cần c
 - Tải phân bố hướng theo trọng lực (Gravity); load pattern tạo mới kiểu Dead nếu chưa có.
 
 ## Trạng thái kiểm thử
-- Đã test (11 test): logic dựng cột/vách/dầm/sàn/lò xo/tải với ETABS giả; build được cả hai nền.
+- Đã test (23 test): logic dựng cột/vách/dầm/sàn/lò xo/tải với ETABS giả; build được cả hai nền.
 - **Chưa chạy với AutoCAD và ETABS thật** (môi trường dựng là Linux). Chữ ký vài hàm ETABS API (tham số tuỳ chọn, mã enum) viết theo tài liệu CSI; nếu lỗi, chạy `CE_THAMDO` và gửi nhật ký để chỉnh.

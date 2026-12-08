@@ -12,6 +12,8 @@ namespace CadToEtabs.Core
         public bool Closed;
         public double Radius;      // Circle
         public string Layer = "";
+        /// <summary>Mã định danh đối tượng trong bản vẽ (Handle AutoCAD), dùng để liên kết 2 chiều.</summary>
+        public string Handle = "";
 
         public static CadEntity Point(double x, double y, string layer = "") =>
             new CadEntity { Kind = CadKind.Point, Vertices = { new Pt2(x, y) }, Layer = layer };

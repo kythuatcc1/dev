@@ -1,3 +1,6 @@
+using System;
+using System.Globalization;
+
 namespace CadToEtabs.Core
 {
     public enum LoadMode { Add, Replace, Delete }
@@ -38,12 +41,38 @@ namespace CadToEtabs.Core
 
         /// <summary>Sai số hình học khi so khớp dầm ETABS với đường CAD (m).</summary>
         public double MatchTolerance = 0.01;
+
+        public BuildSettings Clone() => (BuildSettings)MemberwiseClone();
+
+        static string E(string v) => Uri.EscapeDataString(v ?? "");
+        static string F(double d) => d.ToString("R", CultureInfo.InvariantCulture);
+        static double P(string v) => double.Parse(v, CultureInfo.InvariantCulture);
+
+        /// <summary>Phần thông số quyết định hình học / tiết diện (không gồm tải), lưu cùng liên kết.</summary>
+        public string ToText() => string.Join(",", new[] {
+            F(CadUnitToM), E(Story), F(StoryElevation), F(StoryHeight), E(ConcreteColumn), E(ConcreteWall), E(ConcreteBeamSlab),
+            F(ColumnB), F(ColumnH), F(WallT), F(BeamB), F(BeamH), F(SlabT), ColumnSizeFromCad ? "1" : "0", E(PointSpring) });
+
+        public static BuildSettings FromText(string t)
+        {
+            var a = t.Split(',');
+            return new BuildSettings
+            {
+                CadUnitToM = P(a[0]), Story = Uri.UnescapeDataString(a[1]), StoryElevation = P(a[2]), StoryHeight = P(a[3]),
+                ConcreteColumn = Uri.UnescapeDataString(a[4]), ConcreteWall = Uri.UnescapeDataString(a[5]),
+                ConcreteBeamSlab = Uri.UnescapeDataString(a[6]), ColumnB = P(a[7]), ColumnH = P(a[8]), WallT = P(a[9]),
+                BeamB = P(a[10]), BeamH = P(a[11]), SlabT = P(a[12]), ColumnSizeFromCad = a[13] == "1",
+                PointSpring = Uri.UnescapeDataString(a[14]),
+            };
+        }
     }
 
     public class BuildResult
     {
         public int Created;
         public int Skipped;
+        /// <summary>Liên kết CAD ↔ ETABS vừa tạo, để lưu vào bản vẽ.</summary>
+        public System.Collections.Generic.List<Link> Links = new System.Collections.Generic.List<Link>();
         public System.Collections.Generic.List<string> Messages = new System.Collections.Generic.List<string>();
         public override string ToString() =>
             $"Đã tạo/gán: {Created}, bỏ qua: {Skipped}" + (Messages.Count > 0 ? "\n" + string.Join("\n", Messages) : "");

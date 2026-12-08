@@ -37,7 +37,24 @@ namespace CadToEtabs.Core
             return names ?? new string[0];
         }
 
-        public IList<string> GetMaterials() => NameList(M("PropMaterial"), "GetNameList");
+        public IList<string> GetMaterials()
+        {
+            // eMatType.Concrete = 2; nếu không có thì lấy tất cả vật liệu
+            try
+            {
+                var a = new object[] { 0, new string[0], 2 };
+                Call(M("PropMaterial"), "GetNameList", a, 0, 1);
+                if (a[1] is string[] c && c.Length > 0) return c;
+            }
+            catch (Exception ex) { Log("GetNameList(Concrete) lỗi: " + ex.Message); }
+            return NameList(M("PropMaterial"), "GetNameList");
+        }
+
+        void MustExist(string propObj, string name, string what)
+        {
+            if (!NameList(M(propObj), "GetNameList").Contains(name))
+                throw new InvalidOperationException($"ETABS không tạo được {what} \"{name}\" (kiểm tra vật liệu có đúng không).");
+        }
         public IList<string> GetStories() => NameList(M("Story"), "GetNameList");
         public IList<string> GetPointSprings() => NameList(M("PropPointSpring"), "GetNameList");
         public IList<string> GetLoadPatterns() => NameList(M("LoadPatterns"), "GetNameList");
@@ -61,12 +78,14 @@ namespace CadToEtabs.Core
             // T3 = chiều sâu (trục cục bộ 3), T2 = bề rộng (trục cục bộ 2)
             if (!First("F:" + name)) return;
             Call(M("PropFrame"), "SetRectangle", new object[] { name, mat, depth, width, -1, "", "" });
+            MustExist("PropFrame", name, "tiết diện");
         }
 
         public void EnsureFrameCircle(string name, string mat, double dia)
         {
             if (!First("F:" + name)) return;
             Call(M("PropFrame"), "SetCircle", new object[] { name, mat, dia, -1, "", "" });
+            MustExist("PropFrame", name, "tiết diện");
         }
 
         public void EnsureWall(string name, string mat, double t)
@@ -74,6 +93,7 @@ namespace CadToEtabs.Core
             if (!First("A:" + name)) return;
             // WallPropType=1 (Specified), ShellType=1 (ShellThin)
             Call(M("PropArea"), "SetWall", new object[] { name, 1, 1, mat, t, -1, "", "" });
+            MustExist("PropArea", name, "tiết diện vách");
         }
 
         public void EnsureSlab(string name, string mat, double t)
@@ -81,6 +101,7 @@ namespace CadToEtabs.Core
             if (!First("A:" + name)) return;
             // SlabType=0 (Slab), ShellType=1 (ShellThin)
             Call(M("PropArea"), "SetSlab", new object[] { name, 0, 1, mat, t, -1, "", "" });
+            MustExist("PropArea", name, "tiết diện sàn");
         }
 
         public void EnsureLoadPattern(string name)
@@ -89,9 +110,9 @@ namespace CadToEtabs.Core
             Call(M("LoadPatterns"), "Add", new object[] { name, 1 /*Dead*/, 0.0, true });
         }
 
-        public string AddFrame(Pt3 a, Pt3 b, string section)
+        public string AddFrame(Pt3 a, Pt3 b, string section, string userName = null)
         {
-            var args = new object[] { a.X, a.Y, a.Z, b.X, b.Y, b.Z, "", section, "", "Global" };
+            var args = new object[] { a.X, a.Y, a.Z, b.X, b.Y, b.Z, "", section, userName ?? "", "Global" };
             Call(M("FrameObj"), "AddByCoord", args, 6);
             return (string)args[6];
         }
@@ -99,10 +120,10 @@ namespace CadToEtabs.Core
         public void SetFrameAngle(string frame, double deg)
             => Call(M("FrameObj"), "SetLocalAxes", new object[] { frame, deg, 0 });
 
-        public string AddArea(IList<Pt3> pts, string section)
+        public string AddArea(IList<Pt3> pts, string section, string userName = null)
         {
             var args = new object[] { pts.Count, pts.Select(p => p.X).ToArray(), pts.Select(p => p.Y).ToArray(),
-                pts.Select(p => p.Z).ToArray(), "", section, "", "Global" };
+                pts.Select(p => p.Z).ToArray(), "", section, userName ?? "", "Global" };
             Call(M("AreaObj"), "AddByCoord", args, 1, 2, 3, 4);
             return (string)args[4];
         }
@@ -117,25 +138,125 @@ namespace CadToEtabs.Core
         public void SetPointSpring(string point, string springProp)
             => Call(M("PointObj"), "SetSpringAssign", new object[] { point, springProp, 0 });
 
+        Pt3 Coord(string pt, Dictionary<string, Pt3> cache = null)
+        {
+            if (cache != null && cache.TryGetValue(pt, out var c)) return c;
+            var a = new object[] { pt, 0.0, 0.0, 0.0, "Global" };
+            Call(M("PointObj"), "GetCoordCartesian", a, 1, 2, 3);
+            var r = new Pt3((double)a[1], (double)a[2], (double)a[3]);
+            if (cache != null) cache[pt] = r;
+            return r;
+        }
+
+        public bool TryGetPoint(string name, out Pt3 p)
+        {
+            try { p = Coord(name); return true; } catch { p = default(Pt3); return false; }
+        }
+
+        FrameInfo ReadFrame(string name, Dictionary<string, Pt3> cache)
+        {
+            var a = new object[] { name, "", "" };
+            Call(M("FrameObj"), "GetPoints", a, 1, 2);
+            var info = new FrameInfo { Name = name, P1 = Coord((string)a[1], cache), P2 = Coord((string)a[2], cache) };
+            try
+            {
+                var s = new object[] { name, "", "" }; Call(M("FrameObj"), "GetSection", s, 1, 2); info.Section = (string)s[1];
+                var l = new object[] { name, 0.0, false }; Call(M("FrameObj"), "GetLocalAxes", l, 1, 2); info.Angle = (double)l[1];
+            }
+            catch (Exception ex) { Log("Không đọc được tiết diện/góc của " + name + ": " + ex.Message); }
+            return info;
+        }
+
+        public FrameInfo GetFrame(string name)
+        {
+            try { return ReadFrame(name, null); } catch { return null; }
+        }
+
         public IList<FrameInfo> GetFrames()
         {
-            var list = new List<FrameInfo>();
-            var names = NameList(M("FrameObj"), "GetNameList");
             var cache = new Dictionary<string, Pt3>();
-            Pt3 Coord(string pt)
+            return NameList(M("FrameObj"), "GetNameList").Select(n => ReadFrame(n, cache)).ToList();
+        }
+
+        AreaInfo ReadArea(string name, Dictionary<string, Pt3> cache)
+        {
+            var a = new object[] { name, 0, new string[0] };
+            Call(M("AreaObj"), "GetPoints", a, 1, 2);
+            var info = new AreaInfo { Name = name };
+            foreach (var pt in (string[])a[2]) info.Pts.Add(Coord(pt, cache));
+            try { var s = new object[] { name, "" }; Call(M("AreaObj"), "GetProperty", s, 1); info.Section = (string)s[1]; }
+            catch (Exception ex) { Log("Không đọc được tiết diện của " + name + ": " + ex.Message); }
+            return info;
+        }
+
+        public AreaInfo GetArea(string name)
+        {
+            try { return ReadArea(name, null); } catch { return null; }
+        }
+
+        public IList<AreaInfo> GetAreas()
+        {
+            var cache = new Dictionary<string, Pt3>();
+            return NameList(M("AreaObj"), "GetNameList").Select(n => ReadArea(n, cache)).ToList();
+        }
+
+        public SectionInfo GetFrameSection(string section)
+        {
+            try
             {
-                if (cache.TryGetValue(pt, out var c)) return c;
-                var a = new object[] { pt, 0.0, 0.0, 0.0, "Global" };
-                Call(M("PointObj"), "GetCoordCartesian", a, 1, 2, 3);
-                return cache[pt] = new Pt3((double)a[1], (double)a[2], (double)a[3]);
+                var a = new object[] { section, "", "", 0.0, 0.0, 0, "", "" };
+                Call(M("PropFrame"), "GetRectangle", a, 1, 2, 3, 4, 5, 6, 7);
+                return new SectionInfo { Material = (string)a[2], Depth = (double)a[3], Width = (double)a[4] };
             }
-            foreach (var n in names)
+            catch
             {
-                var a = new object[] { n, "", "" };
-                Call(M("FrameObj"), "GetPoints", a, 1, 2);
-                list.Add(new FrameInfo { Name = n, P1 = Coord((string)a[1]), P2 = Coord((string)a[2]) });
+                var a = new object[] { section, "", "", 0.0, 0, "", "" };
+                Call(M("PropFrame"), "GetCircle", a, 1, 2, 3, 4, 5, 6);
+                return new SectionInfo { IsCircle = true, Material = (string)a[2], Depth = (double)a[3], Width = (double)a[3] };
             }
-            return list;
+        }
+
+        public bool TryGetWallThickness(string areaSection, out double t, out string material)
+        {
+            t = 0; material = "";
+            foreach (var m in new[] { "GetWall", "GetSlab" })
+                try
+                {
+                    var a = new object[] { areaSection, 0, 0, "", 0.0, 0, "", "" };
+                    Call(M("PropArea"), m, a, 1, 2, 3, 4, 5, 6, 7);
+                    material = (string)a[3]; t = (double)a[4]; return true;
+                }
+                catch { }
+            return false;
+        }
+
+        /// <summary>Tải phân bố đều, toàn chiều dài, hướng trọng lực (loại chương trình này tạo ra).</summary>
+        public IList<KeyValuePair<string, double>> GetFrameUniformLoads(string frame)
+        {
+            var res = new List<KeyValuePair<string, double>>();
+            try
+            {
+                var a = new object[] { frame, 0, null, null, null, null, null,
+                    null, null, null, null, null, null, 0 };
+                Call(M("FrameObj"), "GetLoadDistributed", a, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12);
+                int n = (int)a[1]; var pat = (string[])a[3];
+                int[] dir = ((Array)a[6]).Cast<object>().Select(Convert.ToInt32).ToArray();
+                double[] V(object o) => ((Array)o).Cast<object>().Select(Convert.ToDouble).ToArray();
+                var v1 = V(a[11]); var v2 = V(a[12]); var rd1 = V(a[7]); var rd2 = V(a[8]);
+                for (int i = 0; i < n; i++)
+                    if (dir[i] == 10 && Math.Abs(v1[i] - v2[i]) < 1e-9 && Math.Abs(rd1[i]) < 1e-9 && Math.Abs(rd2[i] - 1) < 1e-9)
+                        res.Add(new KeyValuePair<string, double>(pat[i], v1[i]));
+            }
+            catch (Exception ex) { Log("Không đọc được tải của " + frame + ": " + ex.Message); }
+            return res;
+        }
+
+        public void DeleteFrame(string name) => Call(M("FrameObj"), "Delete", new object[] { name, 0 });
+        public void DeleteArea(string name) => Call(M("AreaObj"), "Delete", new object[] { name, 0 });
+        public void ClearPointSpring(string point)
+        {
+            try { Call(M("PointObj"), "SetSpringAssign", new object[] { point, "None", 0 }); }
+            catch (Exception ex) { Log("Không gỡ được Point Spring của " + point + ": " + ex.Message); }
         }
 
         public void SetFrameUniformLoad(string frame, string pattern, double kNPerM, bool replace)

@@ -17,6 +17,11 @@ namespace CadToEtabs.AutoCad
             _colB = Txt("400"), _colH = Txt("800"), _wall = Txt("200"), _beamB = Txt("300"), _beamH = Txt("600"),
             _slab = Txt("150"), _pat = Txt("BW"), _val = Txt("3"), _loadH = Txt("1"), _fac = Txt("1");
         readonly CheckBox _fromCad = new CheckBox { Text = "Cột: lấy kích thước từ hình CAD", Checked = true, AutoSize = true };
+        readonly CheckBox _auto = new CheckBox { Text = "Tự đẩy CAD → ETABS khi sửa bản vẽ", AutoSize = true };
+        readonly CheckBox _delEtabs = new CheckBox { Text = "Xoá ở CAD thì xoá luôn bên ETABS", AutoSize = true };
+        public event Action<bool> AutoSyncChanged;
+        public bool AutoSync => _auto.Checked;
+        public bool DeleteInEtabs => _delEtabs.Checked;
         readonly Label _status = new Label { AutoSize = false, Height = 90, Dock = DockStyle.Top, ForeColor = Color.DarkBlue };
 
         static ComboBox Combo(bool editable = false) =>
@@ -27,8 +32,8 @@ namespace CadToEtabs.AutoCad
         {
             AutoScroll = true; Dock = DockStyle.Fill;
             var t = new TableLayoutPanel { Dock = DockStyle.Top, AutoSize = true, ColumnCount = 4 };
-            t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 34)); t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22));
-            t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22)); t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22));
+            t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28)); t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20));
+            t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20)); t.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 32));
             void Head(string s)
             {
                 int r = t.RowCount++;
@@ -66,6 +71,15 @@ namespace CadToEtabs.AutoCad
             Row("Tên tải (pattern)", _pat); Row("Add / Replace / Delete", _mode);
             Row("Giá trị (kN/m²)", _val); Row("Chiều cao (m)", _loadH); Row("Hệ số", _fac);
             Row("", new Label(), null, Btn("Gán tải", "CE_TAI"));
+            Head("Đồng bộ CAD ↔ ETABS");
+            void Wide(Control c) { int r = t.RowCount++; c.Dock = DockStyle.Fill; t.Controls.Add(c, 0, r); t.SetColumnSpan(c, 4); }
+            Wide(Btn("⇄ Đồng bộ 2 chiều", "CE_DONGBO"));
+            Wide(Btn("CAD → ETABS", "CE_DAY"));
+            Wide(Btn("ETABS → CAD (sửa hình đã liên kết)", "CE_LAY"));
+            Wide(Btn("Nhập đối tượng có sẵn của tầng từ ETABS", "CE_NHAP"));
+            Wide(Btn("Xoá liên kết các đối tượng đã chọn", "CE_XOALK"));
+            _auto.CheckedChanged += (s2, e2) => AutoSyncChanged?.Invoke(_auto.Checked);
+            Wide(_auto); Wide(_delEtabs);
 
             Controls.Add(t); Controls.Add(_status); Controls.Add(refresh);
             Apply(SettingsStore.Load());

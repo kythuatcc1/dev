@@ -4,7 +4,7 @@ using Xunit;
 
 public class ModelBuilderTests
 {
-    static BuildSettings S() => new BuildSettings { Story = "L18", StoryHeight = 3.3, PointSpring = "PSpr1", LoadPattern = "BW" };
+    static BuildSettings S() => new BuildSettings { ConcreteColumn = "4000Psi", ConcreteWall = "4000Psi", ConcreteBeamSlab = "4000Psi", Story = "L18", StoryHeight = 3.3, PointSpring = "PSpr1", LoadPattern = "BW" };
 
     [Fact]
     public void Cot_chu_nhat_lay_kich_thuoc_tu_CAD()

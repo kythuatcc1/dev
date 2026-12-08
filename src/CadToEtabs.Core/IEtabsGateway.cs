@@ -4,8 +4,22 @@ namespace CadToEtabs.Core
 {
     public class FrameInfo
     {
-        public string Name;
+        public string Name, Section = "";
         public Pt3 P1, P2;
+        public double Angle;
+    }
+
+    public class AreaInfo
+    {
+        public string Name, Section = "";
+        public List<Pt3> Pts = new List<Pt3>();
+    }
+
+    public class SectionInfo
+    {
+        public bool IsCircle;
+        public double Depth, Width; // m (tròn: Depth = đường kính)
+        public string Material = "";
     }
 
     /// <summary>Lớp mỏng quanh ETABS API (đơn vị kN, m). Có bản thật (COM) và bản giả để test.</summary>
@@ -24,15 +38,28 @@ namespace CadToEtabs.Core
         void EnsureSlab(string name, string material, double thicknessM);
         void EnsureLoadPattern(string name);
 
-        string AddFrame(Pt3 a, Pt3 b, string section);
+        /// <summary>userName != null: đặt tên đối tượng (dùng khi dựng lại để giữ nguyên tên).</summary>
+        string AddFrame(Pt3 a, Pt3 b, string section, string userName = null);
         void SetFrameAngle(string frame, double angleDeg);
-        string AddArea(IList<Pt3> points, string section);
+        string AddArea(IList<Pt3> points, string section, string userName = null);
         string AddPoint(Pt3 p);
         void SetPointSpring(string point, string springProp);
+        void ClearPointSpring(string point);
 
+        // --- đọc từ ETABS (null nếu không còn) ---
+        FrameInfo GetFrame(string name);
+        AreaInfo GetArea(string name);
+        bool TryGetPoint(string name, out Pt3 p);
         IList<FrameInfo> GetFrames();
+        IList<AreaInfo> GetAreas();
+        SectionInfo GetFrameSection(string section);
+        bool TryGetWallThickness(string areaSection, out double thicknessM, out string material);
+        IList<KeyValuePair<string, double>> GetFrameUniformLoads(string frame);
+
         void SetFrameUniformLoad(string frame, string pattern, double kNPerM, bool replace);
         void DeleteFrameLoad(string frame, string pattern);
+        void DeleteFrame(string name);
+        void DeleteArea(string name);
 
         void Refresh();
     }
