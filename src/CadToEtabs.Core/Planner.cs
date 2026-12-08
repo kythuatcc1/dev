@@ -146,7 +146,6 @@ namespace CadToEtabs.Core
                     g.SetPointSpring(p.EtabsName, p.Section);
                     break;
             }
-            p.Def = null;
         }
 
         public static void Remove(IEtabsGateway g, Part p)

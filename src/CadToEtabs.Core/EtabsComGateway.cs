@@ -9,7 +9,6 @@ namespace CadToEtabs.Core
     public class EtabsComGateway : IEtabsGateway
     {
         object _sap;
-        readonly HashSet<string> _sections = new HashSet<string>();
 
         public const int Units_kN_m_C = 6;
         object M(string path)
@@ -94,36 +93,48 @@ namespace CadToEtabs.Core
             catch { return false; }
         }
 
-        bool First(string key) => _sections.Add(key);
+        bool Exists(string propObj, string name)
+        {
+            try { return NameList(M(propObj), "GetNameList").Contains(name); } catch { return false; }
+        }
+
+        /// <summary>Vật liệu không có trong mô hình hiện tại (vd. đổi sang file ETABS khác) → dùng vật liệu bê tông đầu tiên.</summary>
+        string Mat(string mat)
+        {
+            var all = GetMaterials();
+            if (all.Count == 0 || all.Contains(mat)) return mat;
+            Log($"Vật liệu \"{mat}\" không có trong mô hình, dùng \"{all[0]}\".");
+            return all[0];
+        }
 
         public void EnsureFrameRect(string name, string mat, double depth, double width)
         {
             // T3 = chiều sâu (trục cục bộ 3), T2 = bề rộng (trục cục bộ 2)
-            if (!First("F:" + name)) return;
-            Call(M("PropFrame"), "SetRectangle", new object[] { name, mat, depth, width, -1, "", "" });
+            if (Exists("PropFrame", name)) return;
+            Call(M("PropFrame"), "SetRectangle", new object[] { name, Mat(mat), depth, width, -1, "", "" });
             MustExist("PropFrame", name, "tiết diện");
         }
 
         public void EnsureFrameCircle(string name, string mat, double dia)
         {
-            if (!First("F:" + name)) return;
-            Call(M("PropFrame"), "SetCircle", new object[] { name, mat, dia, -1, "", "" });
+            if (Exists("PropFrame", name)) return;
+            Call(M("PropFrame"), "SetCircle", new object[] { name, Mat(mat), dia, -1, "", "" });
             MustExist("PropFrame", name, "tiết diện");
         }
 
         public void EnsureWall(string name, string mat, double t)
         {
-            if (!First("A:" + name)) return;
+            if (Exists("PropArea", name)) return;
             // WallPropType=1 (Specified), ShellType=1 (ShellThin)
-            Call(M("PropArea"), "SetWall", new object[] { name, 1, 1, mat, t, -1, "", "" });
+            Call(M("PropArea"), "SetWall", new object[] { name, 1, 1, Mat(mat), t, -1, "", "" });
             MustExist("PropArea", name, "tiết diện vách");
         }
 
         public void EnsureSlab(string name, string mat, double t)
         {
-            if (!First("A:" + name)) return;
+            if (Exists("PropArea", name)) return;
             // SlabType=0 (Slab), ShellType=1 (ShellThin)
-            Call(M("PropArea"), "SetSlab", new object[] { name, 0, 1, mat, t, -1, "", "" });
+            Call(M("PropArea"), "SetSlab", new object[] { name, 0, 1, Mat(mat), t, -1, "", "" });
             MustExist("PropArea", name, "tiết diện sàn");
         }
 

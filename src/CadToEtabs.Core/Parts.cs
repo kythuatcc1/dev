@@ -13,6 +13,15 @@ namespace CadToEtabs.Core
         public SecType Type; public string Name = "", Material = "";
         public double A, B; // Rect: A = sâu (T3), B = rộng (T2); Circle: A = đường kính; Wall/Slab: A = dày (m)
 
+        public string ToText() => string.Join(",", Type, Uri.EscapeDataString(Name), Uri.EscapeDataString(Material), F(A), F(B));
+        static string F(double d) => d.ToString("R", CultureInfo.InvariantCulture);
+        public static SectionDef FromText(string t)
+        {
+            var a = t.Split(',');
+            return new SectionDef { Type = (SecType)Enum.Parse(typeof(SecType), a[0]), Name = Uri.UnescapeDataString(a[1]), Material = Uri.UnescapeDataString(a[2]),
+                A = double.Parse(a[3], CultureInfo.InvariantCulture), B = double.Parse(a[4], CultureInfo.InvariantCulture) };
+        }
+
         public void Ensure(IEtabsGateway g)
         {
             switch (Type)
@@ -34,11 +43,11 @@ namespace CadToEtabs.Core
         public double Angle;              // độ, cột
         public bool Reversed;             // sàn: thứ tự đỉnh bị đảo so với CAD
         public List<Pt3> Pts = new List<Pt3>(); // hình học lần đồng bộ cuối (m)
-        public SectionDef Def;            // chỉ có khi vừa lập kế hoạch
+        public SectionDef Def;            // định nghĩa tiết diện (lưu cùng liên kết để dựng lại được trong mô hình ETABS mới)
         /// <summary>Tải phân bố đều đã đọc trước khi xoá (để khôi phục khi Undo).</summary>
         public List<KeyValuePair<string, double>> Loads = new List<KeyValuePair<string, double>>();
 
-        public Part CloneKeepingName() => new Part { Kind = Kind, EtabsName = EtabsName, Section = Section, Angle = Angle, Reversed = Reversed, Pts = Pts.ToList() };
+        public Part CloneKeepingName() => new Part { Kind = Kind, EtabsName = EtabsName, Section = Section, Angle = Angle, Reversed = Reversed, Pts = Pts.ToList(), Def = Def };
     }
 
     /// <summary>Liên kết một đối tượng CAD (theo Handle) với các đối tượng ETABS đã sinh ra.</summary>
@@ -59,7 +68,8 @@ namespace CadToEtabs.Core
             string parts = string.Join(";", Parts.Select(p =>
                 string.Join("~", Uri.EscapeDataString(p.EtabsName), Uri.EscapeDataString(p.Section), F(p.Angle), p.Reversed ? "1" : "0",
                     string.Join("/", p.Pts.Select(q => F(q.X) + ":" + F(q.Y) + ":" + F(q.Z))),
-                    string.Join("&", p.Loads.Select(l => Uri.EscapeDataString(l.Key) + "=" + F(l.Value))))));
+                    string.Join("&", p.Loads.Select(l => Uri.EscapeDataString(l.Key) + "=" + F(l.Value))),
+                    p.Def == null ? "" : p.Def.ToText())));
             return string.Join("|", Uri.EscapeDataString(Handle), Kind, Ctx.ToText(), Uri.EscapeDataString(KeepSection), parts);
         }
 
@@ -77,6 +87,7 @@ namespace CadToEtabs.Core
                     foreach (var q in a[4].Split('/')) { var c = q.Split(':'); p.Pts.Add(new Pt3(D(c[0]), D(c[1]), D(c[2]))); }
                     if (a.Length > 5 && a[5].Length > 0)
                         foreach (var kv in a[5].Split('&')) { var t = kv.Split('='); p.Loads.Add(new KeyValuePair<string, double>(Uri.UnescapeDataString(t[0]), D(t[1]))); }
+                    if (a.Length > 6 && a[6].Length > 0) { try { p.Def = SectionDef.FromText(a[6]); } catch { } }
                     l.Parts.Add(p);
                 }
             return l;

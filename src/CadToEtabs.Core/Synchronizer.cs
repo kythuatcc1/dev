@@ -88,6 +88,7 @@ namespace CadToEtabs.Core
                     for (int i = 0; i < parts.Count; i++)
                     {
                         var old = i < d.Parts.Count ? d.Parts[i] : null;
+                        if (parts[i].Def == null && old != null) parts[i].Def = old.Def;
                         Planner.ApplyKeepingName(g, parts[i], old != null && d.Kind != PartKind.Spring && g.GetFrame(old.EtabsName) == null && g.GetArea(old.EtabsName) == null ? old.EtabsName : null);
                         if (old != null) foreach (var l in old.Loads) g.SetFrameUniformLoad(parts[i].EtabsName, l.Key, l.Value, false);
                     }
@@ -160,8 +161,9 @@ namespace CadToEtabs.Core
                     var now = Read(g, o);
                     if (now != null && PtsMatch(now, d.Pts))
                     {   // ETABS đã đúng như CAD muốn (bản ghi liên kết có thể cũ): chỉ cập nhật bản ghi
-                        d.EtabsName = o.EtabsName; d.Def = null; result.Add(d); continue;
+                        d.EtabsName = o.EtabsName; d.Def = d.Def ?? o.Def; result.Add(d); continue;
                     }
+                    if (d.Def == null) d.Def = o.Def;
                     var loads = now != null && (o.Kind == PartKind.Beam || o.Kind == PartKind.Column)
                         ? g.GetFrameUniformLoads(o.EtabsName) : new List<KeyValuePair<string, double>>();
                     if (now != null) Planner.Remove(g, o);
@@ -262,7 +264,8 @@ namespace CadToEtabs.Core
                     if (owned.Contains(PartKind.Beam + ":" + f.Name)) continue;
                     var ctx = Ctx(0); ctx.ConcreteBeamSlab = sec?.Material ?? "";
                     if (sec != null) { ctx.BeamB = sec.Width * 1000; ctx.BeamH = sec.Depth * 1000; }
-                    var part = new Part { Kind = PartKind.Beam, EtabsName = f.Name, Section = f.Section, Pts = { f.P1, f.P2 } };
+                    var part = new Part { Kind = PartKind.Beam, EtabsName = f.Name, Section = f.Section, Pts = { f.P1, f.P2 },
+                        Def = sec == null ? null : new SectionDef { Type = sec.IsCircle ? SecType.Circle : SecType.Rect, Name = f.Section, Material = sec.Material, A = sec.Depth, B = sec.Width } };
                     res.Add(new NewCadObject { Kind = PartKind.Beam, Vertices = { C(f.P1), C(f.P2) },
                         Link = new Link { Kind = PartKind.Beam, Ctx = ctx, KeepSection = f.Section, Parts = { part } } });
                 }
@@ -274,7 +277,8 @@ namespace CadToEtabs.Core
                     var ctx = Ctx(elevation - bot); ctx.ColumnSizeFromCad = true; ctx.ConcreteColumn = sec?.Material ?? "";
                     var c = new Pt2(f.P1.X, f.P1.Y);
                     var part = new Part { Kind = PartKind.Column, EtabsName = f.Name, Section = f.Section, Angle = f.Angle,
-                        Pts = { new Pt3(c.X, c.Y, bot), new Pt3(c.X, c.Y, elevation) } };
+                        Pts = { new Pt3(c.X, c.Y, bot), new Pt3(c.X, c.Y, elevation) },
+                        Def = sec == null ? null : new SectionDef { Type = sec.IsCircle ? SecType.Circle : SecType.Rect, Name = f.Section, Material = sec.Material, A = sec.Depth, B = sec.Width } };
                     var o = new NewCadObject { Kind = PartKind.Column, Link = new Link { Kind = PartKind.Column, Ctx = ctx, KeepSection = f.Section, Parts = { part } } };
                     double ang = f.Angle * Math.PI / 180, ca = Math.Cos(ang), sa = Math.Sin(ang);
                     if (sec != null && sec.IsCircle) { o.IsCircle = true; o.Radius = sec.Depth / 2 / k; o.Vertices.Add(C(new Pt3(c.X, c.Y, 0))); }
@@ -301,7 +305,8 @@ namespace CadToEtabs.Core
                     if (owned.Contains(PartKind.Slab + ":" + a.Name)) continue;
                     var ctx = Ctx(0); ctx.ConcreteBeamSlab = mat; if (hasT) ctx.SlabT = thick * 1000;
                     var poly = a.Pts.Select(C).ToList();
-                    var part = new Part { Kind = PartKind.Slab, EtabsName = a.Name, Section = a.Section, Reversed = Geo.SignedArea(poly) < 0, Pts = a.Pts.ToList() };
+                    var part = new Part { Kind = PartKind.Slab, EtabsName = a.Name, Section = a.Section, Reversed = Geo.SignedArea(poly) < 0, Pts = a.Pts.ToList(),
+                        Def = hasT ? new SectionDef { Type = SecType.Slab, Name = a.Section, Material = mat, A = thick } : null };
                     res.Add(new NewCadObject { Kind = PartKind.Slab, Vertices = poly, Closed = true,
                         Link = new Link { Kind = PartKind.Slab, Ctx = ctx, KeepSection = a.Section, Parts = { part } } });
                 }
@@ -314,7 +319,8 @@ namespace CadToEtabs.Core
                     var ctx = Ctx(zmax - zmin); ctx.ConcreteWall = mat; if (hasT) ctx.WallT = thick * 1000;
                     var top = a.Pts.Where(p => Math.Abs(p.Z - zmax) < tol).ToList();
                     var part = new Part { Kind = PartKind.Wall, EtabsName = a.Name, Section = a.Section,
-                        Pts = { bottom[0], bottom[1], new Pt3(bottom[1].X, bottom[1].Y, zmax), new Pt3(bottom[0].X, bottom[0].Y, zmax) } };
+                        Pts = { bottom[0], bottom[1], new Pt3(bottom[1].X, bottom[1].Y, zmax), new Pt3(bottom[0].X, bottom[0].Y, zmax) },
+                        Def = hasT ? new SectionDef { Type = SecType.Wall, Name = a.Section, Material = mat, A = thick } : null };
                     // vẽ vách thành vùng chữ nhật dài × dày quanh đường tim
                     double tw = (hasT ? thick : 0.2), dx = bottom[1].X - bottom[0].X, dy = bottom[1].Y - bottom[0].Y;
                     double len = Math.Sqrt(dx * dx + dy * dy); if (len < 1e-9) continue;

@@ -99,6 +99,20 @@ public class ImportedSyncTests
     }
 
     [Fact]
+    public void Doi_sang_mo_hinh_ETABS_moi_van_dung_lai_tiet_dien()
+    {
+        var (g, st, cad, news) = Imported();
+        st = LinkStore.FromText(st.ToText());                         // ghi / đọc lại như khi lưu DWG
+        Assert.All(st.ByHandle.Values.SelectMany(l => l.Parts), p => Assert.NotNull(p.Def));
+        var g2 = new FakeGateway();                                   // mô hình ETABS mới, trống
+        var rep = Synchronizer.Run(g2, st, cad, SyncMode.CadToEtabs, true);
+        Assert.Equal(st.ByHandle.Count, rep.Pushed);
+        Assert.Contains(g2.Sections, x => x.StartsWith("B250x500"));
+        Assert.Contains(g2.Sections, x => x.StartsWith("C300x600"));
+        Assert.Equal(st.ByHandle.Count, g2.FramesByName.Count + g2.AreasByName.Count);
+    }
+
+    [Fact]
     public void Undo_di_chuyen_dua_ETABS_ve_cho_cu()
     {
         var (g, st, cad, news) = Imported();
