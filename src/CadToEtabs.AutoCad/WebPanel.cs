@@ -43,6 +43,7 @@ namespace CadToEtabs.AutoCad
             if (_ready || _initStarted) return; _initStarted = true;
             try
             {
+                PreloadLoader();
                 var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CadToEtabs", "webview2");
                 var opt = new CoreWebView2EnvironmentOptions("--disable-gpu --disable-gpu-compositing --disable-features=msWebOOUI,msPdfOOUI");
                 var env = await CoreWebView2Environment.CreateAsync(null, data, opt);
@@ -67,6 +68,22 @@ namespace CadToEtabs.AutoCad
             }
         }
         bool _initStarted;
+
+        [System.Runtime.InteropServices.DllImport("kernel32", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+        static extern IntPtr LoadLibrary(string path);
+
+        /// <summary>DLL nạp bằng NETLOAD không có thư mục runtimes cạnh AutoCAD → nạp WebView2Loader.dll thủ công từ thư mục plugin.</summary>
+        static void PreloadLoader()
+        {
+            var dir = Path.GetDirectoryName(typeof(WebPanel).Assembly.Location);
+            var arch = Environment.Is64BitProcess ? "win-x64" : "win-x86";
+            var folder = Path.Combine(dir, "runtimes", arch, "native");
+            var file = Path.Combine(folder, "WebView2Loader.dll");
+            if (!File.Exists(file)) file = Path.Combine(dir, "WebView2Loader.dll");
+            if (!File.Exists(file)) throw new FileNotFoundException("Thiếu WebView2Loader.dll (cần thư mục runtimes\\" + arch + "\\native cạnh CadToEtabs.dll): " + file);
+            if (LoadLibrary(file) == IntPtr.Zero) throw new InvalidOperationException("Không nạp được " + file + " (mã " + System.Runtime.InteropServices.Marshal.GetLastWin32Error() + "). File có thể chưa tải xong từ OneDrive hoặc bị chặn (Properties → Unblock).");
+            try { CoreWebView2Environment.SetLoaderDllFolderPath(Path.GetDirectoryName(file)); } catch { }
+        }
         void Fail(string msg)
         {
             BeginInvoke(new Action(() => { _web.Visible = false; _fallback.Dock = DockStyle.Fill; _fallback.Visible = true; _fallback.Text = msg + "\nDùng lệnh CETABS_WPF hoặc CETABS_CU."; }));
