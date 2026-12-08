@@ -140,6 +140,16 @@ namespace CadToEtabs.AutoCad
             }
         }
 
+        public static void RefreshLayers()
+        {
+            var doc = Application.DocumentManager.MdiActiveDocument; if (doc == null || _panel == null) return;
+            using var tr = doc.Database.TransactionManager.StartTransaction();
+            var lt = (LayerTable)tr.GetObject(doc.Database.LayerTableId, OpenMode.ForRead);
+            var names = new List<string>();
+            foreach (ObjectId id in lt) names.Add(((LayerTableRecord)tr.GetObject(id, OpenMode.ForRead)).Name);
+            _panel.FillLayers(names);
+        }
+
         // ---------- đồng bộ tự động CAD → ETABS ----------
         static void RefreshLinked(LinkStore store) => _linked = new HashSet<string>(store.ByHandle.Keys);
 
@@ -148,32 +158,76 @@ namespace CadToEtabs.AutoCad
             var doc = Application.DocumentManager.MdiActiveDocument;
             if (_watched != null)
             {
-                _watched.Database.ObjectModified -= OnModified; _watched.Database.ObjectErased -= OnErased;
+                _watched.Database.ObjectModified -= OnModified; _watched.Database.ObjectErased -= OnErased; _watched.Database.ObjectAppended -= OnAppended;
                 _watched.CommandEnded -= OnCommandEnded; _watched = null;
             }
             if (!on || doc == null) return;
             RefreshLinked(LinkStorage.Load(doc.Database));
             _watched = doc;
-            doc.Database.ObjectModified += OnModified; doc.Database.ObjectErased += OnErased; doc.CommandEnded += OnCommandEnded;
-            Msg("Đã bật tự đẩy CAD → ETABS.");
+            doc.Database.ObjectModified += OnModified; doc.Database.ObjectErased += OnErased; doc.Database.ObjectAppended += OnAppended; doc.CommandEnded += OnCommandEnded;
+            Msg("Đã bật đồng bộ tự động.");
         }
+
+        static readonly HashSet<string> _pending = new HashSet<string>();   // đối tượng mới vẽ, chờ tự dựng
 
         static void Touch(DBObject o)
         {
             if (_busy || o == null) return;
             var h = o.Handle.ToString();
-            if (_linked.Contains(h)) _dirty.Add(h);
+            if (_linked.Contains(h)) { _dirty.Add(h); return; }
+            MaybePending(o);
         }
+
+        /// <summary>Đối tượng chưa liên kết nằm trên layer đã ánh xạ → chờ tự dựng cuối lệnh.</summary>
+        static void MaybePending(DBObject o)
+        {
+            if (_busy || _panel == null || !_panel.AutoCreate || !(o is Entity ent) || ent.IsErased) return;
+            var h = ent.Handle.ToString();
+            if (_linked.Contains(h)) return;
+            if (!(o is Line || o is Autodesk.AutoCAD.DatabaseServices.Polyline || o is Circle || o is DBPoint || o is BlockReference)) return;
+            try { if (_panel.Read().KindForLayer(ent.Layer) != null) _pending.Add(h); } catch { }
+        }
+
+        static void OnAppended(object s, ObjectEventArgs e) => MaybePending(e.DBObject);
         static void OnModified(object s, ObjectEventArgs e) => Touch(e.DBObject);
-        static void OnErased(object s, ObjectErasedEventArgs e) => Touch(e.DBObject);
+        static void OnErased(object s, ObjectErasedEventArgs e) { if (e.Erased) Touch(e.DBObject); else MaybePending(e.DBObject); }
 
         static void OnCommandEnded(object s, CommandEventArgs e)
         {
-            if (_busy || _dirty.Count == 0 || _panel == null || !_panel.AutoSync) return;
-            if (e.GlobalCommandName.StartsWith("CE_", StringComparison.OrdinalIgnoreCase)) { _dirty.Clear(); return; }
-            var only = new HashSet<string>(_dirty); _dirty.Clear();
-            try { RunSync(SyncMode.CadToEtabs, only); }
-            catch (Exception ex) { Report("Tự đồng bộ lỗi: " + ex.Message); }
+            if (_busy || _panel == null) return;
+            if (e.GlobalCommandName.StartsWith("CE_", StringComparison.OrdinalIgnoreCase)) { _dirty.Clear(); _pending.Clear(); return; }
+            try
+            {
+                if (_pending.Count > 0 && _panel.AutoCreate)
+                { var n = new HashSet<string>(_pending); _pending.Clear(); AutoCreate(n); }
+                if (_dirty.Count > 0 && _panel.AutoSync)
+                { var only = new HashSet<string>(_dirty); _dirty.Clear(); RunSync(SyncMode.CadToEtabs, only); }
+            }
+            catch (Exception ex) { _busy = false; Report("Tự đồng bộ lỗi: " + ex.Message); }
+            _dirty.Clear();
+        }
+
+        /// <summary>Dựng bên ETABS các đối tượng mới vẽ trên layer đã ánh xạ.</summary>
+        static void AutoCreate(ISet<string> handles)
+        {
+            var doc = Application.DocumentManager.MdiActiveDocument; var db = doc.Database;
+            var settings = _panel.Read();
+            using (doc.LockDocument())
+            {
+                var store = LinkStorage.Load(db);
+                var warnings = new List<string>();
+                Dictionary<string, CadEntity> found;
+                using (var tr = db.TransactionManager.StartTransaction())
+                { found = EntityReader.ReadHandles(db, tr, handles.Where(h => !store.ByHandle.ContainsKey(h)), warnings); tr.Commit(); }
+                var ents = found.Values.Where(x => settings.KindForLayer(x.Layer) != null).ToList();
+                if (ents.Count == 0) return;
+                var g = Gateway(); g.Connect();
+                var result = new ModelBuilder(g, settings).AssignAuto(ents);
+                foreach (var l in result.Links) store.ByHandle[l.Handle] = l;
+                if (result.Links.Count > 0) { LinkStorage.Save(db, store); RefreshLinked(store); }
+                result.Messages.InsertRange(0, new HashSet<string>(warnings));
+                Report("Tự dựng đối tượng mới vẽ: " + result);
+            }
         }
 
         // ---------- chung ----------

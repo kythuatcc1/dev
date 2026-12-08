@@ -29,6 +29,7 @@ namespace CadToEtabs.Core
         IList<string> GetMaterials();
         IList<string> GetStories();
         bool TryGetStoryElevation(string story, out double elevationM);
+        bool TryGetStoryHeight(string story, out double heightM);
         IList<string> GetPointSprings();
         IList<string> GetLoadPatterns();
 

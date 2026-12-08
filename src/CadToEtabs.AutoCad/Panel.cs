@@ -11,7 +11,7 @@ namespace CadToEtabs.AutoCad
     /// <summary>Bảng điều khiển trong AutoCAD (PaletteSet). Mỗi nút "Assign" gọi một lệnh CAD để chọn đối tượng.</summary>
     public class Panel : UserControl
     {
-        readonly ComboBox _story = Combo(true), _matCol = Combo(), _matWall = Combo(), _matBeam = Combo(),
+        readonly ComboBox _story = Combo(), _matCol = Combo(), _matWall = Combo(), _matBeam = Combo(),
             _spring = Combo(), _mode = Combo();
         readonly TextBox _elev = Txt("(đọc từ ETABS)"), _height = Txt("3.3"), _unit = Txt("0.001"),
             _colB = Txt("400"), _colH = Txt("800"), _wall = Txt("200"), _beamB = Txt("300"), _beamH = Txt("600"),
@@ -19,6 +19,9 @@ namespace CadToEtabs.AutoCad
         readonly CheckBox _fromCad = new CheckBox { Text = "Cột: lấy kích thước từ hình CAD", Checked = true, AutoSize = true };
         readonly CheckBox _auto = new CheckBox { Text = "Tự đẩy CAD → ETABS khi sửa bản vẽ", AutoSize = true };
         readonly CheckBox _delEtabs = new CheckBox { Text = "Xoá ở CAD thì xoá luôn bên ETABS", AutoSize = true };
+        readonly CheckBox _autoNew = new CheckBox { Text = "Vẽ thêm trong CAD (đúng layer) → tự dựng bên ETABS", AutoSize = true };
+        readonly ComboBox _lyCol = Combo(true), _lyBeam = Combo(true), _lyWall = Combo(true), _lySlab = Combo(true), _lySpring = Combo(true);
+        public bool AutoCreate => _autoNew.Checked;
         public event Action<bool> AutoSyncChanged;
         public bool AutoSync => _auto.Checked;
         public bool DeleteInEtabs => _delEtabs.Checked;
@@ -57,8 +60,9 @@ namespace CadToEtabs.AutoCad
             refresh.Click += (s, e) => RefreshFromEtabs();
             _mode.Items.AddRange(new object[] { "Add", "Replace", "Delete" }); _mode.SelectedIndex = 0;
 
+            _story.SelectedIndexChanged += (s2, e2) => LoadStoryFromEtabs();
             Head("Tầng & đơn vị");
-            Row("Tầng", _story); Row("Cao độ (m)", _elev); Row("Cao tầng H (m)", _height); Row("1 đơn vị CAD = m", _unit);
+            Row("Tầng (theo ETABS)", _story); Row("Cao độ (m)", _elev); Row("Cao tầng H (m)", _height); Row("1 đơn vị CAD = m", _unit);
             Head("Vật liệu"); Row("Cột", _matCol); Row("Vách", _matWall); Row("Dầm / sàn", _matBeam);
             Head("Tiết diện (mm)");
             Row("Cột b × h", _colB, _colH, Btn("Assign", "CE_COT"));
@@ -78,8 +82,12 @@ namespace CadToEtabs.AutoCad
             Wide(Btn("ETABS → CAD (sửa hình đã liên kết)", "CE_LAY"));
             Wide(Btn("Nhập đối tượng có sẵn của tầng từ ETABS", "CE_NHAP"));
             Wide(Btn("Xoá liên kết các đối tượng đã chọn", "CE_XOALK"));
-            _auto.CheckedChanged += (s2, e2) => AutoSyncChanged?.Invoke(_auto.Checked);
-            Wide(_auto); Wide(_delEtabs);
+            _auto.CheckedChanged += (s2, e2) => AutoSyncChanged?.Invoke(_auto.Checked || _autoNew.Checked);
+            _autoNew.CheckedChanged += (s2, e2) => AutoSyncChanged?.Invoke(_auto.Checked || _autoNew.Checked);
+            Head("Tự dựng khi vẽ thêm (theo layer)");
+            Row("Layer cột", _lyCol); Row("Layer dầm", _lyBeam); Row("Layer vách", _lyWall);
+            Row("Layer sàn", _lySlab); Row("Layer lò xo", _lySpring);
+            Wide(_autoNew); Wide(_auto); Wide(_delEtabs);
 
             Controls.Add(t); Controls.Add(_status); Controls.Add(refresh);
             Apply(SettingsStore.Load());
@@ -106,6 +114,7 @@ namespace CadToEtabs.AutoCad
                 BeamB = D(_beamB.Text, "Dầm b"), BeamH = D(_beamH.Text, "Dầm h"), SlabT = D(_slab.Text, "Sàn dày"),
                 ColumnSizeFromCad = _fromCad.Checked, PointSpring = _spring.Text,
                 LoadPattern = _pat.Text.Trim(), LoadMode = (LoadMode)_mode.SelectedIndex,
+                LayerColumn = _lyCol.Text, LayerBeam = _lyBeam.Text, LayerWall = _lyWall.Text, LayerSlab = _lySlab.Text, LayerSpring = _lySpring.Text,
                 LoadValue = D(_val.Text, "Giá trị tải"), LoadHeight = D(_loadH.Text, "Chiều cao tải"), LoadFactor = D(_fac.Text, "Hệ số"),
             };
             SettingsStore.Save(s);
@@ -115,17 +124,27 @@ namespace CadToEtabs.AutoCad
         void Apply(BuildSettings s)
         {
             _unit.Text = s.CadUnitToM.ToString(CultureInfo.InvariantCulture);
-            _story.Text = s.Story; _height.Text = s.StoryHeight.ToString(CultureInfo.InvariantCulture);
+            if (!string.IsNullOrEmpty(s.Story)) { _story.Items.Add(s.Story); _story.SelectedIndex = 0; }
+            _height.Text = s.StoryHeight.ToString(CultureInfo.InvariantCulture);
             _matCol.Text = s.ConcreteColumn; _matWall.Text = s.ConcreteWall; _matBeam.Text = s.ConcreteBeamSlab;
             _colB.Text = s.ColumnB.ToString(CultureInfo.InvariantCulture); _colH.Text = s.ColumnH.ToString(CultureInfo.InvariantCulture);
             _wall.Text = s.WallT.ToString(CultureInfo.InvariantCulture);
             _beamB.Text = s.BeamB.ToString(CultureInfo.InvariantCulture); _beamH.Text = s.BeamH.ToString(CultureInfo.InvariantCulture);
             _slab.Text = s.SlabT.ToString(CultureInfo.InvariantCulture);
+            _lyCol.Text = s.LayerColumn; _lyBeam.Text = s.LayerBeam; _lyWall.Text = s.LayerWall; _lySlab.Text = s.LayerSlab; _lySpring.Text = s.LayerSpring;
             _fromCad.Checked = s.ColumnSizeFromCad; _spring.Text = s.PointSpring; _pat.Text = s.LoadPattern;
             _mode.SelectedIndex = (int)s.LoadMode;
             _val.Text = s.LoadValue.ToString(CultureInfo.InvariantCulture);
             _loadH.Text = s.LoadHeight.ToString(CultureInfo.InvariantCulture);
             _fac.Text = s.LoadFactor.ToString(CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>Nạp danh sách layer của bản vẽ vào các ô chọn layer.</summary>
+        public void FillLayers(IEnumerable<string> layers)
+        {
+            var arr = layers.OrderBy(x => x, StringComparer.OrdinalIgnoreCase).Cast<object>().ToArray();
+            foreach (var c in new[] { _lyCol, _lyBeam, _lyWall, _lySlab, _lySpring })
+            { var keep = c.Text; c.Items.Clear(); c.Items.AddRange(arr); c.Text = keep; }
         }
 
         public void SetStatus(string text) { _status.Text = text; }
@@ -135,6 +154,22 @@ namespace CadToEtabs.AutoCad
             var doc = Autodesk.AutoCAD.ApplicationServices.Application.DocumentManager.MdiActiveDocument;
             if (doc == null) return;
             doc.SendStringToExecute(cmd + " ", true, false, false);
+        }
+
+        bool _loadingStory;
+
+        /// <summary>Chọn tầng → lấy cao độ và chiều cao tầng đúng theo ETABS.</summary>
+        void LoadStoryFromEtabs()
+        {
+            if (_loadingStory || string.IsNullOrEmpty(_story.Text)) return;
+            try
+            {
+                var g = Plugin.Gateway(); g.Connect();
+                if (g.TryGetStoryElevation(_story.Text, out var z)) _elev.Text = z.ToString("0.###", CultureInfo.InvariantCulture);
+                if (g.TryGetStoryHeight(_story.Text, out var h)) _height.Text = h.ToString("0.###", CultureInfo.InvariantCulture);
+                SetStatus($"Tầng {_story.Text}: cao độ {_elev.Text} m, cao tầng {_height.Text} m (theo ETABS).");
+            }
+            catch (Exception ex) { SetStatus("Lỗi đọc tầng: " + ex.Message); }
         }
 
         void RefreshFromEtabs()
@@ -149,10 +184,19 @@ namespace CadToEtabs.AutoCad
                     c.Text = string.IsNullOrEmpty(keep) && c.Items.Count > 0 ? (string)c.Items[0] : keep;
                 }
                 var mats = g.GetMaterials();
-                Fill(_story, g.GetStories()); Fill(_matCol, mats); Fill(_matWall, mats); Fill(_matBeam, mats);
+                _loadingStory = true;
+                try
+                {
+                    var keepStory = _story.Text; var stories = g.GetStories();
+                    _story.Items.Clear(); _story.Items.AddRange(stories.Cast<object>().ToArray());
+                    _story.SelectedItem = stories.Contains(keepStory) ? keepStory : (stories.Count > 0 ? stories[0] : null);
+                }
+                finally { _loadingStory = false; }
+                Fill(_matCol, mats); Fill(_matWall, mats); Fill(_matBeam, mats);
                 Fill(_spring, g.GetPointSprings());
-                if (g.TryGetStoryElevation(_story.Text, out var z)) _elev.Text = z.ToString("0.###", CultureInfo.InvariantCulture);
-                SetStatus("Đã kết nối ETABS: " + model);
+                LoadStoryFromEtabs();
+                SetStatus("Đã kết nối ETABS: " + model + ". " + _status.Text);
+                Plugin.RefreshLayers();
             }
             catch (Exception ex) { SetStatus("Lỗi: " + ex.Message); }
         }

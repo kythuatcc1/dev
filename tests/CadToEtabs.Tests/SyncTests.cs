@@ -181,4 +181,21 @@ public class SyncTests
         Assert.Equal(0, rep.Pushed + rep.Pulled);
         Assert.Empty(Synchronizer.FindNewInEtabs(g, st, "L18", 63.2, 0.001));
     }
+
+    [Fact]
+    public void Tu_dung_theo_layer_chi_dung_dung_loai_va_hinh_dang()
+    {
+        var g = new FakeGateway(); var s = S();
+        s.LayerColumn = "COT"; s.LayerBeam = "dam"; s.LayerSlab = "SAN";
+        var ents = new[] {
+            H(CadEntity.Poly(new[] { new Pt2(0, 0), new Pt2(400, 0), new Pt2(400, 400), new Pt2(0, 400) }, true, "COT"), "1"),
+            H(CadEntity.Line(0, 0, 4000, 0, "DAM"), "2"),                    // khác hoa thường vẫn nhận
+            H(CadEntity.Line(0, 0, 4000, 0, "SAN"), "3"),                    // line ở layer sàn → bỏ qua
+            H(CadEntity.Line(0, 0, 4000, 0, "TEXT"), "4"),                   // layer lạ → bỏ qua
+        };
+        var r = new ModelBuilder(g, s).AssignAuto(ents);
+        Assert.Equal(2, r.Created); Assert.Equal(1, r.Skipped);
+        Assert.Equal(new[] { "1", "2" }, r.Links.Select(l => l.Handle).OrderBy(x => x));
+        Assert.Equal(2, g.FramesByName.Count);
+    }
 }

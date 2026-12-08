@@ -26,6 +26,7 @@ public class FakeGateway : IEtabsGateway
     public IList<string> GetMaterials() => new[] { "4000Psi" };
     public IList<string> GetStories() => Stories.Keys.ToList();
     public bool TryGetStoryElevation(string s, out double z) => Stories.TryGetValue(s, out z);
+    public bool TryGetStoryHeight(string s, out double h) { h = 3.3; return Stories.ContainsKey(s); }
     public IList<string> GetPointSprings() => new[] { "PSpr1" };
     public IList<string> GetLoadPatterns() => Patterns;
     public void EnsureFrameRect(string n, string m, double d, double w) { Sections.Add($"{n}:{d}x{w}"); FrameSections[n] = new SectionInfo { Depth = d, Width = w, Material = m }; }

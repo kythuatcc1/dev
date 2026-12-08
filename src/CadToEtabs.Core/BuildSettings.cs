@@ -42,6 +42,21 @@ namespace CadToEtabs.Core
         /// <summary>Sai số hình học khi so khớp dầm ETABS với đường CAD (m).</summary>
         public double MatchTolerance = 0.01;
 
+        // Tên layer CAD cho chế độ tự dựng (để trống = không tự dựng loại đó)
+        public string LayerColumn = "", LayerBeam = "", LayerWall = "", LayerSlab = "", LayerSpring = "";
+
+        /// <summary>Loại cấu kiện ứng với layer (không phân biệt hoa thường); null nếu layer không được ánh xạ.</summary>
+        public PartKind? KindForLayer(string layer)
+        {
+            bool Is(string cfg) => !string.IsNullOrWhiteSpace(cfg) && string.Equals(cfg.Trim(), layer, StringComparison.OrdinalIgnoreCase);
+            if (Is(LayerColumn)) return PartKind.Column;
+            if (Is(LayerBeam)) return PartKind.Beam;
+            if (Is(LayerWall)) return PartKind.Wall;
+            if (Is(LayerSlab)) return PartKind.Slab;
+            if (Is(LayerSpring)) return PartKind.Spring;
+            return null;
+        }
+
         public BuildSettings Clone() => (BuildSettings)MemberwiseClone();
 
         static string E(string v) => Uri.EscapeDataString(v ?? "");

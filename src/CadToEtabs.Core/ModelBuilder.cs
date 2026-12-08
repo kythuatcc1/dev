@@ -61,6 +61,34 @@ namespace CadToEtabs.Core
             return r;
         }
 
+        /// <summary>Hình dạng CAD có hợp với loại cấu kiện không.</summary>
+        public static bool Accepts(PartKind kind, CadEntity e)
+        {
+            switch (kind)
+            {
+                case PartKind.Column: return e.Kind == CadKind.Circle || e.Kind == CadKind.Point || (e.Kind == CadKind.Polyline && e.Closed);
+                case PartKind.Beam: case PartKind.Wall: return e.Kind == CadKind.Line || e.Kind == CadKind.Polyline;
+                case PartKind.Slab: return e.Kind == CadKind.Polyline && e.Closed && e.Vertices.Count >= 3;
+                default: return e.Kind == CadKind.Point || e.Kind == CadKind.Circle;
+            }
+        }
+
+        /// <summary>Tự dựng: phân loại theo layer (xem BuildSettings.Layer*), bỏ qua đối tượng ở layer lạ hoặc sai hình dạng.</summary>
+        public BuildResult AssignAuto(IEnumerable<CadEntity> ents)
+        {
+            var total = new BuildResult();
+            foreach (var grp in ents.GroupBy(e => _s.KindForLayer(e.Layer)).Where(g => g.Key.HasValue))
+            {
+                var ok = grp.Where(e => Accepts(grp.Key.Value, e)).ToList();
+                total.Skipped += grp.Count() - ok.Count;
+                if (ok.Count == 0) continue;
+                var r = AssignKind(grp.Key.Value, ok);
+                total.Created += r.Created; total.Skipped += r.Skipped;
+                total.Links.AddRange(r.Links); total.Messages.AddRange(r.Messages);
+            }
+            return total;
+        }
+
         public BuildResult AssignColumns(IEnumerable<CadEntity> ents) => AssignKind(PartKind.Column, ents);
         public BuildResult AssignWalls(IEnumerable<CadEntity> ents) => AssignKind(PartKind.Wall, ents);
         public BuildResult AssignBeams(IEnumerable<CadEntity> ents) => AssignKind(PartKind.Beam, ents);

@@ -71,6 +71,18 @@ namespace CadToEtabs.Core
             catch { return false; }
         }
 
+        public bool TryGetStoryHeight(string story, out double h)
+        {
+            h = 0;
+            try
+            {
+                var a = new object[] { story, 0.0 };
+                Call(M("Story"), "GetHeight", a, 1);
+                h = (double)a[1]; return h > 0;
+            }
+            catch { return false; }
+        }
+
         bool First(string key) => _sections.Add(key);
 
         public void EnsureFrameRect(string name, string mat, double depth, double width)

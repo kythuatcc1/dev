@@ -39,6 +39,7 @@ Mỗi đối tượng CAD dựng bằng Assign (hoặc nhập từ ETABS) đư�
 | `CE_DAY` / `CE_LAY` | Một chiều CAD→ETABS / ETABS→CAD |
 | `CE_NHAP` | Vẽ vào CAD các cột, dầm, vách, sàn có sẵn của tầng đang chọn (layer `ETABS_*`) và liên kết |
 | `CE_XOALK` | Huỷ liên kết |
+| Tự dựng | Điền tên layer cho cột/dầm/vách/sàn/lò xo rồi tick "Vẽ thêm trong CAD → tự dựng": đối tượng mới vẽ/copy trên layer đó tự được tạo ở tầng đang chọn (đúng hình dạng; layer lạ bị bỏ qua) |
 | Tự đẩy | Tick ở bảng: sau mỗi lệnh sửa bản vẽ, đối tượng bị sửa tự cập nhật sang ETABS |
 
 Giới hạn: ETABS không phát sự kiện nên chiều ETABS→CAD chạy khi bấm nút; đổi tiết diện / vật liệu trong ETABS không kéo về CAD; tải phân bố không phải kiểu "đều, toàn chiều dài, hướng trọng lực" sẽ không được giữ khi dựng lại dầm; sàn/vách dựng lại không giữ tải mặt.
@@ -50,5 +51,5 @@ Giới hạn: ETABS không phát sự kiện nên chiều ETABS→CAD chạy khi
 - Tải phân bố hướng theo trọng lực (Gravity); load pattern tạo mới kiểu Dead nếu chưa có.
 
 ## Trạng thái kiểm thử
-- Đã test (23 test): logic dựng cột/vách/dầm/sàn/lò xo/tải với ETABS giả; build được cả hai nền.
+- Đã test (24 test): logic dựng cột/vách/dầm/sàn/lò xo/tải với ETABS giả; build được cả hai nền.
 - **Chưa chạy với AutoCAD và ETABS thật** (môi trường dựng là Linux). Chữ ký vài hàm ETABS API (tham số tuỳ chọn, mã enum) viết theo tài liệu CSI; nếu lỗi, chạy `CE_THAMDO` và gửi nhật ký để chỉnh.
