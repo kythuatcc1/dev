@@ -4,7 +4,7 @@ Plugin AutoCAD (.NET) dựng mô hình ETABS trực tiếp từ bản vẽ CAD: 
 
 ## Cấu trúc
 - `src/CadToEtabs.Core` – logic thuần (netstandard2.0): hình học, `ModelBuilder`, cầu nối ETABS COM (late-binding, **không cần ETABSv1.dll khi build**).
-- `src/CadToEtabs.AutoCad` – plugin AutoCAD: bảng điều khiển + lệnh. Đa nền: `net48` (AutoCAD 2022–2024), `net8.0-windows` (AutoCAD 2025–2026).
+- `src/CadToEtabs.AutoCad` – plugin AutoCAD: bảng điều khiển + lệnh. Đa nền: `net48` (AutoCAD 2022–2024), `net8.0-windows` (AutoCAD 2025–2026), `net10.0-windows` (AutoCAD 2027).
 - `tests/CadToEtabs.Tests` – test với ETABS giả (`dotnet test`).
 
 ## Build
