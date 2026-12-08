@@ -5,20 +5,20 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
-using System.Windows;
-using System.Windows.Controls;
+using System.Drawing;
+using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
-using Microsoft.Web.WebView2.Wpf;
+using Microsoft.Web.WebView2.WinForms;
 using CadToEtabs.Core;
 
 namespace CadToEtabs.AutoCad
 {
     /// <summary>Phương án C: bảng HTML/CSS chạy trong WebView2, nói chuyện với C# bằng chuỗi văn bản.</summary>
-    public class WebPanel : UserControl, IPanel
+    public class WebPanel : System.Windows.Forms.UserControl, IPanel
     {
         readonly WebView2 _web = new WebView2();
         readonly Dictionary<string, string> _v = new Dictionary<string, string>();
-        readonly TextBlock _fallback = new TextBlock { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(16), Visibility = Visibility.Collapsed };
+        readonly Label _fallback = new Label { Dock = DockStyle.Top, Height = 120, Padding = new Padding(12), ForeColor = Color.FromArgb(27, 39, 51), BackColor = Color.FromArgb(238, 241, 244) };
         bool _ready; readonly List<string> _pending = new List<string>();
 
         public event Action<bool> AutoSyncChanged;
@@ -30,11 +30,12 @@ namespace CadToEtabs.AutoCad
 
         public WebPanel()
         {
-            var grid = new Grid(); grid.Children.Add(_web); grid.Children.Add(_fallback); Content = grid;
+            BackColor = Color.FromArgb(238, 241, 244);
+            _web.Dock = DockStyle.Fill; Controls.Add(_web); Controls.Add(_fallback);
             Seed(SettingsStore.Load());
-            _fallback.Text = "Đang khởi tạo WebView2..."; _fallback.Visibility = Visibility.Visible;
-            Loaded += async (s, e) => await InitAsync();
-            IsVisibleChanged += async (s, e) => { if (IsVisible) await InitAsync(); };
+            _fallback.Text = "Đang khởi tạo WebView2...";
+            HandleCreated += async (s, e) => await InitAsync();
+            VisibleChanged += async (s, e) => { if (Visible) await InitAsync(); };
         }
 
         async System.Threading.Tasks.Task InitAsync()
@@ -45,7 +46,7 @@ namespace CadToEtabs.AutoCad
                 var data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "CadToEtabs", "webview2");
                 var opt = new CoreWebView2EnvironmentOptions("--disable-gpu --disable-gpu-compositing --disable-features=msWebOOUI,msPdfOOUI");
                 var env = await CoreWebView2Environment.CreateAsync(null, data, opt);
-                _web.DefaultBackgroundColor = System.Drawing.Color.FromArgb(238, 241, 244);
+                _web.DefaultBackgroundColor = Color.FromArgb(238, 241, 244);
                 await _web.EnsureCoreWebView2Async(env);
                 _web.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
                 _web.CoreWebView2.Settings.IsZoomControlEnabled = false;
@@ -54,21 +55,21 @@ namespace CadToEtabs.AutoCad
                 _web.CoreWebView2.NavigationCompleted += (o, a) =>
                 {
                     if (!a.IsSuccess) { Fail("Không tải được trang: " + a.WebErrorStatus); return; }
-                    _fallback.Visibility = Visibility.Collapsed; _ready = true; Push("host.set", Encode(_v));
+                    _fallback.Visible = false; _ready = true; Push("host.set", Encode(_v));
                     foreach (var p in _pending) _web.CoreWebView2.ExecuteScriptAsync(p); _pending.Clear();
                 };
                 _web.NavigateToString(LoadHtml());
             }
             catch (Exception ex)
             {
-                _web.Visibility = Visibility.Collapsed; _fallback.Visibility = Visibility.Visible;
+                _web.Visible = false; _fallback.Dock = DockStyle.Fill; _fallback.Visible = true;
                 _fallback.Text = "Không khởi tạo được WebView2 (" + ex.Message + ").\nCài 'Microsoft Edge WebView2 Runtime' hoặc dùng lệnh CETABS_WPF / CETABS_CU.";
             }
         }
         bool _initStarted;
         void Fail(string msg)
         {
-            Dispatcher.BeginInvoke(new Action(() => { _web.Visibility = Visibility.Collapsed; _fallback.Visibility = Visibility.Visible; _fallback.Text = msg + "\nDùng lệnh CETABS_WPF hoặc CETABS_CU."; }));
+            BeginInvoke(new Action(() => { _web.Visible = false; _fallback.Dock = DockStyle.Fill; _fallback.Visible = true; _fallback.Text = msg + "\nDùng lệnh CETABS_WPF hoặc CETABS_CU."; }));
         }
 
         static string LoadHtml()
@@ -91,7 +92,7 @@ namespace CadToEtabs.AutoCad
         void Push(string fn, string arg)
         {
             var js = fn + "(\"" + Enc(arg) + "\")";
-            if (_ready) { if (Dispatcher.CheckAccess()) _web.CoreWebView2.ExecuteScriptAsync(js); else Dispatcher.BeginInvoke(new Action(() => _web.CoreWebView2.ExecuteScriptAsync(js))); }
+            if (_ready) { if (!InvokeRequired) _web.CoreWebView2.ExecuteScriptAsync(js); else BeginInvoke(new Action(() => _web.CoreWebView2.ExecuteScriptAsync(js))); }
             else _pending.Add(js);
         }
 

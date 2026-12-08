@@ -65,7 +65,7 @@ namespace CadToEtabs.AutoCad
                 _palette = new PaletteSet("CAD → ETABS") { Size = new System.Drawing.Size(380, 900), DockEnabled = DockSides.Left | DockSides.Right };
                 try
                 {
-                    if (mode == "web") { var w = new WebPanel(); _panel = w; _palette.AddVisual("Dựng mô hình", w); }
+                    if (mode == "web") { var w = new WebPanel(); _panel = w; _palette.Add("Dựng mô hình", w); }
                     else if (mode == "wpf") { var w = new WpfPanel(); _panel = w; _palette.AddVisual("Dựng mô hình", w); }
                     else { var w = new Panel(); _panel = w; _palette.Add("Dựng mô hình", w); }
                     _ui = mode;
