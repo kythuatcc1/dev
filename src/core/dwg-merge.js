@@ -98,7 +98,7 @@ const readLog = (f) => (fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : '');
 
 // Thư mục làm việc CỐ ĐỊNH (toàn ASCII, không dấu cách) để chỉ cần thêm 1 lần vào Trusted Locations của AutoCAD.
 function workRoot() {
-  const cands = [process.env.CC1_TVBP_WORK, process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'cc1-tvbp'), process.platform === 'win32' ? 'C:\\Users\\Public\\cc1-tvbp' : path.join(os.tmpdir(), 'cc1-tvbp')];
+  const cands = [process.env.CC1_TVBP_WORK, path.join(os.tmpdir(), 'cc1-tvbp'), process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'cc1-tvbp'), process.platform === 'win32' ? 'C:\\Users\\Public\\cc1-tvbp' : null];
   return cands.find((c) => c && !/[^\x00-\x7e]/.test(c) && !/\s/.test(c));
 }
 const TRUST_HINT = (txt, dir) => (/load canceled|không nạp|cancel/i.test(txt || '')
