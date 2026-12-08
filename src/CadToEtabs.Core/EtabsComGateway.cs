@@ -71,6 +71,7 @@ namespace CadToEtabs.Core
             catch { return false; }
         }
 
+        /// <summary>Chiều cao tầng theo ETABS: ưu tiên Story.GetHeight; không được thì lấy hiệu cao độ với tầng ngay bên dưới.</summary>
         public bool TryGetStoryHeight(string story, out double h)
         {
             h = 0;
@@ -78,7 +79,17 @@ namespace CadToEtabs.Core
             {
                 var a = new object[] { story, 0.0 };
                 Call(M("Story"), "GetHeight", a, 1);
-                h = (double)a[1]; return h > 0;
+                h = (double)a[1]; if (h > 0) return true;
+            }
+            catch (Exception ex) { Log("Story.GetHeight lỗi, tính từ cao độ các tầng: " + ex.Message); }
+            try
+            {
+                if (!TryGetStoryElevation(story, out var z)) return false;
+                double below = double.NegativeInfinity;
+                foreach (var n in GetStories())
+                    if (TryGetStoryElevation(n, out var zn) && zn < z - 1e-6 && zn > below) below = zn;
+                if (double.IsNegativeInfinity(below)) return false; // tầng thấp nhất: không có tầng bên dưới
+                h = z - below; return true;
             }
             catch { return false; }
         }

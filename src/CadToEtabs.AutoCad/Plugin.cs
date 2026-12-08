@@ -185,7 +185,7 @@ namespace CadToEtabs.AutoCad
             var h = ent.Handle.ToString();
             if (_linked.Contains(h)) return;
             if (!(o is Line || o is Autodesk.AutoCAD.DatabaseServices.Polyline || o is Circle || o is DBPoint || o is BlockReference)) return;
-            try { if (_panel.Read().KindForLayer(ent.Layer) != null) _pending.Add(h); } catch { }
+            try { if (_panel.Read(false).KindForLayer(ent.Layer) != null) _pending.Add(h); } catch { }
         }
 
         static void OnAppended(object s, ObjectEventArgs e) => MaybePending(e.DBObject);

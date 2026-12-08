@@ -62,7 +62,7 @@ namespace CadToEtabs.AutoCad
 
             _story.SelectedIndexChanged += (s2, e2) => LoadStoryFromEtabs();
             Head("Tầng & đơn vị");
-            Row("Tầng (theo ETABS)", _story); Row("Cao độ (m)", _elev); Row("Cao tầng H (m)", _height); Row("1 đơn vị CAD = m", _unit);
+            Row("Tầng (theo ETABS)", _story); Row("Cao độ (m) - ETABS", _elev); Row("Cao tầng H (m) - ETABS", _height); Row("1 đơn vị CAD = m", _unit);
             Head("Vật liệu"); Row("Cột", _matCol); Row("Vách", _matWall); Row("Dầm / sàn", _matBeam);
             Head("Tiết diện (mm)");
             Row("Cột b × h", _colB, _colH, Btn("Assign", "CE_COT"));
@@ -101,8 +101,9 @@ namespace CadToEtabs.AutoCad
             return v;
         }
 
-        public BuildSettings Read()
+        public BuildSettings Read(bool refreshStory = true)
         {
+            if (refreshStory && !string.IsNullOrEmpty(_story.Text)) LoadStoryFromEtabs();
             var s = new BuildSettings
             {
                 CadUnitToM = D(_unit.Text, "1 đơn vị CAD = m"),
@@ -117,7 +118,7 @@ namespace CadToEtabs.AutoCad
                 LayerColumn = _lyCol.Text, LayerBeam = _lyBeam.Text, LayerWall = _lyWall.Text, LayerSlab = _lySlab.Text, LayerSpring = _lySpring.Text,
                 LoadValue = D(_val.Text, "Giá trị tải"), LoadHeight = D(_loadH.Text, "Chiều cao tải"), LoadFactor = D(_fac.Text, "Hệ số"),
             };
-            SettingsStore.Save(s);
+            if (refreshStory) SettingsStore.Save(s);
             return s;
         }
 
@@ -165,11 +166,15 @@ namespace CadToEtabs.AutoCad
             try
             {
                 var g = Plugin.Gateway(); g.Connect();
-                if (g.TryGetStoryElevation(_story.Text, out var z)) _elev.Text = z.ToString("0.###", CultureInfo.InvariantCulture);
-                if (g.TryGetStoryHeight(_story.Text, out var h)) _height.Text = h.ToString("0.###", CultureInfo.InvariantCulture);
-                SetStatus($"Tầng {_story.Text}: cao độ {_elev.Text} m, cao tầng {_height.Text} m (theo ETABS).");
+                bool okZ = g.TryGetStoryElevation(_story.Text, out var z), okH = g.TryGetStoryHeight(_story.Text, out var h);
+                if (okZ) _elev.Text = z.ToString("0.###", CultureInfo.InvariantCulture);
+                if (okH) _height.Text = h.ToString("0.###", CultureInfo.InvariantCulture);
+                // lấy được từ ETABS thì khoá ô (không cho lệch với mô hình); không lấy được thì cho nhập tay
+                _elev.ReadOnly = okZ; _height.ReadOnly = okH;
+                SetStatus($"Tầng {_story.Text} (theo ETABS): cao độ {_elev.Text} m"
+                    + (okH ? $", cao tầng {_height.Text} m." : ". Không xác định được cao tầng (tầng thấp nhất?) → nhập tay."));
             }
-            catch (Exception ex) { SetStatus("Lỗi đọc tầng: " + ex.Message); }
+            catch (Exception ex) { _elev.ReadOnly = false; _height.ReadOnly = false; SetStatus("Lỗi đọc tầng: " + ex.Message); }
         }
 
         void RefreshFromEtabs()
