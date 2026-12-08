@@ -9,7 +9,7 @@ using CadToEtabs.Core;
 namespace CadToEtabs.AutoCad
 {
     /// <summary>Bảng điều khiển trong AutoCAD (PaletteSet). Mỗi nút "Assign" gọi một lệnh CAD để chọn đối tượng.</summary>
-    public class Panel : UserControl
+    public class Panel : UserControl, IPanel
     {
         readonly ComboBox _story = Combo(), _matCol = Combo(), _matWall = Combo(), _matBeam = Combo(),
             _spring = Combo(), _mode = Combo();

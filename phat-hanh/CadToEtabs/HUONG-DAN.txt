@@ -7,3 +7,12 @@ Sua trong ban 11:
  - Khoi phuc dam / cot / vach / san khi UNDO trong CAD: neu ETABS khong nhan lai ten cu thi dung bang ten moi va ghi lai lien ket.
  - Lenh xoa nay cung goi ve lai man hinh (truoc day chi co lenh tao moi).
 Neu van khong ve lai / khong khoi phuc: gui CE_KIEMTRA + %TEMP%\CadToEtabs-nhatky.txt (sau CE_THAMDO).
+
+
+=== GIAO DIỆN MỚI (bản 12) ===
+CETABS       : mở bảng theo giao diện đã chọn lần trước (mặc định WPF)
+CETABS_WPF   : phương án B - bảng WPF (3 tab Thiết lập / Dựng / Đồng bộ)
+CETABS_WEB   : phương án C - bảng HTML/CSS (cần Microsoft Edge WebView2 Runtime, Win10/11 thường có sẵn)
+CETABS_CU    : bảng WinForms cũ (dự phòng)
+Phải copy TRỌN thư mục net48 / net8.0-windows / net10.0-windows (có cả thư mục runtimes và các DLL WebView2).
+Nếu bảng WPF/WEB không mở được, plugin tự quay về bảng cũ và báo lý do trên dòng lệnh.

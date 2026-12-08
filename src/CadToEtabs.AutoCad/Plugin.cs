@@ -18,7 +18,7 @@ namespace CadToEtabs.AutoCad
     public class Plugin : IExtensionApplication
     {
         static PaletteSet _palette;
-        static Panel _panel;
+        static IPanel _panel;
         static EtabsComGateway _gw;
         static readonly List<string> _log = new List<string>();
         static bool _busy;                                       // đang tự sửa bản vẽ → bỏ qua sự kiện
@@ -42,22 +42,48 @@ namespace CadToEtabs.AutoCad
         static Editor Ed => Application.DocumentManager.MdiActiveDocument.Editor;
         static void Msg(string s) { try { Ed.WriteMessage("\n" + s + "\n"); } catch { } }
 
-        [CommandMethod("CETABS")]
-        public void ShowPanel() => EnsurePanel();
+        [CommandMethod("CETABS")] public void ShowPanel() => EnsurePanel(LoadUi());
+        [CommandMethod("CETABS_WPF")] public void ShowWpf() => EnsurePanel("wpf");
+        [CommandMethod("CETABS_WEB")] public void ShowWeb() => EnsurePanel("web");
+        [CommandMethod("CETABS_CU")] public void ShowOld() => EnsurePanel("old");
 
-        static void EnsurePanel()
+        static string _ui;
+        static string UiFile => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "CadToEtabs", "ui.txt");
+        static string LoadUi() { try { var t = File.ReadAllText(UiFile).Trim(); if (t == "wpf" || t == "web" || t == "old") return t; } catch { } return "wpf"; }
+        static void SaveUi(string m) { try { Directory.CreateDirectory(Path.GetDirectoryName(UiFile)); File.WriteAllText(UiFile, m); } catch { } }
+
+        static void EnsurePanel(string mode = null)
         {
+            mode ??= LoadUi();
+            if (_palette != null && _ui != mode)
+            {
+                try { _palette.Visible = false; _palette.Dispose(); } catch { }
+                _palette = null; _panel = null;
+            }
             if (_palette == null)
             {
-                _panel = new Panel();
+                _palette = new PaletteSet("CAD → ETABS") { Size = new System.Drawing.Size(380, 900), DockEnabled = DockSides.Left | DockSides.Right };
+                try
+                {
+                    if (mode == "web") { var w = new WebPanel(); _panel = w; _palette.AddVisual("Dựng mô hình", w); }
+                    else if (mode == "wpf") { var w = new WpfPanel(); _panel = w; _palette.AddVisual("Dựng mô hình", w); }
+                    else { var w = new Panel(); _panel = w; _palette.Add("Dựng mô hình", w); }
+                    _ui = mode;
+                }
+                catch (Exception ex)
+                {
+                    Msg("Không mở được giao diện '" + mode + "': " + ex.Message + " → dùng bảng cũ.");
+                    _palette.Dispose(); _palette = new PaletteSet("CAD → ETABS") { Size = new System.Drawing.Size(340, 900), DockEnabled = DockSides.Left | DockSides.Right };
+                    var w = new Panel(); _panel = w; _palette.Add("Dựng mô hình", w); _ui = mode = "old";
+                }
+                SaveUi(mode);
                 _panel.AutoSyncChanged += SetAutoSync;
-                _palette = new PaletteSet("CAD → ETABS") { Size = new System.Drawing.Size(340, 900), DockEnabled = DockSides.Left | DockSides.Right };
-                _palette.Add("Dựng mô hình", _panel);
-                Application.DocumentManager.DocumentActivated += (o, e) => { if (_panel != null) SetAutoSync(_panel.AutoSync || _panel.AutoCreate); };
-                SetAutoSync(_panel.AutoSync || _panel.AutoCreate);   // mặc định bật: sửa / di chuyển / xoá trong CAD → ETABS tự theo
+                if (!_docHooked) { _docHooked = true; Application.DocumentManager.DocumentActivated += (o, e) => { if (_panel != null) SetAutoSync(_panel.AutoSync || _panel.AutoCreate); }; }
+                SetAutoSync(_panel.AutoSync || _panel.AutoCreate);
             }
             _palette.Visible = true;
         }
+        static bool _docHooked;
 
         // ---------- lệnh gán ----------
         [CommandMethod("CE_COT")] public void Cot() => Assign("Chọn cột (hatch / solid / block / polyline kín / hình tròn)", "LWPOLYLINE,CIRCLE,INSERT,POINT,HATCH,SOLID", (b, e) => b.AssignColumns(e));
