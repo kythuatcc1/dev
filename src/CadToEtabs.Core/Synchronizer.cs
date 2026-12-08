@@ -15,6 +15,8 @@ namespace CadToEtabs.Core
     {
         public PartKind Kind; public List<Pt2> Vertices = new List<Pt2>(); public bool Closed;
         public bool IsCircle; public double Radius; public Link Link;
+        /// <summary>Vẽ vùng kín dạng hatch đặc (cột, vách) thay vì đường bao.</summary>
+        public bool Solid;
     }
 
     public class SyncReport
@@ -72,12 +74,13 @@ namespace CadToEtabs.Core
         /// <param name="current">Đối tượng CAD hiện có theo Handle (thiếu = đã xoá).</param>
         /// <param name="onlyHandles">Chỉ xử lý các Handle này (đồng bộ tự động); null = tất cả.</param>
         public static SyncReport Run(IEtabsGateway g, LinkStore store, IDictionary<string, CadEntity> current,
-            SyncMode mode, bool deleteMissing, ISet<string> onlyHandles = null)
+            SyncMode mode, bool deleteMissing, ISet<string> onlyHandles = null, Func<PartKind, bool> kindFilter = null)
         {
             var rep = new SyncReport();
             foreach (var link in store.ByHandle.Values.ToList())
             {
                 if (onlyHandles != null && !onlyHandles.Contains(link.Handle)) continue;
+                if (kindFilter != null && !kindFilter(link.Kind)) continue;
                 if (!current.TryGetValue(link.Handle, out var ent))
                 {
                     if (mode == SyncMode.EtabsToCad) continue;
@@ -163,6 +166,22 @@ namespace CadToEtabs.Core
                     v = v.Select(p => new Pt2(p.X + dx, p.Y + dy)).ToList();
                     break;
                 }
+                case PartKind.Wall when ent.Closed:
+                {
+                    // vách vẽ dạng vùng kín: ánh xạ affine từ đường tim cũ (A→B) sang đường tim mới (A'→B'), giữ nguyên bề dày
+                    var A = link.Parts[0].Pts[0]; var B = link.Parts[0].Pts[1]; var A2 = aligned[0][0]; var B2 = aligned[0][1];
+                    double L = Math.Sqrt((B.X - A.X) * (B.X - A.X) + (B.Y - A.Y) * (B.Y - A.Y)), L2 = Math.Sqrt((B2.X - A2.X) * (B2.X - A2.X) + (B2.Y - A2.Y) * (B2.Y - A2.Y));
+                    if (L < 1e-9 || L2 < 1e-9) break;
+                    double ux = (B.X - A.X) / L, uy = (B.Y - A.Y) / L, ux2 = (B2.X - A2.X) / L2, uy2 = (B2.Y - A2.Y) / L2;
+                    v = v.Select(p =>
+                    {
+                        double dx = p.X * k - A.X, dy = p.Y * k - A.Y;
+                        double s = (dx * ux + dy * uy) / L, off = -dx * uy + dy * ux; // off: theo pháp tuyến (-uy, ux)
+                        double x = A2.X + s * L2 * ux2 + off * -uy2, y = A2.Y + s * L2 * uy2 + off * ux2;
+                        return new Pt2(x / k, y / k);
+                    }).ToList();
+                    break;
+                }
                 case PartKind.Beam:
                 case PartKind.Wall:
                 {
@@ -195,7 +214,7 @@ namespace CadToEtabs.Core
 
         // ---------- nhập đối tượng có sẵn trong ETABS ----------
         /// <summary>Liệt kê đối tượng ETABS thuộc tầng (cao độ = đỉnh) mà chưa có liên kết, để vẽ vào CAD.</summary>
-        public static List<NewCadObject> FindNewInEtabs(IEtabsGateway g, LinkStore store, string story, double elevation, double cadUnitToM)
+        public static List<NewCadObject> FindNewInEtabs(IEtabsGateway g, LinkStore store, string story, double elevation, double cadUnitToM, Func<PartKind, bool> kindFilter = null)
         {
             double k = cadUnitToM, tol = 1e-3;
             var res = new List<NewCadObject>();
@@ -209,6 +228,7 @@ namespace CadToEtabs.Core
                 SectionInfo sec = null; try { sec = g.GetFrameSection(f.Section); } catch { }
                 if (horizontal && Math.Abs(f.P1.Z - elevation) < tol)
                 {
+                    if (kindFilter != null && !kindFilter(PartKind.Beam)) continue;
                     if (owned.Contains(PartKind.Beam + ":" + f.Name)) continue;
                     var ctx = Ctx(0); ctx.ConcreteBeamSlab = sec?.Material ?? "";
                     if (sec != null) { ctx.BeamB = sec.Width * 1000; ctx.BeamH = sec.Depth * 1000; }
@@ -218,6 +238,7 @@ namespace CadToEtabs.Core
                 }
                 else if (vertical && Math.Abs(Math.Max(f.P1.Z, f.P2.Z) - elevation) < tol)
                 {
+                    if (kindFilter != null && !kindFilter(PartKind.Column)) continue;
                     if (owned.Contains(PartKind.Column + ":" + f.Name)) continue;
                     double bot = Math.Min(f.P1.Z, f.P2.Z);
                     var ctx = Ctx(elevation - bot); ctx.ColumnSizeFromCad = true; ctx.ConcreteColumn = sec?.Material ?? "";
@@ -232,7 +253,7 @@ namespace CadToEtabs.Core
                         double b = (sec?.Width ?? 0.4) / 2, h = (sec?.Depth ?? 0.4) / 2; // b theo trục cục bộ 2 (X), h theo trục 3 (Y)
                         foreach (var (x, y) in new[] { (-b, -h), (b, -h), (b, h), (-b, h) })
                             o.Vertices.Add(new Pt2((c.X + x * ca - y * sa) / k, (c.Y + x * sa + y * ca) / k));
-                        o.Closed = true;
+                        o.Closed = true; o.Solid = true;
                     }
                     res.Add(o);
                 }
@@ -246,6 +267,7 @@ namespace CadToEtabs.Core
                 try { hasT = g.TryGetWallThickness(a.Section, out thick, out mat); } catch { }
                 if (zmax - zmin < tol && Math.Abs(zmax - elevation) < tol)
                 {
+                    if (kindFilter != null && !kindFilter(PartKind.Slab)) continue;
                     if (owned.Contains(PartKind.Slab + ":" + a.Name)) continue;
                     var ctx = Ctx(0); ctx.ConcreteBeamSlab = mat; if (hasT) ctx.SlabT = thick * 1000;
                     var poly = a.Pts.Select(C).ToList();
@@ -255,12 +277,21 @@ namespace CadToEtabs.Core
                 }
                 else if (a.Pts.Count == 4 && Math.Abs(zmax - elevation) < tol && zmax - zmin > tol)
                 {
+                    if (kindFilter != null && !kindFilter(PartKind.Wall)) continue;
                     if (owned.Contains(PartKind.Wall + ":" + a.Name)) continue;
                     var bottom = a.Pts.Where(p => Math.Abs(p.Z - zmin) < tol).ToList();
                     if (bottom.Count != 2) continue;
                     var ctx = Ctx(zmax - zmin); ctx.ConcreteWall = mat; if (hasT) ctx.WallT = thick * 1000;
-                    var part = new Part { Kind = PartKind.Wall, EtabsName = a.Name, Section = a.Section, Pts = a.Pts.ToList() };
-                    res.Add(new NewCadObject { Kind = PartKind.Wall, Vertices = { C(bottom[0]), C(bottom[1]) },
+                    var top = a.Pts.Where(p => Math.Abs(p.Z - zmax) < tol).ToList();
+                    var part = new Part { Kind = PartKind.Wall, EtabsName = a.Name, Section = a.Section,
+                        Pts = { bottom[0], bottom[1], new Pt3(bottom[1].X, bottom[1].Y, zmax), new Pt3(bottom[0].X, bottom[0].Y, zmax) } };
+                    // vẽ vách thành vùng chữ nhật dài × dày quanh đường tim
+                    double tw = (hasT ? thick : 0.2), dx = bottom[1].X - bottom[0].X, dy = bottom[1].Y - bottom[0].Y;
+                    double len = Math.Sqrt(dx * dx + dy * dy); if (len < 1e-9) continue;
+                    double nx = -dy / len * tw / 2, ny = dx / len * tw / 2;
+                    var rect = new List<Pt2> { C(new Pt3(bottom[0].X + nx, bottom[0].Y + ny, 0)), C(new Pt3(bottom[1].X + nx, bottom[1].Y + ny, 0)),
+                        C(new Pt3(bottom[1].X - nx, bottom[1].Y - ny, 0)), C(new Pt3(bottom[0].X - nx, bottom[0].Y - ny, 0)) };
+                    res.Add(new NewCadObject { Kind = PartKind.Wall, Vertices = rect, Closed = true, Solid = true,
                         Link = new Link { Kind = PartKind.Wall, Ctx = ctx, KeepSection = a.Section, Parts = { part } } });
                 }
             }

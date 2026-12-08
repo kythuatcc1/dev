@@ -65,6 +65,17 @@ namespace CadToEtabs.Core
                 {
                     string name = "W" + N(s.WallT);
                     var def = new SectionDef { Type = SecType.Wall, Name = name, Material = s.ConcreteWall, A = s.WallT / 1000 };
+                    if (e.Kind == CadKind.Polyline && e.Closed)
+                    {
+                        // Vách vẽ dạng vùng (hatch / solid / block / polyline kín): hình chữ nhật dày × dài → một vách theo đường tim
+                        if (!TryWallRect(e.Vertices, out var wa, out var wb, out var thick))
+                        { msgs?.Add($"Vách tại {e.Anchor()}: vùng kín không phải hình chữ nhật, đã bỏ qua."); break; }
+                        double tmm = thick * k * 1000;
+                        name = "W" + N(tmm);
+                        def = new SectionDef { Type = SecType.Wall, Name = name, Material = s.ConcreteWall, A = tmm / 1000 };
+                        list.Add(new Part { Kind = kind, Section = Sec(name), Def = Def(def), Pts = { P(wa, bot), P(wb, bot), P(wb, top), P(wa, top) } });
+                        break;
+                    }
                     foreach (var (a, b) in e.Segments())
                     {
                         if (Geo.Dist(a, b) * k < 1e-3) continue;
@@ -89,6 +100,22 @@ namespace CadToEtabs.Core
                     break;
             }
             return list;
+        }
+
+        /// <summary>Hình chữ nhật dài × dày → hai đầu đường tim (trung điểm hai cạnh ngắn) và bề dày (đơn vị bản vẽ).</summary>
+        public static bool TryWallRect(IList<Pt2> poly, out Pt2 a, out Pt2 b, out double thickness)
+        {
+            a = b = default(Pt2); thickness = 0;
+            if (!Geo.TryRectangle(poly, 2, out var l1, out var l2, out _)) return false;
+            var v = poly.ToList();
+            if (v.Count == 5 && Geo.Dist(v[0], v[4]) < 1e-9) v.RemoveAt(4);
+            Pt2 p0 = v[0], p1 = v[1], p2 = v[2], p3 = v[3];
+            // cạnh dài là (p0p1, p2p3) hay (p1p2, p3p0)
+            Pt2 a1, a2, b1, b2;
+            if (l1 >= l2) { a1 = p0; a2 = p3; b1 = p1; b2 = p2; thickness = l2; }
+            else { a1 = p1; a2 = p0; b1 = p2; b2 = p3; thickness = l1; }
+            a = new Pt2((a1.X + a2.X) / 2, (a1.Y + a2.Y) / 2); b = new Pt2((b1.X + b2.X) / 2, (b1.Y + b2.Y) / 2);
+            return thickness > 0;
         }
 
         /// <summary>Tạo đối tượng ETABS cho part (ghi lại EtabsName). userName: giữ tên cũ khi dựng lại.</summary>

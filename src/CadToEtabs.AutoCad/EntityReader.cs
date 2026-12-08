@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Autodesk.AutoCAD.DatabaseServices;
 using Autodesk.AutoCAD.EditorInput;
@@ -63,11 +64,73 @@ namespace CadToEtabs.AutoCad
                     e = CadEntity.Point(pt.Position.X, pt.Position.Y, pt.Layer);
                     break;
                 case BlockReference br:
-                    e = CadEntity.Point(br.Position.X, br.Position.Y, br.Layer);
+                    e = ReadBlock(br, warnings);
+                    break;
+                case Hatch h:
+                    e = ReadHatch(h, warnings);
+                    break;
+                case Solid so:
+                    e = ReadSolid(so);
                     break;
             }
             if (e != null) e.Handle = obj.Handle.ToString();
             return e;
+        }
+    
+        static CadEntity Rect(Extents3d x, string layer) =>
+            CadEntity.Poly(new[] { new Pt2(x.MinPoint.X, x.MinPoint.Y), new Pt2(x.MaxPoint.X, x.MinPoint.Y),
+                new Pt2(x.MaxPoint.X, x.MaxPoint.Y), new Pt2(x.MinPoint.X, x.MaxPoint.Y) }, true, layer);
+
+        /// <summary>Block cột/vách: lấy khung bao hình học làm hình chữ nhật (block rỗng thì coi là điểm chèn).</summary>
+        static CadEntity ReadBlock(BlockReference br, List<string> warnings)
+        {
+            try
+            {
+                var x = br.GeometricExtents;
+                if (x.MaxPoint.X - x.MinPoint.X > 1e-9 && x.MaxPoint.Y - x.MinPoint.Y > 1e-9)
+                {
+                    double rot = Math.Abs(br.Rotation * 180 / Math.PI) % 90;
+                    if (rot > 0.5 && rot < 89.5) warnings?.Add("Block xoay xiên: dùng khung bao song song trục (không theo góc xoay).");
+                    return Rect(x, br.Layer);
+                }
+            }
+            catch { /* không có hình học */ }
+            return CadEntity.Point(br.Position.X, br.Position.Y, br.Layer);
+        }
+
+        /// <summary>SOLID 2D: 4 đỉnh theo thứ tự 0,1,3,2.</summary>
+        static CadEntity ReadSolid(Solid so)
+        {
+            var pts = new List<Pt2>();
+            foreach (short i in new short[] { 0, 1, 3, 2 })
+            {
+                var p = so.GetPointAt(i); var q = new Pt2(p.X, p.Y);
+                if (pts.Count == 0 || Geo.Dist(pts[pts.Count - 1], q) > 1e-9) pts.Add(q);
+            }
+            if (pts.Count > 1 && Geo.Dist(pts[0], pts[pts.Count - 1]) < 1e-9) pts.RemoveAt(pts.Count - 1);
+            return CadEntity.Poly(pts, true, so.Layer);
+        }
+
+        /// <summary>Hatch: lấy vòng biên có diện tích lớn nhất làm hình đa giác (cung → dây cung).</summary>
+        static CadEntity ReadHatch(Hatch h, List<string> warnings)
+        {
+            List<Pt2> best = null; double bestA = -1;
+            for (int i = 0; i < h.NumberOfLoops; i++)
+            {
+                var loop = h.GetLoopAt(i); var pts = new List<Pt2>();
+                if (loop.IsPolyline)
+                    foreach (BulgeVertex bv in loop.Polyline) pts.Add(new Pt2(bv.Vertex.X, bv.Vertex.Y));
+                else
+                    foreach (Autodesk.AutoCAD.Geometry.Curve2d c in loop.Curves)
+                    { var sp = c.StartPoint; pts.Add(new Pt2(sp.X, sp.Y)); }
+                if (pts.Count > 1 && Geo.Dist(pts[0], pts[pts.Count - 1]) < 1e-9) pts.RemoveAt(pts.Count - 1);
+                if (pts.Count < 3) continue;
+                double a = Math.Abs(Geo.SignedArea(pts));
+                if (a > bestA) { bestA = a; best = pts; }
+            }
+            if (best == null) return null;
+            if (h.NumberOfLoops > 1) warnings?.Add("Hatch có nhiều vòng biên: lấy vòng ngoài (lớn nhất).");
+            return CadEntity.Poly(best, true, h.Layer);
         }
     }
 }

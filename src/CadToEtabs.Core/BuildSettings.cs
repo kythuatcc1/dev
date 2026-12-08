@@ -42,6 +42,12 @@ namespace CadToEtabs.Core
         /// <summary>Sai số hình học khi so khớp dầm ETABS với đường CAD (m).</summary>
         public double MatchTolerance = 0.01;
 
+        // Loại cấu kiện được đồng bộ / tự dựng / nhập (bỏ chọn = bỏ qua loại đó)
+        public bool SyncColumn = true, SyncWall = true, SyncBeam = true, SyncSlab = true, SyncSpring = true;
+
+        public bool Allows(PartKind k) =>
+            k == PartKind.Column ? SyncColumn : k == PartKind.Wall ? SyncWall : k == PartKind.Beam ? SyncBeam : k == PartKind.Slab ? SyncSlab : SyncSpring;
+
         // Tên layer CAD cho chế độ tự dựng (để trống = không tự dựng loại đó)
         public string LayerColumn = "", LayerBeam = "", LayerWall = "", LayerSlab = "", LayerSpring = "";
 

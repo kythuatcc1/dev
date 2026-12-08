@@ -69,7 +69,7 @@ namespace CadToEtabs.Core
                 case PartKind.Column: return e.Kind == CadKind.Circle || e.Kind == CadKind.Point || (e.Kind == CadKind.Polyline && e.Closed);
                 case PartKind.Beam: case PartKind.Wall: return e.Kind == CadKind.Line || e.Kind == CadKind.Polyline;
                 case PartKind.Slab: return e.Kind == CadKind.Polyline && e.Closed && e.Vertices.Count >= 3;
-                default: return e.Kind == CadKind.Point || e.Kind == CadKind.Circle;
+                default: return e.Kind == CadKind.Point || e.Kind == CadKind.Circle || (e.Kind == CadKind.Polyline && e.Closed);
             }
         }
 
@@ -77,7 +77,7 @@ namespace CadToEtabs.Core
         public BuildResult AssignAuto(IEnumerable<CadEntity> ents)
         {
             var total = new BuildResult();
-            foreach (var grp in ents.GroupBy(e => _s.KindForLayer(e.Layer)).Where(g => g.Key.HasValue))
+            foreach (var grp in ents.GroupBy(e => _s.KindForLayer(e.Layer)).Where(g => g.Key.HasValue && _s.Allows(g.Key.Value)))
             {
                 var ok = grp.Where(e => Accepts(grp.Key.Value, e)).ToList();
                 total.Skipped += grp.Count() - ok.Count;

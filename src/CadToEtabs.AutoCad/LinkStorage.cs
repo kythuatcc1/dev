@@ -60,14 +60,51 @@ namespace CadToEtabs.AutoCad
                     case Autodesk.AutoCAD.DatabaseServices.Polyline pl:
                         for (int i = 0; i < pl.NumberOfVertices && i < v.Count; i++) pl.SetPointAt(i, new Point2d(v[i].X, v[i].Y));
                         break;
+                    case Hatch ht: RebuildHatch(ht, v); break;
+                    case Solid so:
+                        for (short i = 0; i < 4; i++)
+                        {
+                            var q = v[Math.Min(new[] { 0, 1, 3, 2 }[i], v.Count - 1)]; // SOLID: đỉnh 0,1,3,2
+                            so.SetPointAt(i, new Point3d(q.X, q.Y, so.GetPointAt(i).Z));
+                        }
+                        break;
                     case Circle c: c.Center = new Point3d(v[0].X, v[0].Y, c.Center.Z); break;
                     case DBPoint p: p.Position = new Point3d(v[0].X, v[0].Y, p.Position.Z); break;
-                    case BlockReference b: b.Position = new Point3d(v[0].X, v[0].Y, b.Position.Z); break;
+                    case BlockReference b:
+                    {
+                        // block chỉ dịch được (không đổi kích thước): dịch theo tâm hình mới
+                        var old = EntityReader.ReadOne(b, null);
+                        if (old != null && old.Kind == CadKind.Polyline && v.Count >= 3)
+                        {
+                            var c0 = Geo.Centroid(old.Vertices); var c1 = Geo.Centroid(v);
+                            b.Position = new Point3d(b.Position.X + c1.X - c0.X, b.Position.Y + c1.Y - c0.Y, b.Position.Z);
+                            if (Math.Abs(Math.Abs(Geo.SignedArea(old.Vertices)) - Math.Abs(Geo.SignedArea(v))) > 1e-6 * Math.Abs(Geo.SignedArea(old.Vertices)))
+                                msgs.Add($"Block {ed.Handle}: chỉ dịch được vị trí, kích thước đổi bên ETABS không áp vào block.");
+                        }
+                        else b.Position = new Point3d(v[0].X, v[0].Y, b.Position.Z);
+                        break;
+                    }
                     default: msgs.Add($"Không sửa được đối tượng {ed.Handle} ({obj.GetType().Name})."); continue;
                 }
                 n++;
             }
             return n;
+        }
+
+        static void RebuildHatch(Hatch h, IList<Pt2> v)
+        {
+            h.Associative = false;
+            while (h.NumberOfLoops > 0) h.RemoveLoopAt(0);
+            AppendLoop(h, v);
+            h.EvaluateHatch(true);
+        }
+
+        static void AppendLoop(Hatch h, IList<Pt2> v)
+        {
+            var pts = new Point2dCollection(); var bulges = new DoubleCollection();
+            foreach (var p in v) { pts.Add(new Point2d(p.X, p.Y)); bulges.Add(0); }
+            pts.Add(new Point2d(v[0].X, v[0].Y)); bulges.Add(0); // khép kín
+            h.AppendLoop(HatchLoopTypes.Default, pts, bulges);
         }
 
         static string Layer(PartKind k) => k switch
@@ -93,6 +130,15 @@ namespace CadToEtabs.AutoCad
             {
                 var layer = Layer(o.Kind); EnsureLayer(db, tr, layer);
                 Entity ent;
+                if (o.Solid && o.Closed)
+                {
+                    // cột / vách: hatch đặc (không phải đường bao)
+                    var h = new Hatch(); h.SetHatchPattern(HatchPatternType.PreDefined, "SOLID");
+                    h.Layer = layer; ms.AppendEntity(h); tr.AddNewlyCreatedDBObject(h, true);
+                    h.Associative = false; AppendLoop(h, o.Vertices); h.EvaluateHatch(true);
+                    o.Link.Handle = h.Handle.ToString(); store.ByHandle[o.Link.Handle] = o.Link;
+                    continue;
+                }
                 if (o.IsCircle) ent = new Circle(new Point3d(o.Vertices[0].X, o.Vertices[0].Y, 0), Vector3d.ZAxis, o.Radius);
                 else if (!o.Closed && o.Vertices.Count == 2)
                     ent = new Line(new Point3d(o.Vertices[0].X, o.Vertices[0].Y, 0), new Point3d(o.Vertices[1].X, o.Vertices[1].Y, 0));

@@ -198,4 +198,64 @@ public class SyncTests
         Assert.Equal(new[] { "1", "2" }, r.Links.Select(l => l.Handle).OrderBy(x => x));
         Assert.Equal(2, g.FramesByName.Count);
     }
+
+    [Fact]
+    public void Vach_ve_dang_vung_chu_nhat_la_mot_vach_theo_duong_tim()
+    {
+        // vách dài 3000 (X), dày 250 (Y) — hatch / solid đọc ra polyline kín
+        var rect = H(CadEntity.Poly(new[] { new Pt2(0, 0), new Pt2(3000, 0), new Pt2(3000, 250), new Pt2(0, 250) }, true), "V1");
+        var (g, st, cad) = Setup(PartKind.Wall, rect);
+        var a = g.AreasByName.Values.Single();            // chỉ 1 vách, không phải 4
+        Assert.Equal("W250", a.Section);
+        Assert.Equal(new[] { 0.0, 3.0 }, a.Pts.Where(p => p.Z < 63).Select(p => p.X).OrderBy(x => x));
+        Assert.All(a.Pts.Where(p => p.Z < 63), p => Assert.Equal(0.125, p.Y, 9));
+        Assert.Equal(1, Synchronizer.Run(g, st, cad, SyncMode.Both, true).Unchanged);
+
+        // ETABS kéo dài vách thêm 1 m về phía +X → hình CAD dài thêm, dày không đổi
+        var area = g.AreasByName.Values.Single();
+        area.Pts = area.Pts.Select(p => p.X > 2 ? new Pt3(4, p.Y, p.Z) : p).ToList();
+        var v = Synchronizer.Run(g, st, cad, SyncMode.Both, true).Edits.Single().Vertices;
+        Assert.Equal(new[] { 0.0, 4000, 4000, 0 }, v.Select(p => p.X));
+        Assert.Equal(new[] { 0.0, 0, 250, 250 }, v.Select(p => System.Math.Round(p.Y, 6)));
+    }
+
+    [Fact]
+    public void Vach_vung_kin_khong_phai_chu_nhat_bi_bo_qua()
+    {
+        var l = H(CadEntity.Poly(new[] { new Pt2(0, 0), new Pt2(3000, 0), new Pt2(3000, 250), new Pt2(250, 250), new Pt2(250, 2000), new Pt2(0, 2000) }, true), "V2");
+        var g = new FakeGateway();
+        var r = new ModelBuilder(g, S()).AssignWalls(new[] { l });
+        Assert.Equal(0, r.Created); Assert.Empty(g.AreasByName); Assert.NotEmpty(r.Messages);
+    }
+
+    [Fact]
+    public void Nhap_vach_tu_ETABS_ve_thanh_vung_chu_nhat_dac_va_cot_cung_dac()
+    {
+        var g = new FakeGateway();
+        g.AddArea(new[] { new Pt3(0, 0, 59.9), new Pt3(4, 0, 59.9), new Pt3(4, 0, 63.2), new Pt3(0, 0, 63.2) }, "W200");
+        g.WallThickness["W200"] = 0.2;
+        g.EnsureFrameRect("C300x600", "4000Psi", 0.6, 0.3);
+        g.AddFrame(new Pt3(1, 2, 59.9), new Pt3(1, 2, 63.2), "C300x600");
+        var news = Synchronizer.FindNewInEtabs(g, new LinkStore(), "L18", 63.2, 0.001);
+        Assert.All(news, n => { Assert.True(n.Solid); Assert.True(n.Closed); Assert.Equal(4, n.Vertices.Count); });
+        var wall = news.Single(n => n.Kind == PartKind.Wall);
+        Assert.Equal(4000, wall.Vertices.Max(p => p.X) - wall.Vertices.Min(p => p.X), 6);
+        Assert.Equal(200, wall.Vertices.Max(p => p.Y) - wall.Vertices.Min(p => p.Y), 6);
+    }
+
+    [Fact]
+    public void Chon_loai_dong_bo_bo_qua_loai_khong_chon()
+    {
+        var g = new FakeGateway(); var store = new LinkStore();
+        var b = new ModelBuilder(g, S());
+        var beam = H(CadEntity.Line(0, 0, 4000, 0), "B"); var col = H(CadEntity.Circle(0, 0, 200), "C");
+        foreach (var l in b.AssignBeams(new[] { beam }).Links.Concat(b.AssignColumns(new[] { col }).Links)) store.ByHandle[l.Handle] = l;
+        var cad = new Dictionary<string, CadEntity> { ["B"] = beam, ["C"] = col };
+        beam.Vertices[1] = new Pt2(6000, 0); col.Vertices[0] = new Pt2(1000, 1000);
+        var rep = Synchronizer.Run(g, store, cad, SyncMode.Both, true, null, k => k == PartKind.Beam);
+        Assert.Equal(1, rep.Pushed);                                  // chỉ dầm
+        Assert.Equal(0.0, g.FramesByName.Values.Single(f => f.P1.Z != f.P2.Z).P1.X, 6); // cột chưa dịch
+        // loại đã tắt cũng không được nhập từ ETABS
+        Assert.Empty(Synchronizer.FindNewInEtabs(g, new LinkStore(), "L18", 63.2, 0.001, k => false));
+    }
 }

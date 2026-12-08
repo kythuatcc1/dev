@@ -53,11 +53,11 @@ namespace CadToEtabs.AutoCad
         }
 
         // ---------- lệnh gán ----------
-        [CommandMethod("CE_COT")] public void Cot() => Assign("Chọn cột (polyline kín / hình tròn / block)", "LWPOLYLINE,CIRCLE,INSERT,POINT", (b, e) => b.AssignColumns(e));
-        [CommandMethod("CE_VACH")] public void Vach() => Assign("Chọn đường vách (line / polyline)", "LINE,LWPOLYLINE,ARC", (b, e) => b.AssignWalls(e));
+        [CommandMethod("CE_COT")] public void Cot() => Assign("Chọn cột (hatch / solid / block / polyline kín / hình tròn)", "LWPOLYLINE,CIRCLE,INSERT,POINT,HATCH,SOLID", (b, e) => b.AssignColumns(e));
+        [CommandMethod("CE_VACH")] public void Vach() => Assign("Chọn vách (hatch / solid / block / polyline kín hoặc line tim)", "LINE,LWPOLYLINE,ARC,HATCH,SOLID,INSERT", (b, e) => b.AssignWalls(e));
         [CommandMethod("CE_DAM")] public void Dam() => Assign("Chọn đường dầm (line / polyline)", "LINE,LWPOLYLINE,ARC", (b, e) => b.AssignBeams(e));
         [CommandMethod("CE_SAN")] public void San() => Assign("Chọn biên sàn (polyline kín)", "LWPOLYLINE", (b, e) => b.AssignSlabs(e));
-        [CommandMethod("CE_LOXO")] public void Loxo() => Assign("Chọn điểm đặt lò xo (point / circle / block / polyline kín)", "POINT,CIRCLE,INSERT,LWPOLYLINE", (b, e) => b.AssignPointSprings(e));
+        [CommandMethod("CE_LOXO")] public void Loxo() => Assign("Chọn điểm đặt lò xo (point / circle / block / polyline kín)", "POINT,CIRCLE,INSERT,LWPOLYLINE,HATCH,SOLID", (b, e) => b.AssignPointSprings(e));
         [CommandMethod("CE_TAI")] public void Tai() => Assign("Chọn đường dầm cần gán tải", "LINE,LWPOLYLINE", (b, e) => b.AssignFrameLoads(e), noLink: true);
 
         // ---------- đồng bộ ----------
@@ -78,7 +78,7 @@ namespace CadToEtabs.AutoCad
                 using (doc.LockDocument())
                 {
                     var store = LinkStorage.Load(doc.Database);
-                    var news = Synchronizer.FindNewInEtabs(g, store, s.Story, elev, s.CadUnitToM);
+                    var news = Synchronizer.FindNewInEtabs(g, store, s.Story, elev, s.CadUnitToM, s.Allows);
                     _busy = true;
                     try
                     {
@@ -122,7 +122,7 @@ namespace CadToEtabs.AutoCad
                 { current = EntityReader.ReadHandles(db, tr, store.ByHandle.Keys, warnings); tr.Commit(); }
 
                 var g = Gateway(); g.Connect();
-                var rep = Synchronizer.Run(g, store, current, mode, _panel.DeleteInEtabs, only);
+                var rep = Synchronizer.Run(g, store, current, mode, _panel.DeleteInEtabs, only, _panel.Read(false).Allows);
 
                 if (rep.Edits.Count > 0)
                 {
@@ -184,8 +184,8 @@ namespace CadToEtabs.AutoCad
             if (_busy || _panel == null || !_panel.AutoCreate || !(o is Entity ent) || ent.IsErased) return;
             var h = ent.Handle.ToString();
             if (_linked.Contains(h)) return;
-            if (!(o is Line || o is Autodesk.AutoCAD.DatabaseServices.Polyline || o is Circle || o is DBPoint || o is BlockReference)) return;
-            try { if (_panel.Read(false).KindForLayer(ent.Layer) != null) _pending.Add(h); } catch { }
+            if (!(o is Line || o is Autodesk.AutoCAD.DatabaseServices.Polyline || o is Circle || o is DBPoint || o is BlockReference || o is Hatch || o is Solid)) return;
+            try { var cfg = _panel.Read(false); var kd = cfg.KindForLayer(ent.Layer); if (kd != null && cfg.Allows(kd.Value)) _pending.Add(h); } catch { }
         }
 
         static void OnAppended(object s, ObjectEventArgs e) => MaybePending(e.DBObject);

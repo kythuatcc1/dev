@@ -21,6 +21,9 @@ namespace CadToEtabs.AutoCad
         readonly CheckBox _delEtabs = new CheckBox { Text = "Xoá ở CAD thì xoá luôn bên ETABS", AutoSize = true };
         readonly CheckBox _autoNew = new CheckBox { Text = "Vẽ thêm trong CAD (đúng layer) → tự dựng bên ETABS", AutoSize = true };
         readonly ComboBox _lyCol = Combo(true), _lyBeam = Combo(true), _lyWall = Combo(true), _lySlab = Combo(true), _lySpring = Combo(true);
+        readonly CheckBox _kCol = new CheckBox { Text = "Cột", Checked = true, AutoSize = true }, _kWall = new CheckBox { Text = "Vách", Checked = true, AutoSize = true },
+            _kBeam = new CheckBox { Text = "Dầm", Checked = true, AutoSize = true }, _kSlab = new CheckBox { Text = "Sàn", Checked = true, AutoSize = true },
+            _kSpring = new CheckBox { Text = "Lò xo", Checked = true, AutoSize = true };
         public bool AutoCreate => _autoNew.Checked;
         public event Action<bool> AutoSyncChanged;
         public bool AutoSync => _auto.Checked;
@@ -77,6 +80,9 @@ namespace CadToEtabs.AutoCad
             Row("", new Label(), null, Btn("Gán tải", "CE_TAI"));
             Head("Đồng bộ CAD ↔ ETABS");
             void Wide(Control c) { int r = t.RowCount++; c.Dock = DockStyle.Fill; t.Controls.Add(c, 0, r); t.SetColumnSpan(c, 4); }
+            { var fl = new FlowLayoutPanel { AutoSize = true, WrapContents = true };
+              fl.Controls.Add(new Label { Text = "Loại đồng bộ:", AutoSize = true, Margin = new Padding(3, 6, 6, 0) });
+              fl.Controls.AddRange(new Control[] { _kCol, _kWall, _kBeam, _kSlab, _kSpring }); Wide(fl); }
             Wide(Btn("⇄ Đồng bộ 2 chiều", "CE_DONGBO"));
             Wide(Btn("CAD → ETABS", "CE_DAY"));
             Wide(Btn("ETABS → CAD (sửa hình đã liên kết)", "CE_LAY"));
@@ -115,6 +121,7 @@ namespace CadToEtabs.AutoCad
                 BeamB = D(_beamB.Text, "Dầm b"), BeamH = D(_beamH.Text, "Dầm h"), SlabT = D(_slab.Text, "Sàn dày"),
                 ColumnSizeFromCad = _fromCad.Checked, PointSpring = _spring.Text,
                 LoadPattern = _pat.Text.Trim(), LoadMode = (LoadMode)_mode.SelectedIndex,
+                SyncColumn = _kCol.Checked, SyncWall = _kWall.Checked, SyncBeam = _kBeam.Checked, SyncSlab = _kSlab.Checked, SyncSpring = _kSpring.Checked,
                 LayerColumn = _lyCol.Text, LayerBeam = _lyBeam.Text, LayerWall = _lyWall.Text, LayerSlab = _lySlab.Text, LayerSpring = _lySpring.Text,
                 LoadValue = D(_val.Text, "Giá trị tải"), LoadHeight = D(_loadH.Text, "Chiều cao tải"), LoadFactor = D(_fac.Text, "Hệ số"),
             };
@@ -132,6 +139,7 @@ namespace CadToEtabs.AutoCad
             _wall.Text = s.WallT.ToString(CultureInfo.InvariantCulture);
             _beamB.Text = s.BeamB.ToString(CultureInfo.InvariantCulture); _beamH.Text = s.BeamH.ToString(CultureInfo.InvariantCulture);
             _slab.Text = s.SlabT.ToString(CultureInfo.InvariantCulture);
+            _kCol.Checked = s.SyncColumn; _kWall.Checked = s.SyncWall; _kBeam.Checked = s.SyncBeam; _kSlab.Checked = s.SyncSlab; _kSpring.Checked = s.SyncSpring;
             _lyCol.Text = s.LayerColumn; _lyBeam.Text = s.LayerBeam; _lyWall.Text = s.LayerWall; _lySlab.Text = s.LayerSlab; _lySpring.Text = s.LayerSpring;
             _fromCad.Checked = s.ColumnSizeFromCad; _spring.Text = s.PointSpring; _pat.Text = s.LoadPattern;
             _mode.SelectedIndex = (int)s.LoadMode;
