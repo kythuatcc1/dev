@@ -130,4 +130,30 @@ public class ImportedSyncTests
         Synchronizer.Run(g, st, cad, SyncMode.Both, true, new HashSet<string> { h });
         Assert.False(g.FramesByName.ContainsKey(name));
     }
+
+    [Fact]
+    public void Xoa_cung_phai_ve_lai_man_hinh_ETABS()
+    {
+        var (g, st, cad, news) = Imported();
+        cad.Remove(H(news, PartKind.Beam));
+        int before = g.Refreshes;
+        Synchronizer.Run(g, st, cad, SyncMode.CadToEtabs, true);
+        Assert.True(g.Refreshes > before);
+    }
+
+    [Fact]
+    public void Khoi_phuc_dam_van_duoc_du_ETABS_khong_nhan_ten_cu()
+    {
+        var (g, st, cad, news) = Imported();
+        var h = H(news, PartKind.Beam); var ent = cad[h]; var name = st.ByHandle[h].Parts[0].EtabsName;
+        cad.Remove(h);
+        Synchronizer.Run(g, st, cad, SyncMode.CadToEtabs, true);
+        g.RejectUserNames = true;
+        cad[h] = ent;                                                   // Undo
+        var rep = Synchronizer.Run(g, st, cad, SyncMode.CadToEtabs, true);
+        Assert.Equal(1, rep.Restored);
+        var now = st.ByHandle[h].Parts[0].EtabsName;                    // tên mới được ghi lại vào liên kết
+        Assert.True(g.FramesByName.ContainsKey(now));
+        Assert.Equal(4.0, g.FramesByName[now].P2.X, 6);
+    }
 }

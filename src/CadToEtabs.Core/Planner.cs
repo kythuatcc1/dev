@@ -119,6 +119,14 @@ namespace CadToEtabs.Core
         }
 
         /// <summary>Tạo đối tượng ETABS cho part (ghi lại EtabsName). userName: giữ tên cũ khi dựng lại.</summary>
+        /// <summary>Như Apply nhưng nếu ETABS không nhận tên cũ thì dựng bằng tên tự đặt.</summary>
+        public static void ApplyKeepingName(IEtabsGateway g, Part p, string userName)
+        {
+            if (string.IsNullOrEmpty(userName)) { Apply(g, p); return; }
+            try { Apply(g, p, userName); }
+            catch (InvalidOperationException) { Apply(g, p); }
+        }
+
         public static void Apply(IEtabsGateway g, Part p, string userName = null)
         {
             p.Def?.Ensure(g);

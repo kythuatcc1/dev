@@ -88,7 +88,7 @@ namespace CadToEtabs.Core
                     for (int i = 0; i < parts.Count; i++)
                     {
                         var old = i < d.Parts.Count ? d.Parts[i] : null;
-                        Planner.Apply(g, parts[i], old != null && d.Kind != PartKind.Spring && g.GetFrame(old.EtabsName) == null && g.GetArea(old.EtabsName) == null ? old.EtabsName : null);
+                        Planner.ApplyKeepingName(g, parts[i], old != null && d.Kind != PartKind.Spring && g.GetFrame(old.EtabsName) == null && g.GetArea(old.EtabsName) == null ? old.EtabsName : null);
                         if (old != null) foreach (var l in old.Loads) g.SetFrameUniformLoad(parts[i].EtabsName, l.Key, l.Value, false);
                     }
                     d.Parts = parts; store.Deleted.Remove(d.Handle); store.ByHandle[d.Handle] = d;
@@ -144,6 +144,7 @@ namespace CadToEtabs.Core
                 }
                 else rep.Unchanged++;
             }
+            if (rep.Pushed + rep.Pulled + rep.DeletedInEtabs + rep.Restored > 0) g.Refresh();   // xoá cũng phải vẽ lại màn hình ETABS
             return rep;
         }
 
@@ -164,7 +165,7 @@ namespace CadToEtabs.Core
                     var loads = now != null && (o.Kind == PartKind.Beam || o.Kind == PartKind.Column)
                         ? g.GetFrameUniformLoads(o.EtabsName) : new List<KeyValuePair<string, double>>();
                     if (now != null) Planner.Remove(g, o);
-                    Planner.Apply(g, d, o.Kind == PartKind.Spring ? null : o.EtabsName);
+                    Planner.ApplyKeepingName(g, d, o.Kind == PartKind.Spring ? null : o.EtabsName);
                     foreach (var l in loads) g.SetFrameUniformLoad(d.EtabsName, l.Key, l.Value, false);
                 }
                 else Planner.Apply(g, d);

@@ -33,7 +33,12 @@ namespace CadToEtabs.AutoCad
         }
         public void Terminate() { }
 
-        public static EtabsComGateway Gateway() => _gw ??= new EtabsComGateway();
+        public static EtabsComGateway Gateway()
+        {
+            _gw ??= new EtabsComGateway();
+            if (_panel != null) _gw.ZoomAfterRefresh = _panel.ZoomEtabs;
+            return _gw;
+        }
         static Editor Ed => Application.DocumentManager.MdiActiveDocument.Editor;
         static void Msg(string s) { try { Ed.WriteMessage("\n" + s + "\n"); } catch { } }
 

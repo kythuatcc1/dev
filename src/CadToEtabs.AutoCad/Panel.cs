@@ -27,6 +27,8 @@ namespace CadToEtabs.AutoCad
         public bool AutoCreate => _autoNew.Checked;
         public event Action<bool> AutoSyncChanged;
         public bool AutoSync => _auto.Checked;
+        readonly CheckBox _zoom = new CheckBox { Text = "Sau mỗi cập nhật, làm mới và zoom vừa khít ETABS", AutoSize = true, Checked = true };
+        public bool ZoomEtabs => _zoom.Checked;
         public bool DeleteInEtabs => _delEtabs.Checked;
         readonly Label _status = new Label { AutoSize = false, Height = 90, Dock = DockStyle.Top, ForeColor = Color.DarkBlue };
 
@@ -94,7 +96,7 @@ namespace CadToEtabs.AutoCad
             Head("Tự dựng khi vẽ thêm (theo layer)");
             Row("Layer cột", _lyCol); Row("Layer dầm", _lyBeam); Row("Layer vách", _lyWall);
             Row("Layer sàn", _lySlab); Row("Layer lò xo", _lySpring);
-            Wide(_autoNew); Wide(_auto); Wide(_delEtabs);
+            Wide(_autoNew); Wide(_auto); Wide(_delEtabs); Wide(_zoom);
 
             Controls.Add(t); Controls.Add(_hb); Controls.Add(_status); Controls.Add(refresh);
             Apply(SettingsStore.Load());

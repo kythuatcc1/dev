@@ -290,9 +290,14 @@ namespace CadToEtabs.Core
         public void DeleteFrameLoad(string frame, string pattern)
             => Call(M("FrameObj"), "DeleteLoadDistributed", new object[] { frame, pattern, 0 });
 
+        /// <summary>Có zoom vừa khít khi làm mới màn hình ETABS (để chắc chắn hiện thay đổi).</summary>
+        public bool ZoomAfterRefresh = true;
+
+        /// <summary>Vẽ lại cửa sổ ETABS để thấy ngay đối tượng mới / đã xoá (không cần thao tác zoom tay).</summary>
         public void Refresh()
         {
-            try { Call(M("View"), "RefreshView", new object[] { 0, false }); } catch { /* không quan trọng */ }
+            try { Call(M("View"), "RefreshWindow", new object[] { 0 }); } catch (Exception ex) { Log("RefreshWindow: " + ex.Message); }
+            try { Call(M("View"), "RefreshView", new object[] { 0, ZoomAfterRefresh }); } catch (Exception ex) { Log("RefreshView: " + ex.Message); }
         }
     }
 }

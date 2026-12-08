@@ -14,6 +14,8 @@ public class FakeGateway : IEtabsGateway
     public Dictionary<(string frame, string pat), double> Loads = new();
     public List<string> Patterns = new();
     int _n;
+    public bool RejectUserNames;
+    public int Refreshes;
 
     // tiện cho test cũ
     public List<(string name, Pt3 a, Pt3 b, string sec)> Frames =>
@@ -37,7 +39,7 @@ public class FakeGateway : IEtabsGateway
 
     string Next(string user) => string.IsNullOrEmpty(user) ? (++_n).ToString() : user;
     public string AddFrame(Pt3 a, Pt3 b, string s, string user = null)
-    { var n = Next(user); FramesByName[n] = new FrameInfo { Name = n, P1 = a, P2 = b, Section = s }; return n; }
+    { if (RejectUserNames && !string.IsNullOrEmpty(user)) throw new System.InvalidOperationException("tên đã tồn tại"); var n = Next(user); FramesByName[n] = new FrameInfo { Name = n, P1 = a, P2 = b, Section = s }; return n; }
     public void SetFrameAngle(string f, double a) { FramesByName[f].Angle = a; }
     public string AddArea(IList<Pt3> p, string s, string user = null)
     { var n = string.IsNullOrEmpty(user) ? "A" + Next(null) : user; AreasByName[n] = new AreaInfo { Name = n, Pts = p.ToList(), Section = s }; return n; }
@@ -60,5 +62,5 @@ public class FakeGateway : IEtabsGateway
     public void DeleteFrameLoad(string f, string p) { Loads.Remove((f, p)); }
     public void DeleteFrame(string n) { FramesByName.Remove(n); foreach (var k in Loads.Keys.Where(k => k.frame == n).ToList()) Loads.Remove(k); }
     public void DeleteArea(string n) { AreasByName.Remove(n); }
-    public void Refresh() { }
+    public void Refresh() { Refreshes++; }
 }
