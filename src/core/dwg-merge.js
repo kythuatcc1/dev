@@ -182,7 +182,8 @@ async function mergeDwg(o) {
   fs.copyFileSync(frameOut, dstFrame);
   const logText = logs.join('\n');
   fs.writeFileSync(path.join(o.outDir, 'nhat-ky-gop-dwg.txt'), logText);
-  return { dwg: dst, frame: dstFrame, logs: logText };
+  const warnings = logText.split(/\r?\n/).filter((l) => /CANH BAO/.test(l)).map((l) => l.replace(/^.*?CANH BAO:?\s*/, ''));
+  return { dwg: dst, frame: dstFrame, logs: logText, warnings };
 }
 
 module.exports = { workRoot, mergeDwg, listLayouts, planOffsets, fillTemplate, lispStr, uEsc, mtextUser, jobMerge, jobFrame, jobExtract };

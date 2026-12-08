@@ -246,7 +246,7 @@
 
 ;; ---------------------------------------------------------------- trich model space theo viewport cua cac layout chon
 (defun gop-extract ( / all un xmin ymin xmax ymax lay vps i e win s j res n nf vl allss bb cw
-                       lyr fz lk wl bbl m it)
+                       lyr fz lk wl bbl m it hl)
   (setq *error* gop-err)
   (gop-init)
   (setq all (gop-layoutlist) un (ssadd) n 0 vl nil)
@@ -291,7 +291,7 @@
   (vl-catch-all-apply 'gop-locked-layers nil)
   ;; pha B: chon trong model theo cua so tung viewport
   (setq *gop-bbc* nil wl (mapcar 'gop-vp-window (reverse vl)))
-  ;; hop bao tung doi tuong (tinh 1 lan)
+  ;; hop bao tung doi tuong (tinh 1 lan); giu thu tu ban ve
   (setq bbl nil j 0)
   (if allss
     (while (< j (sslength allss))
@@ -299,7 +299,9 @@
       (setq bb (vl-catch-all-apply 'gop-ent-bbox (list (entget e))))
       (if (and bb (not (vl-catch-all-error-p bb))) (setq bbl (cons (cons e bb) bbl)))
       (setq j (1+ j))))
+  (setq bbl (reverse bbl))
   (gop-log (strcat "Tinh duoc hop bao cho " (itoa (length bbl)) "/" (itoa (if allss (sslength allss) 0)) " doi tuong"))
+  (setq hl nil)
   (foreach win wl
     (setq xmin (if xmin (min xmin (car (car win))) (car (car win)))
           ymin (if ymin (min ymin (cadr (car win))) (cadr (car win)))
@@ -308,14 +310,21 @@
     ;; (1) ssget sau khi ZOOM vao cua so (tranh doi tuong < 1 pixel)
     (vl-catch-all-apply '(lambda () (command "_.ZOOM" "_W" (car win) (cadr win))))
     (gop-cancel)
-    (setq s (ssget "_C" (car win) (cadr win)) j 0 n 0)
-    (if s (while (< j (sslength s)) (ssadd (ssname s j) un) (setq j (1+ j))))
+    (setq s (ssget "_C" (car win) (cadr win)) j 0)
+    (if s (while (< j (sslength s)) (setq hl (cons (ssname s j) hl)) (setq j (1+ j))))
     ;; (2) hop bao giao cua so (bat duong dai cat qua, khoi, OLE bao tron cua so)
     (setq m 0)
     (foreach it bbl
-      (if (gop-bb-hit (cdr it) win) (progn (ssadd (car it) un) (setq m (1+ m)))))
+      (if (gop-bb-hit (cdr it) win) (progn (setq hl (cons (car it) hl)) (setq m (1+ m)))))
     (gop-log (strcat "  cua so " (vl-princ-to-string (car win)) " -> " (vl-princ-to-string (cadr win))
-                     " ssget=" (itoa (if s (sslength s) 0)) " hopbao=" (itoa m) " tong-tich-luy=" (itoa (sslength un)))))
+                     " ssget=" (itoa (if s (sslength s) 0)) " hopbao=" (itoa m))))
+  ;; tap chon cuoi: DUNG THU TU BAN VE GOC (de WIPEOUT/khoi khong bi dao thu tu ve)
+  (setq un (ssadd) j 0)
+  (if allss
+    (while (< j (sslength allss))
+      (setq e (ssname allss j))
+      (if (member e hl) (ssadd e un))
+      (setq j (1+ j))))
   (if (and xmin (> (sslength un) 0))
     (progn
       (gop-log (strcat "Chon " (itoa (sslength un)) " doi tuong; vung " (rtos xmin 2 1) "," (rtos ymin 2 1) " -> " (rtos xmax 2 1) "," (rtos ymax 2 1)))
@@ -425,13 +434,61 @@
   (gop-setvar "CTAB" "Model")
   n)
 
+;; vung bao cua cac doi tuong tao sau doi tuong `last`
+(defun gop-newbbox (le / en bb r)
+  (setq en (if le (entnext le) (entnext)))
+  (while en
+    (setq r (vl-catch-all-apply 'gop-ent-bbox (list (entget en))))
+    (if (and r (not (vl-catch-all-error-p r))) (setq bb (gop-bb-union bb r)))
+    (setq en (entnext en)))
+  bb)
+
+;; moi xref co ten chua KHUNG (vd "!CC1 XREF KHUNG A3_final") deu tro ve khung da dien thong tin du an
+(defun gop-fix-frame-xrefs (path / b names nm)
+  (setq b (tblnext "BLOCK" T) names nil)
+  (while b
+    (if (and (/= 0 (logand 4 (cdr (assoc 70 b)))) (wcmatch (strcase (cdr (assoc 2 b))) "*KHUNG*"))
+      (setq names (cons (cdr (assoc 2 b)) names)))
+    (setq b (tblnext "BLOCK")))
+  (foreach nm names
+    (command "_.-XREF" "_P" nm path)
+    (command "_.-XREF" "_R" nm)
+    (gop-log (strcat "Xref khung [" nm "] -> " path)))
+  (if (null names) (gop-log "CANH BAO: khong co xref khung trong ban ve")))
+
+;; kiem tra sau gop: viewport nao khong co doi tuong trong cua so nhin thi canh bao
+(defun gop-verify (lays / allss bbl j e bb lay vps i ve win n ssx it)
+  (setq *gop-bbc* nil bbl nil j 0)
+  (setq allss (ssget "_X" '((410 . "Model"))))
+  (if allss
+    (while (< j (sslength allss))
+      (setq e (ssname allss j))
+      (setq bb (vl-catch-all-apply 'gop-ent-bbox (list (entget e))))
+      (if (and bb (not (vl-catch-all-error-p bb))) (setq bbl (cons (cons e bb) bbl)))
+      (setq j (1+ j))))
+  (foreach lay lays
+    (gop-setvar "CTAB" lay)
+    (setq vps (gop-viewports lay) i 0)
+    (if vps
+      (while (< i (sslength vps))
+        (setq ve (entget (ssname vps i)))
+        (if (not (gop-vp-paper-p ve))
+          (progn
+            (setq win (gop-vp-window ve) n 0 ssx (ssadd))
+            (foreach it bbl (if (gop-bb-hit (cdr it) win) (progn (ssadd (car it) ssx) (setq n (1+ n)))))
+            (gop-log (strcat "KIEM TRA [" lay "] vp" (itoa i) ": " (itoa n) " doi tuong trong cua so " (vl-princ-to-string (car win)) "->" (vl-princ-to-string (cadr win))))
+            (if (> n 0) (vl-catch-all-apply 'gop-hist (list ssx (strcat lay " vp" (itoa i))))
+              (gop-log (strcat "CANH BAO: layout [" lay "] viewport " (itoa i) " TRONG (khong co doi tuong trong vung nhin)")))))
+        (setq i (1+ i)))))
+  (gop-setvar "CTAB" "Model"))
+
 (defun gop-unique-name (nm / base k)
   (setq base nm k 1)
   (while (member (strcase nm) (mapcar 'strcase (gop-layoutlist)))
     (setq k (1+ k) nm (strcat base " (" (itoa k) ")")))
   nm)
 
-(defun gop-merge ( / ss n lay new before)
+(defun gop-merge ( / ss n lay new before le nb newlays)
   (setq *error* gop-err)
   (gop-init)
   ;; 1) don dep khung/model cua file nen
@@ -449,8 +506,11 @@
     (gop-log (strcat "=== Nguon " (nth 0 s) " ==="))
     (gop-setvar "CTAB" "Model")
     (gop-setvar "CLAYER" "0")
+    (setq le (entlast))
     (command "_.-INSERT" (nth 2 s) (list (nth 3 s) (nth 4 s) 0.0) 1 1 0)
     (command "_.EXPLODE" (entlast))
+    (setq nb (gop-newbbox le))
+    (gop-log (strcat "  Offset dx=" (rtos (nth 3 s) 2 1) " dy=" (rtos (nth 4 s) 2 1) "; vung noi dung moi thuc te: " (vl-princ-to-string nb)))
     (setq ss (ssget "_X" '((410 . "Model"))))
     (gop-log (strcat "  Da chen + ra model space; model co " (itoa (if ss (sslength ss) 0)) " doi tuong"))
     (vl-catch-all-apply 'gop-hist (list ss "Model sau chen"))
@@ -463,16 +523,14 @@
           (setq new (gop-unique-name (gop-safe-name (strcat (nth 0 s) " - " lay))))
           (command "_.-LAYOUT" "_R" lay new)
           (gop-log (strcat "  Layout -> [" new "]"))
+          (setq newlays (cons new newlays))
           (gop-shift-vps new (nth 3 s) (nth 4 s))))))
   ;; 4) xoa layout tam, sua duong dan xref khung
   (foreach l *gop-tmp* (command "_.-LAYOUT" "_D" l))
-  (foreach x *gop-xrefs*   ;; (ten duongdan)
-    (if (tblsearch "BLOCK" (car x))
-      (progn
-        (command "_.-XREF" "_P" (car x) (cadr x))
-        (command "_.-XREF" "_R" (car x))
-        (gop-log (strcat "Xref [" (car x) "] -> " (cadr x))))
-      (gop-log (strcat "Khong co xref [" (car x) "] trong ban ve"))))
+  (gop-fix-frame-xrefs (cadr (car *gop-xrefs*)))
+  ;; 4b) kiem tra: moi viewport phai co doi tuong trong cua so nhin
+  (gop-setvar "CTAB" "Model")
+  (vl-catch-all-apply 'gop-verify (list (reverse newlays)))
   ;; 5) don dep (tuy chon)
   (if *gop-purge*
     (progn (command "_.-PURGE" "_A" "*" "_N") (command "_.-PURGE" "_A" "*" "_N")))

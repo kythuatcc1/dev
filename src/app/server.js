@@ -86,7 +86,7 @@ const api = {
     fs.mkdirSync(b.outDir, { recursive: true });
     try {
       const r = await dwg.mergeDwg({ acCore: c.acCore, profile: c.acProfile, frame: b.frame, info: b.info, sources, outDir: b.outDir, outName: `BanVe-${slug(b.info.DuAn) || 'DuAn'}-${stamp()}`, purge: !!b.purge });
-      return { file: r.dwg, logs: r.logs };
+      return { file: r.dwg, logs: r.logs, warnings: r.warnings || [] };
     } catch (e) { const err = new Error(e.message); err.logs = e.logs; throw err; }
   },
 };

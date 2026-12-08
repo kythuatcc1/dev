@@ -159,7 +159,7 @@ async function exportDwg() {
   busy(true, 'Đang gộp bản vẽ bằng AutoCAD (có thể mất vài phút)…');
   try {
     const r = await api('POST', '/api/export-dwg', { sources, info: currentInfo(), frame: S.st.cfg.frame, outDir: $('#outDir').value });
-    showResult('ok', `Đã tạo bản vẽ: <b>${esc(r.file)}</b><br>${openLink(r.file, 'Mở thư mục chứa file')}<details><summary>Nhật ký</summary><pre>${esc(r.logs)}</pre></details>`);
+    showResult('ok', `Đã tạo bản vẽ: <b>${esc(r.file)}</b><br>${openLink(r.file, 'Mở thư mục chứa file')}${(r.warnings || []).length ? `<div class="result err"><b>Cảnh báo:</b><pre>${esc(r.warnings.join('\n'))}</pre></div>` : ''}<details><summary>Nhật ký</summary><pre>${esc(r.logs)}</pre></details>`);
   } catch (e) { showResult('err', `${esc(e.message)}${e.logs ? `<details open><summary>Nhật ký (gửi cho người phát triển)</summary><pre>${esc(e.logs)}</pre></details>` : ''}`); } finally { busy(false); }
 }
 
