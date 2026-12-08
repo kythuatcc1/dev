@@ -60,7 +60,8 @@
       (null ph) (<= ph 0.0)
       (and h (< (abs (- (/ h ph) 1.0)) 1e-4))))
 
-(defun gop-vp-off-p (e) (eq 0 (cdr (assoc 68 e))))
+;; accoreconsole doc group 68 khong tin cay (luon 0 voi layout khong hien hanh) -> khong dung de loc
+(defun gop-vp-off-p (e) nil)
 
 ;; cua so model ma viewport dang nhin (2 diem), co le 3%
 (defun gop-vp-window (e / c tg w h ph hw hh tw cx cy r)
