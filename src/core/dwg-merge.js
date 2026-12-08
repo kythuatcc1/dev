@@ -74,6 +74,7 @@ function runAcCore({ exe, dwg, workDir, name, job, call, timeoutMs = 30 * 60 * 1
   const out = path.join(workDir, `${name}.console.txt`);
   fs.writeFileSync(jobFile, job);
   fs.writeFileSync(scr, [`(load ${lispStr(fwd(LISP_FILE_TMP(workDir)))})`, `(load ${lispStr(fwd(jobFile))})`, call, '_.QUIT', '_Y', ''].join('\r\n'));
+  if (!fs.existsSync(exe)) return Promise.reject(new Error(`Không thấy accoreconsole.exe tại: ${exe}`));
   return new Promise((resolve, reject) => {
     const p = spawn(exe, ['/i', dwg, '/s', scr, '/l', 'en-US'], { windowsHide: true });
     const chunks = [];
@@ -81,8 +82,13 @@ function runAcCore({ exe, dwg, workDir, name, job, call, timeoutMs = 30 * 60 * 1
     p.stderr.on('data', (d) => chunks.push(d));
     const t = setTimeout(() => { p.kill(); reject(new Error(`accoreconsole quá ${timeoutMs / 1000}s (${name})`)); }, timeoutMs);
     p.on('error', (e) => { clearTimeout(t); reject(e); });
-    p.on('close', (code) => { clearTimeout(t); fs.writeFileSync(out, Buffer.concat(chunks)); resolve({ code, console: out }); });
+    p.on('close', (code) => { clearTimeout(t); const buf = Buffer.concat(chunks); fs.writeFileSync(out, buf); resolve({ code, console: out, text: decodeConsole(buf) }); });
   });
+}
+function decodeConsole(buf) {
+  const z = buf.slice(0, 400).filter((b) => b === 0).length;
+  const txt = z > 20 ? buf.toString('utf16le') : buf.toString('utf8');
+  return txt.length > 4000 ? txt.slice(0, 1500) + '\n...\n' + txt.slice(-2500) : txt;
 }
 const LISP_FILE_TMP = (workDir) => path.join(workDir, 'gopdwg.lsp');
 
@@ -104,8 +110,8 @@ async function listLayouts({ acCore, dwg }) {
   const dir = makeWorkDir();
   const src = path.join(dir, 'src.dwg'); fs.copyFileSync(dwg, src);
   const files = { log: path.join(dir, 'index.log'), done: path.join(dir, 'index.done'), index: path.join(dir, 'index.txt') };
-  await runAcCore({ exe: acCore, dwg: src, workDir: dir, name: 'index', job: jobIndex(files), call: '(gop-index)' });
-  if (!readDone(files.done)) throw new Error('Không đọc được danh sách layout.\n' + readLog(files.log));
+  const r = await runAcCore({ exe: acCore, dwg: src, workDir: dir, name: 'index', job: jobIndex(files), call: '(gop-index)' });
+  if (!readDone(files.done)) throw new Error(`Không đọc được danh sách layout (accoreconsole thoát mã ${r.code}).\n--- nhật ký ---\n${readLog(files.log)}\n--- console ---\n${r.text}\nThư mục làm việc: ${dir}`);
   return fs.readFileSync(files.index, 'utf8').split(/\r?\n/).filter(Boolean).map((l) => { const [i, n, ...t] = l.split('\t'); return { index: +i, viewports: +n, ten: t.join('\t') }; });
 }
 
@@ -124,7 +130,7 @@ async function mergeDwg(o) {
   const step = async (name, exe, dwg, job, call, doneFile, logFile) => {
     const r = await runAcCore({ exe, dwg, workDir: dir, name, job, call });
     const ok = readDone(doneFile);
-    logs.push(`--- ${name} (exit ${r.code}) ---\n${readLog(logFile)}`);
+    logs.push(`--- ${name} (exit ${r.code}) ---\n${readLog(logFile)}${ok ? '' : '\n--- console ---\n' + r.text}`);
     if (!ok) throw Object.assign(new Error(`Bước "${name}" thất bại.`), { logs: logs.join('\n') });
     return r;
   };
