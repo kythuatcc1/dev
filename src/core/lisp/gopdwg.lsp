@@ -108,6 +108,8 @@
   (gop-init)
   (setq all (gop-layoutlist) un (ssadd) n 0)
   (gop-setvar "CTAB" "Model")
+  (if (/= (strcase (getvar "CTAB")) "MODEL") (command "_.MODEL"))
+  (gop-log (strcat "CTAB hien tai: " (getvar "CTAB")))
   (foreach idx *gop-layouts*
     (setq lay (nth idx all))
     (if (null lay)
@@ -118,6 +120,12 @@
         (if vps
           (while (< i (sslength vps))
             (setq e (entget (ssname vps i)))
+            (gop-log (strcat "  vp" (itoa i) " id=" (vl-princ-to-string (cdr (assoc 69 e)))
+                             " status=" (vl-princ-to-string (cdr (assoc 68 e)))
+                             " rong=" (vl-princ-to-string (cdr (assoc 40 e))) " cao=" (vl-princ-to-string (cdr (assoc 41 e)))
+                             " caonhin=" (vl-princ-to-string (cdr (assoc 45 e)))
+                             " tam12=" (vl-princ-to-string (cdr (assoc 12 e))) " dich17=" (vl-princ-to-string (cdr (assoc 17 e)))
+                             " paper=" (if (gop-vp-paper-p e) "co" "khong") " off=" (if (gop-vp-off-p e) "co" "khong")))
             (if (and (not (gop-vp-paper-p e)) (not (gop-vp-off-p e)))
               (progn
                 (setq win (gop-vp-window e))
@@ -126,8 +134,16 @@
                       xmax (if xmax (max xmax (car (cadr win))) (car (cadr win)))
                       ymax (if ymax (max ymax (cadr (cadr win))) (cadr (cadr win))))
                 (setq s (ssget "_C" (car win) (cadr win)) j 0)
+                (gop-log (strcat "    cua so " (vl-princ-to-string (car win)) " -> " (vl-princ-to-string (cadr win))
+                                 " chon duoc " (itoa (if s (sslength s) 0))))
                 (if s (while (< j (sslength s)) (ssadd (ssname s j) un) (setq j (1+ j))))))
             (setq i (1+ i)))))))
+;; du phong: chon theo cua so khong duoc -> lay toan bo model space (nang hon nhung chay duoc)
+  (if (and xmin (= (sslength un) 0))
+    (progn
+      (gop-log "Chon theo cua so khong duoc doi tuong nao; DU PHONG: lay toan bo model space")
+      (setq s (ssget "_X" '((410 . "Model"))) j 0)
+      (if s (while (< j (sslength s)) (ssadd (ssname s j) un) (setq j (1+ j))))))
   (if (and xmin (> (sslength un) 0))
     (progn
       (gop-log (strcat "Chon " (itoa (sslength un)) " doi tuong; vung " (rtos xmin 2 1) "," (rtos ymin 2 1) " -> " (rtos xmax 2 1) "," (rtos ymax 2 1)))
