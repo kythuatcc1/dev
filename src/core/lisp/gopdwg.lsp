@@ -63,20 +63,30 @@
 ;; group 68 chi tin cay khi viewport da nap (id>1, tuc layout dang hien hanh); chua nap thi id=0 status=0 -> khong ket luan
 (defun gop-vp-off-p (e / id) (setq id (cdr (assoc 69 e))) (and id (> id 1) (eq 0 (cdr (assoc 68 e)))))
 
-;; vung bao (xmin ymin xmax ymax) cua tap chon, qua vla-getboundingbox; nil neu khong tinh duoc
-(defun gop-ss-bbox (ss / i k x0 y0 x1 y1 r)
-  (setq i 0 k 0)
+;; chan doan khong dung ActiveX: min/max diem group 10 cua cac doi tuong model, va so doi tuong co diem 10 nam trong tung cua so
+(defun gop-pt-diag (ss wins / i e p x0 y0 x1 y1 k cnt w)
+  (setq i 0 k 0 cnt (mapcar '(lambda (w) 0) wins))
   (while (< i (sslength ss))
-    (setq r (vl-catch-all-apply
-      '(lambda ( / o mn mx)
-         (setq o (vlax-ename->vla-object (ssname ss i)))
-         (vla-getboundingbox o 'mn 'mx)
-         (setq mn (vlax-safearray->list mn) mx (vlax-safearray->list mx))
-         (setq x0 (if x0 (min x0 (car mn)) (car mn)) y0 (if y0 (min y0 (cadr mn)) (cadr mn))
-               x1 (if x1 (max x1 (car mx)) (car mx)) y1 (if y1 (max y1 (cadr mx)) (cadr mx)))
-         (setq k (1+ k)))))
+    (setq e (entget (ssname ss i)) p (cdr (assoc 10 e)))
+    (if (and p (= (type p) 'LIST) (numberp (car p)) (numberp (cadr p)))
+      (progn
+        (setq k (1+ k))
+        (setq x0 (if x0 (min x0 (car p)) (car p)) y0 (if y0 (min y0 (cadr p)) (cadr p))
+              x1 (if x1 (max x1 (car p)) (car p)) y1 (if y1 (max y1 (cadr p)) (cadr p)))
+        (setq cnt (mapcar '(lambda (w c)
+                             (if (and (>= (car p) (car (car w))) (<= (car p) (car (cadr w)))
+                                      (>= (cadr p) (cadr (car w))) (<= (cadr p) (cadr (cadr w))))
+                               (1+ c) c))
+                          wins cnt))))
     (setq i (1+ i)))
-  (if x0 (list x0 y0 x1 y1 k)))
+  (gop-log (strcat "Diem group10: " (itoa k) " doi tuong co diem; min=" (vl-princ-to-string (list x0 y0)) " max=" (vl-princ-to-string (list x1 y1))))
+  (gop-log (strcat "So doi tuong co diem 10 trong tung cua so: " (vl-princ-to-string cnt)))
+  k)
+
+(defun gop-vp-center (ent / e c tg)
+  (setq e (entget ent) c (cdr (assoc 12 e)) tg (cdr (assoc 17 e)))
+  (list (+ (car c) (if tg (car tg) 0.0)) (+ (cadr c) (if tg (cadr tg) 0.0))))
+(defun gop-close (a b) (and (< (abs (- (car a) (car b))) 1.0) (< (abs (- (cadr a) (cadr b))) 1.0)))
 
 (defun gop-vp-window (e / c tg w h ph hw hh tw cx cy r)
   (setq c (cdr (assoc 12 e)) tg (cdr (assoc 17 e))
@@ -156,16 +166,7 @@
     (if (or (= 1 (logand 1 (cdr (assoc 70 lyr)))) (< (cdr (assoc 62 lyr)) 0)) (setq fz (1+ fz)))
     (setq lyr (tblnext "LAYER")))
   (gop-log (strcat "So layer dong bang/tat: " (itoa fz)))
-  (setq bb nil)
-  (if allss
-    (vl-catch-all-apply
-      '(lambda ()
-         (setq bb (gop-ss-bbox allss))
-         (gop-log (strcat "Vung bao model: " (vl-princ-to-string bb)))
-         (if bb
-           (progn
-             (setq cw (ssget "_C" (list (- (car bb) 10.0) (- (cadr bb) 10.0) 0.0) (list (+ (caddr bb) 10.0) (+ (cadddr bb) 10.0) 0.0)))
-             (gop-log (strcat "Thu ssget _C toan vung: " (itoa (if cw (sslength cw) 0)) " doi tuong")))))))
+  (if allss (vl-catch-all-apply 'gop-pt-diag (list allss (mapcar 'gop-vp-window (reverse vl)))))
   ;; pha B: chon trong model theo cua so tung viewport
   (foreach e (reverse vl)
     (setq win (gop-vp-window e))
@@ -177,13 +178,6 @@
     (gop-log (strcat "  cua so " (vl-princ-to-string (car win)) " -> " (vl-princ-to-string (cadr win))
                      " chon duoc " (itoa (if s (sslength s) 0))))
     (if s (while (< j (sslength s)) (ssadd (ssname s j) un) (setq j (1+ j)))))
-  ;; du phong: cua so khong chon duoc gi -> lay toan bo model, vung lay theo doi tuong that
-  (if (and xmin (= (sslength un) 0) allss bb (< (- (caddr bb) (car bb)) (* 6.0 (- xmax xmin))) (< (- (cadddr bb) (cadr bb)) (* 6.0 (- ymax ymin))))
-    (progn
-      (gop-log "Chon theo cua so khong duoc doi tuong nao; DU PHONG: lay toan bo model space")
-      (setq j 0)
-      (while (< j (sslength allss)) (ssadd (ssname allss j) un) (setq j (1+ j)))
-      (if bb (setq xmin (car bb) ymin (cadr bb) xmax (caddr bb) ymax (cadddr bb)))))
   (if (and xmin (> (sslength un) 0))
     (progn
       (gop-log (strcat "Chon " (itoa (sslength un)) " doi tuong; vung " (rtos xmin 2 1) "," (rtos ymin 2 1) " -> " (rtos xmax 2 1) "," (rtos ymax 2 1)))
@@ -241,7 +235,28 @@
   (if (findfile *gop-out*) (gop-done ok) (gop-done nil)))
 
 ;; ---------------------------------------------------------------- gop
-(defun gop-shift-vps (lay dx dy / ss i ent e c tg e2 n ok)
+(defun gop-vp-try (ent dx dy mode / e c fl e2 want h vid r)
+  (setq e (entget ent) c (cdr (assoc 12 e)) fl (cdr (assoc 90 e)) h (cdr (assoc 45 e)) vid (cdr (assoc 69 e)))
+  (setq want (list (+ (car (gop-vp-center ent)) dx) (+ (cadr (gop-vp-center ent)) dy)))
+  (cond
+    ((= mode 1)
+     (setq e2 (subst (cons 12 (list (+ (car c) dx) (+ (cadr c) dy) (if (caddr c) (caddr c) 0.0))) (assoc 12 e) e))
+     (setq r (vl-catch-all-apply 'entmod (list e2))))
+    ((= mode 2)
+     (setq e2 (subst (cons 12 (list (+ (car c) dx) (+ (cadr c) dy) (if (caddr c) (caddr c) 0.0))) (assoc 12 e) e))
+     (if (and fl (/= 0 (logand fl 16384))) (setq e2 (subst (cons 90 (- fl 16384)) (assoc 90 e2) e2)))
+     (setq r (vl-catch-all-apply 'entmod (list e2))))
+    ((= mode 3)
+     (setq r (vl-catch-all-apply
+               '(lambda ()
+                  (command "_.MSPACE")
+                  (setvar "CVPORT" vid)
+                  (command "_.ZOOM" "_C" (list (car want) (cadr want) 0.0) h)
+                  (command "_.PSPACE")))))
+    (T nil))
+  (gop-close (gop-vp-center ent) want))
+
+(defun gop-shift-vps (lay dx dy / ss i ent e n ok m fl)
   (gop-setvar "CTAB" lay)
   (gop-log (strcat "  CTAB=" (getvar "CTAB")))
   (setq ss (gop-viewports lay) i 0 n 0)
@@ -250,15 +265,15 @@
       (setq ent (ssname ss i) e (entget ent))
       (if (not (gop-vp-paper-p e))
         (progn
-          (setq c (cdr (assoc 12 e)) tg (cdr (assoc 17 e)) ok nil)
-          (setq e2 (subst (cons 12 (list (+ (car c) dx) (+ (cadr c) dy) (if (caddr c) (caddr c) 0.0))) (assoc 12 e) e))
-          (if (entmod e2) (setq ok T)
-            ;; du phong: dich diem nhin (17) thay vi tam (12)
-            (if (and tg (not (vl-catch-all-error-p
-                  (vl-catch-all-apply 'vla-put-target
-                    (list (vlax-ename->vla-object ent) (vlax-3d-point (list (+ (car tg) dx) (+ (cadr tg) dy) (caddr tg))))))))
-              (setq ok T)))
-          (if ok (setq n (1+ n)) (gop-log (strcat "  Khong dich duoc viewport " (itoa i) " trong [" lay "]")))))
+          (setq fl (cdr (assoc 90 e)) ok nil m 1)
+          (gop-log (strcat "  vp" (itoa i) " id=" (vl-princ-to-string (cdr (assoc 69 e))) " co90=" (vl-princ-to-string fl)
+                           " layer=" (vl-princ-to-string (cdr (assoc 8 e)))
+                           " entmod-khong-doi=" (if (vl-catch-all-error-p (vl-catch-all-apply 'entmod (list e))) "LOI" (if (entmod e) "ok" "nil"))))
+          (while (and (not ok) (<= m 3))
+            (setq ok (gop-vp-try ent dx dy m))
+            (gop-log (strcat "    cach " (itoa m) (if ok " -> DICH DUOC" " -> khong duoc")))
+            (setq m (1+ m)))
+          (if ok (setq n (1+ n)))))
       (setq i (1+ i))))
   (gop-log (strcat "  Da dich " (itoa n) " viewport trong [" lay "]"))
   (gop-setvar "CTAB" "Model")
