@@ -17,9 +17,9 @@ namespace CadToEtabs.AutoCad
             _colB = Txt("400"), _colH = Txt("800"), _wall = Txt("200"), _beamB = Txt("300"), _beamH = Txt("600"),
             _slab = Txt("150"), _pat = Txt("BW"), _val = Txt("3"), _loadH = Txt("1"), _fac = Txt("1");
         readonly CheckBox _fromCad = new CheckBox { Text = "Cột: lấy kích thước từ hình CAD", Checked = true, AutoSize = true };
-        readonly CheckBox _auto = new CheckBox { Text = "Tự đẩy CAD → ETABS khi sửa bản vẽ", AutoSize = true };
-        readonly CheckBox _delEtabs = new CheckBox { Text = "Xoá ở CAD thì xoá luôn bên ETABS", AutoSize = true };
-        readonly CheckBox _autoNew = new CheckBox { Text = "Vẽ thêm trong CAD (đúng layer) → tự dựng bên ETABS", AutoSize = true };
+        readonly CheckBox _auto = new CheckBox { Text = "Tự cập nhật ETABS khi sửa / di chuyển / xoá trong CAD (đối tượng đã liên kết, không cần layer)", AutoSize = true, Checked = true };
+        readonly CheckBox _delEtabs = new CheckBox { Text = "Xoá ở CAD thì xoá luôn bên ETABS", AutoSize = true, Checked = true };
+        readonly CheckBox _autoNew = new CheckBox { Text = "Vẽ MỚI trên layer đã chọn → tự dựng bên ETABS", AutoSize = true };
         readonly ComboBox _lyCol = Combo(true), _lyBeam = Combo(true), _lyWall = Combo(true), _lySlab = Combo(true), _lySpring = Combo(true);
         readonly CheckBox _kCol = new CheckBox { Text = "Cột", Checked = true, AutoSize = true }, _kWall = new CheckBox { Text = "Vách", Checked = true, AutoSize = true },
             _kBeam = new CheckBox { Text = "Dầm", Checked = true, AutoSize = true }, _kSlab = new CheckBox { Text = "Sàn", Checked = true, AutoSize = true },
@@ -88,8 +88,9 @@ namespace CadToEtabs.AutoCad
             Wide(Btn("ETABS → CAD (sửa hình đã liên kết)", "CE_LAY"));
             Wide(Btn("Nhập đối tượng có sẵn của tầng từ ETABS", "CE_NHAP"));
             Wide(Btn("Xoá liên kết các đối tượng đã chọn", "CE_XOALK"));
-            _auto.CheckedChanged += (s2, e2) => AutoSyncChanged?.Invoke(_auto.Checked || _autoNew.Checked);
-            _autoNew.CheckedChanged += (s2, e2) => AutoSyncChanged?.Invoke(_auto.Checked || _autoNew.Checked);
+            _auto.CheckedChanged += (s2, e2) => { AutoSyncChanged?.Invoke(_auto.Checked || _autoNew.Checked); try { Read(false); SettingsStore.Save(Read(false)); } catch { } };
+            _delEtabs.CheckedChanged += (s2, e2) => { try { SettingsStore.Save(Read(false)); } catch { } };
+            _autoNew.CheckedChanged += (s2, e2) => { AutoSyncChanged?.Invoke(_auto.Checked || _autoNew.Checked); try { SettingsStore.Save(Read(false)); } catch { } };
             Head("Tự dựng khi vẽ thêm (theo layer)");
             Row("Layer cột", _lyCol); Row("Layer dầm", _lyBeam); Row("Layer vách", _lyWall);
             Row("Layer sàn", _lySlab); Row("Layer lò xo", _lySpring);
@@ -121,6 +122,7 @@ namespace CadToEtabs.AutoCad
                 BeamB = D(_beamB.Text, "Dầm b"), BeamH = D(_beamH.Text, "Dầm h"), SlabT = D(_slab.Text, "Sàn dày"),
                 ColumnSizeFromCad = _fromCad.Checked, PointSpring = _spring.Text,
                 LoadPattern = _pat.Text.Trim(), LoadMode = (LoadMode)_mode.SelectedIndex,
+                AutoPush = _auto.Checked, DeleteInEtabs = _delEtabs.Checked, AutoNew = _autoNew.Checked,
                 SyncColumn = _kCol.Checked, SyncWall = _kWall.Checked, SyncBeam = _kBeam.Checked, SyncSlab = _kSlab.Checked, SyncSpring = _kSpring.Checked,
                 LayerColumn = _lyCol.Text, LayerBeam = _lyBeam.Text, LayerWall = _lyWall.Text, LayerSlab = _lySlab.Text, LayerSpring = _lySpring.Text,
                 LoadValue = D(_val.Text, "Giá trị tải"), LoadHeight = D(_loadH.Text, "Chiều cao tải"), LoadFactor = D(_fac.Text, "Hệ số"),
@@ -139,6 +141,7 @@ namespace CadToEtabs.AutoCad
             _wall.Text = s.WallT.ToString(CultureInfo.InvariantCulture);
             _beamB.Text = s.BeamB.ToString(CultureInfo.InvariantCulture); _beamH.Text = s.BeamH.ToString(CultureInfo.InvariantCulture);
             _slab.Text = s.SlabT.ToString(CultureInfo.InvariantCulture);
+            _auto.Checked = s.AutoPush; _delEtabs.Checked = s.DeleteInEtabs; _autoNew.Checked = s.AutoNew;
             _kCol.Checked = s.SyncColumn; _kWall.Checked = s.SyncWall; _kBeam.Checked = s.SyncBeam; _kSlab.Checked = s.SyncSlab; _kSpring.Checked = s.SyncSpring;
             _lyCol.Text = s.LayerColumn; _lyBeam.Text = s.LayerBeam; _lyWall.Text = s.LayerWall; _lySlab.Text = s.LayerSlab; _lySpring.Text = s.LayerSpring;
             _fromCad.Checked = s.ColumnSizeFromCad; _spring.Text = s.PointSpring; _pat.Text = s.LoadPattern;

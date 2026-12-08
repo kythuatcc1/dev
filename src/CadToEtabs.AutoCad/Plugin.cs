@@ -48,6 +48,8 @@ namespace CadToEtabs.AutoCad
                 _panel.AutoSyncChanged += SetAutoSync;
                 _palette = new PaletteSet("CAD → ETABS") { Size = new System.Drawing.Size(340, 900), DockEnabled = DockSides.Left | DockSides.Right };
                 _palette.Add("Dựng mô hình", _panel);
+                Application.DocumentManager.DocumentActivated += (o, e) => { if (_panel != null) SetAutoSync(_panel.AutoSync || _panel.AutoCreate); };
+                SetAutoSync(_panel.AutoSync || _panel.AutoCreate);   // mặc định bật: sửa / di chuyển / xoá trong CAD → ETABS tự theo
             }
             _palette.Visible = true;
         }
@@ -108,7 +110,7 @@ namespace CadToEtabs.AutoCad
 
         void Sync(SyncMode mode) => Guard(() => RunSync(mode, null));
 
-        static void RunSync(SyncMode mode, ISet<string> only)
+        static void RunSync(SyncMode mode, ISet<string> only, bool quiet = false)
         {
             if (_panel == null) throw new InvalidOperationException("Mở bảng điều khiển trước (CETABS).");
             var doc = Application.DocumentManager.MdiActiveDocument; var db = doc.Database;
@@ -136,7 +138,7 @@ namespace CadToEtabs.AutoCad
                 }
                 LinkStorage.Save(db, store); RefreshLinked(store);
                 rep.Messages.InsertRange(0, new HashSet<string>(warnings));
-                Report(rep.ToString());
+                if (!quiet || rep.Pushed + rep.Pulled + rep.DeletedInEtabs + rep.Conflicts > 0 || rep.Messages.Count > 0) Report(rep.ToString());
             }
         }
 
@@ -165,7 +167,7 @@ namespace CadToEtabs.AutoCad
             RefreshLinked(LinkStorage.Load(doc.Database));
             _watched = doc;
             doc.Database.ObjectModified += OnModified; doc.Database.ObjectErased += OnErased; doc.Database.ObjectAppended += OnAppended; doc.CommandEnded += OnCommandEnded;
-            Msg("Đã bật đồng bộ tự động.");
+            Msg("Đồng bộ tự động đang bật (CAD sửa / di chuyển / xoá → ETABS cập nhật theo).");
         }
 
         static readonly HashSet<string> _pending = new HashSet<string>();   // đối tượng mới vẽ, chờ tự dựng
@@ -201,7 +203,7 @@ namespace CadToEtabs.AutoCad
                 if (_pending.Count > 0 && _panel.AutoCreate)
                 { var n = new HashSet<string>(_pending); _pending.Clear(); AutoCreate(n); }
                 if (_dirty.Count > 0 && _panel.AutoSync)
-                { var only = new HashSet<string>(_dirty); _dirty.Clear(); RunSync(SyncMode.CadToEtabs, only); }
+                { var only = new HashSet<string>(_dirty); _dirty.Clear(); RunSync(SyncMode.CadToEtabs, only, true); }
             }
             catch (Exception ex) { _busy = false; Report("Tự đồng bộ lỗi: " + ex.Message); }
             _dirty.Clear();

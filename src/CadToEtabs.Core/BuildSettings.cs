@@ -42,6 +42,11 @@ namespace CadToEtabs.Core
         /// <summary>Sai số hình học khi so khớp dầm ETABS với đường CAD (m).</summary>
         public double MatchTolerance = 0.01;
 
+        // Tự động (lưu cùng thông số): đẩy CAD → ETABS khi sửa / di chuyển / xoá đối tượng đã liên kết (không cần layer)
+        public bool AutoPush = true, DeleteInEtabs = true;
+        /// <summary>Tự dựng đối tượng MỚI vẽ trên các layer đã chọn (cần ánh xạ layer).</summary>
+        public bool AutoNew = false;
+
         // Loại cấu kiện được đồng bộ / tự dựng / nhập (bỏ chọn = bỏ qua loại đó)
         public bool SyncColumn = true, SyncWall = true, SyncBeam = true, SyncSlab = true, SyncSpring = true;
 
