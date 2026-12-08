@@ -107,3 +107,41 @@ def test_strips():
     assert a[:2] == ["CS1", 0.0] and a[2:5] == [-100.0, -100.0, 80.0]
     assert b[3] == 70.0 and b[4] == -35.0             # 2 ban ghi cung tram -> bao
     assert a[5] == -50.0 and a[7] == 0.0               # NH co du lieu, DH trong -> 0
+
+
+class BeamDB:
+    def __init__(s): s.combos = None
+    def SetLoadCasesSelectedForDisplay(s, l): return 0
+    def SetLoadCombinationsSelectedForDisplay(s, l): s.combos = list(l); return 0
+    def GetAvailableTables(s, a, b, c, d):
+        return (2, ["Element Forces - Beams", "Frame Assignments - Section Properties"], ["Beam Forces", "Frame Assignments - Sections"], [1, 1], 0)
+    def GetTableForDisplayArray(s, key, fk, grp, ver, f, n, d):
+        if key == "Element Forces - Beams":
+            F = ["Story", "Beam", "UniqueName", "OutputCase", "Station", "P", "V2", "V3", "T", "M2", "M3"]
+            rows = [["L1", "B1", "50", "TH1", "0.1", "3", "-33", "0.07", "-1.2", "-0.6", "-16"],
+                    ["L1", "B1", "50", "TH1", "2.35", "3", "4.5", "0.07", "-1.2", "-0.7", "16"],
+                    ["L1", "B9", "51", "TH1", "0.1", "3", "-1", "0.07", "-1.2", "-0.6", "-2"]]
+        else:
+            F = ["Story", "Label", "UniqueName", "DesignType", "SectionType", "AnalysisSection", "DesignProcedure", "DesignSection"]
+            rows = [["L1", "B1", "50", "Concrete Rectangular", "N.A.", "D200X350", "N.A.", "D200X350"],
+                    ["L1", "B9", "51", "Concrete Rectangular", "N.A.", "D200X400", "N.A.", "D200X400"],
+                    ["L1", "C1", "9", "Concrete Rectangular", "N.A.", "D300X300", "N.A.", "D300X300"]]
+        flat = [c for r in rows for c in r]
+        return (F, 1, F, len(rows), flat, 0)
+
+def test_beamdata():
+    class M(Model):
+        DatabaseTables = BeamDB()
+        class SelectObj:
+            @staticmethod
+            def GetSelected(a, b, c): return (0, [], [], 0)
+    forces, assign = eb.beam_tables(M(), {"CD": ["TH1"], "NH": [], "DH": [], "cface": 0.0})
+    assert len(assign) == 2 and assign[0][:3] == ["L1", "B1", "50"] and assign[1][7] == "D200X400"   # cot C1 khong co luc -> bo
+    assert len(forces) == 3 and forces[0][:4] == ["L1", "B1", "TH1", 0.1] and forces[1][9] == 16.0
+    # chon dam trong ETABS -> chi lay dam do
+    class M2(M):
+        class SelectObj:
+            @staticmethod
+            def GetSelected(a, b, c): return (1, [2], ["51"], 0)
+    f2, a2 = eb.beam_tables(M2(), {"CD": ["TH1"], "NH": [], "DH": [], "cface": 0.0})
+    assert [a[1] for a in a2] == ["B9"] and len(f2) == 1

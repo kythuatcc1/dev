@@ -7,6 +7,7 @@ Lenh:
   extract --cfg cfg.txt --out out.csv   lay b,h,L va noi luc Start/Mid/End cua dam
   tables  --out tables.txt              liet ke bang du lieu ETABS co chu 'Strip' (kiem tra ten bang)
   strips  --cfg cfg.txt --out out.csv   lay M, V theo tram cua cac Design Strip (bang Strip Forces)
+  beamdata --cfg cfg.txt --out forces.csv --out2 assign.csv   bang 'Beam Forces' + 'Frame Assignments - Sections' (thay cho copy/paste tu ETABS)
 
 cfg.txt: moi dong  key=value ; key = cface (m) | CD | NH | DH | table  (CD/NH/DH co the lap nhieu dong)
 Don vi doc tu ETABS: kN, m (tu dong dat roi tra lai don vi cu).
@@ -267,6 +268,79 @@ def extract_strips(sm, cfg):
     return lines, table
 
 
+# --------------------------------------------------------------------------- Beam Forces + Frame Assignments (thay copy/paste)
+def table_key(sm, names, hints):
+    tabs = list_tables(sm)
+    norm = lambda t: " ".join(t.lower().replace(":", " ").split())
+    for k, nm in tabs:
+        if norm(nm) in names or norm(k) in names:
+            return k
+    for k, nm in tabs:
+        if any(h in norm(k) or h in norm(nm) for h in hints):
+            return k
+    raise BridgeError("Khong tim thay bang %s. Cac bang co 'Beam'/'Frame': %s" % (sorted(names)[0],
+                      "; ".join("%s (%s)" % t for t in tabs if "beam" in (t[0] + t[1]).lower() or "frame assign" in (t[0] + t[1]).lower())))
+
+
+def selected_unique_names(sm):
+    (n, types, names), _ = out(sm.SelectObj.GetSelected(0, [], []), 3)
+    return {nm for t, nm in zip(types or [], names or []) if t == 2}
+
+
+def beam_tables(sm, cfg):
+    """-> (forces_rows, assign_rows) giong 2 bang copy tu ETABS:
+    forces: Story, Beam, Output Case, Station, P, V2, V3, T, M2, M3
+    assign: Story, Label, Unique Name, Design Type, Section Type, Analysis Section, Design Procedure, Design Section"""
+    if not sm.GetModelIsLocked():
+        raise BridgeError("Mo hinh chua chay phan tich (chua khoa). Hay Run Analysis trong ETABS truoc.")
+    if not cfg["CD"]:
+        raise BridgeError("Chua chon combo (cot 'Chon' trong sheet ETABS API).")
+    old_units = sm.GetPresentUnits()
+    sm.SetPresentUnits(KN_M_C)
+    try:
+        kf = table_key(sm, {"beam forces", "element forces - beams"}, ["element forces - beams"])
+        ka = table_key(sm, {"frame assignments - sections", "frame assignments - section properties"}, ["frame assignments - section"])
+        db = sm.DatabaseTables
+        try:
+            db.SetLoadCasesSelectedForDisplay([])
+        except Exception:
+            pass
+        db.SetLoadCombinationsSelectedForDisplay(list(cfg["CD"]))
+        ff, fr = read_table(sm, kf)
+        fa, ar = read_table(sm, ka)
+        sel = selected_unique_names(sm)
+    finally:
+        sm.SetPresentUnits(old_units)
+    c = lambda fields, *cand: pick_col(fields, *cand)
+    iS, iB, iC, iSt = c(ff, "Story"), c(ff, "Beam", "Label", "Name"), c(ff, "OutputCase", "Output Case"), c(ff, "Station")
+    iV2, iT, iM3 = c(ff, "V2"), c(ff, "T"), c(ff, "M3")
+    iP, iV3, iM2 = c(ff, "P"), c(ff, "V3"), c(ff, "M2")
+    jS, jL, jU = c(fa, "Story"), c(fa, "Label"), c(fa, "UniqueName", "Unique Name")
+    jD = pick_col(fa, "DesignType", "Design Type")
+    jT = pick_col(fa, "SectionType", "Section Type")
+    jA = pick_col(fa, "AnalysisSection", "Analysis Section", "Section")
+    jP = pick_col(fa, "DesignProcedure", "Design Procedure")
+    jDs = pick_col(fa, "DesignSection", "Design Section", "Section")
+    have = {(r[iS], r[iB]) for r in fr}
+    assign = []
+    for r in ar:
+        if (r[jS], r[jL]) not in have:
+            continue
+        if sel and r[jU] not in sel:
+            continue
+        assign.append([r[jS], r[jL], r[jU], r[jD], r[jT], r[jA], r[jP], r[jDs]])
+    keep = {(a[0], a[1]) for a in assign}
+    forces = []
+    for r in fr:
+        if (r[iS], r[iB]) not in keep:
+            continue
+        try:
+            forces.append([r[iS], r[iB], r[iC], round(float(r[iSt]), 4)] + [float(r[i]) for i in (iP, iV2, iV3, iT, iM2, iM3)])
+        except ValueError:
+            continue
+    return forces, assign
+
+
 # --------------------------------------------------------------------------- file I/O
 def read_cfg(path):
     cfg = {"cface": 0.0, "CD": [], "NH": [], "DH": []}
@@ -297,9 +371,10 @@ def write_csv(path, lines):
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["ping", "combos", "extract", "tables", "strips"])
+    ap.add_argument("cmd", choices=["ping", "combos", "extract", "tables", "strips", "beamdata"])
     ap.add_argument("--out", required=True)
     ap.add_argument("--cfg")
+    ap.add_argument("--out2")
     a = ap.parse_args(argv)
     try:
         sm = connect()
@@ -313,6 +388,11 @@ def main(argv=None):
         elif a.cmd == "tables":
             with open(a.out, "w", encoding="cp1252", errors="replace") as f:
                 f.write("\r\n".join("%s | %s" % t for t in list_tables(sm) if "strip" in (t[0] + t[1]).lower()))
+        elif a.cmd == "beamdata":
+            forces, assign = beam_tables(sm, read_cfg(a.cfg))
+            write_csv(a.out, forces)
+            write_csv(a.out2, assign)
+            print("forces=%d beams=%d" % (len(forces), len(assign)))
         elif a.cmd == "strips":
             lines, table = extract_strips(sm, read_cfg(a.cfg))
             write_csv(a.out, lines)
