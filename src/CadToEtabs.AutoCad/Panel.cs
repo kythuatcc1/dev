@@ -96,7 +96,7 @@ namespace CadToEtabs.AutoCad
             Row("Layer sàn", _lySlab); Row("Layer lò xo", _lySpring);
             Wide(_autoNew); Wide(_auto); Wide(_delEtabs);
 
-            Controls.Add(t); Controls.Add(_status); Controls.Add(refresh);
+            Controls.Add(t); Controls.Add(_hb); Controls.Add(_status); Controls.Add(refresh);
             Apply(SettingsStore.Load());
         }
 
@@ -159,7 +159,9 @@ namespace CadToEtabs.AutoCad
             { var keep = c.Text; c.Items.Clear(); c.Items.AddRange(arr); c.Text = keep; }
         }
 
+        readonly Label _hb = new Label { AutoSize = false, Height = 34, Dock = DockStyle.Top, ForeColor = Color.DimGray };
         public void SetStatus(string text) { _status.Text = text; }
+        public void SetHeartbeat(string text) { _hb.Text = text; }
 
         void Run(string cmd)
         {

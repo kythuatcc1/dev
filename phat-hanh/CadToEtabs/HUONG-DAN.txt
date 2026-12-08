@@ -1,10 +1,14 @@
-CAD -> ETABS (ban 9)
+CAD -> ETABS (ban 10)
 net48 = AutoCAD 2022-2024 | net8.0-windows = 2025-2026 | net10.0-windows = 2027
 
-Sua trong ban 9 - UNDO:
- - Bang lien ket luu trong DWG khong con nam trong lich su Undo cua CAD (truoc day Undo lui ca bang lien ket nen ETABS khong theo kip,
-   va ghi bang sau Undo con lam mat Redo).
- - Che do tu cap nhat (CAD -> ETABS) coi CAD la chuan: sau Undo, neu ETABS thieu doi tuong hoac lech vi tri so voi CAD thi tu dua ve dung nhu CAD.
- - Dung cho: Undo xoa, Undo di chuyen/sua, Undo viec vua Assign, Redo.
-Dieu kien: mo bang CETABS, ETABS dang mo, tick "Tu cap nhat ETABS khi sua/di chuyen/xoa trong CAD" (mac dinh bat).
-Loi: CE_THAMDO, gui %TEMP%\CadToEtabs-nhatky.txt + anh thong bao.
+Sua trong ban 10 - XOA khong dong bo:
+ - Viec kiem tra + dong bo duoc lam luc AutoCAD ranh (Idle) thay vi ngay trong su kien ket thuc lenh.
+ - Duoi bang co dong chu xam "Tu cap nhat (lan N) lenh ERASE: k thay doi / M theo doi" - cho biet moi lenh co duoc nhan hay khong.
+ - Lenh moi CE_KIEMTRA: in ra tinh trang (bat/tat, so doi tuong theo doi, lenh cuoi nhan duoc, ket qua cuoi).
+ - CE_THAMDO: ghi nhat ky day du (gom su kien lenh va moi loi goi ETABS).
+
+NEU XOA VAN KHONG DONG BO, hay gui:
+  1) anh chup bang (2 dong chu: trang thai + dong xam),
+  2) ket qua lenh CE_KIEMTRA sau khi xoa,
+  3) file %TEMP%\CadToEtabs-nhatky.txt (sau khi chay CE_THAMDO).
+Dieu kien: mo bang CETABS truoc, ETABS dang mo, tick "Tu cap nhat ETABS..." va "Xoa o CAD thi xoa luon ben ETABS".

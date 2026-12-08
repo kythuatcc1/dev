@@ -233,25 +233,59 @@ namespace CadToEtabs.AutoCad
         static void OnModified(object s, ObjectEventArgs e) => Touch(e.DBObject);
         static void OnErased(object s, ObjectErasedEventArgs e) { if (e.Erased) Touch(e.DBObject); else MaybePending(e.DBObject); }
 
+        static string _lastEvent = "(chưa có)", _lastResult = "(chưa chạy)";
+        static int _checks;
+        static bool _queued;
+
         static void OnCommandEnded(object s, CommandEventArgs e)
         {
+            _lastEvent = $"{DateTime.Now:HH:mm:ss} {e.GlobalCommandName}";
+            ComInterop.Log("Sự kiện lệnh kết thúc: " + e.GlobalCommandName);
             if (_busy || _panel == null) return;
             if (e.GlobalCommandName.StartsWith("CE_", StringComparison.OrdinalIgnoreCase)) { _dirty.Clear(); _pending.Clear(); return; }
+            // Làm việc khi AutoCAD rảnh (Idle), không làm ngay trong sự kiện lệnh (đang giữ nhóm Undo / khoá tài liệu)
+            if (_queued) return;
+            _queued = true; Application.Idle += OnIdle;
+        }
+
+        static void OnIdle(object s, EventArgs e)
+        {
+            Application.Idle -= OnIdle; _queued = false;
+            if (_busy || _panel == null) return;
+            var doc = Application.DocumentManager.MdiActiveDocument; if (doc == null) return;
             try
             {
-                if (_pending.Count > 0 && _panel.AutoCreate)
-                { var n = new HashSet<string>(_pending); _pending.Clear(); AutoCreate(n); }
-                if (_panel.AutoSync && _linked.Count > 0)
+                using (doc.LockDocument())
                 {
-                    var doc = Application.DocumentManager.MdiActiveDocument;
-                    var only = DetectChanges(doc.Database);
-                    foreach (var h in _dirty) only.Add(h);   // thêm các đối tượng sự kiện đã báo
-                    _dirty.Clear();
-                    if (only.Count > 0) { ComInterop.Log($"Tự cập nhật: {only.Count} đối tượng liên kết thay đổi"); RunSync(SyncMode.CadToEtabs, only, true); }
+                    if (_pending.Count > 0 && _panel.AutoCreate)
+                    { var n = new HashSet<string>(_pending); _pending.Clear(); AutoCreate(n); }
+                    if (_panel.AutoSync && _linked.Count > 0)
+                    {
+                        _checks++;
+                        var only = DetectChanges(doc.Database);
+                        foreach (var h in _dirty) only.Add(h);   // thêm các đối tượng sự kiện đã báo
+                        _dirty.Clear();
+                        _lastResult = $"{DateTime.Now:HH:mm:ss}: phát hiện {only.Count} thay đổi / {_linked.Count} đối tượng theo dõi";
+                        ComInterop.Log("Tự cập nhật: " + _lastResult);
+                        _panel.SetHeartbeat($"Tự cập nhật (lần {_checks}) lệnh {_lastEvent}: {only.Count} thay đổi / {_linked.Count} theo dõi");
+                        if (only.Count > 0) RunSync(SyncMode.CadToEtabs, only, true);
+                    }
+                    else _panel.SetHeartbeat($"Tự cập nhật: {(_panel.AutoSync ? "chưa có đối tượng liên kết" : "đang TẮT")} (lệnh {_lastEvent})");
                 }
             }
-            catch (Exception ex) { _busy = false; Report("Tự đồng bộ lỗi: " + ex.Message); }
+            catch (Exception ex) { _busy = false; _lastResult = "LỖI: " + ex.Message; Report("Tự đồng bộ lỗi: " + ex.Message); }
             _dirty.Clear();
+        }
+
+        /// <summary>Kiểm tra tình trạng tự cập nhật (để chẩn đoán nhanh).</summary>
+        [CommandMethod("CE_KIEMTRA")]
+        public void KiemTra()
+        {
+            if (_panel == null) EnsurePanel();
+            var doc = Application.DocumentManager.MdiActiveDocument;
+            Msg($"Tự cập nhật: {(_panel.AutoSync ? "BẬT" : "TẮT")} | xoá theo: {(_panel.DeleteInEtabs ? "BẬT" : "TẮT")} | " +
+                $"theo dõi {_linked.Count} đối tượng, chữ ký {_sig.Count} | đang theo dõi bản vẽ: {(_watched != null && _watched == doc ? "đúng" : "KHÔNG (mở lại CETABS)")}\n" +
+                $"Lệnh cuối nhận được: {_lastEvent} | Kết quả cuối: {_lastResult}");
         }
 
         /// <summary>Dựng bên ETABS các đối tượng mới vẽ trên layer đã ánh xạ.</summary>
