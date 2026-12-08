@@ -124,6 +124,69 @@
     (setq l (tblnext "LAYER")))
   (gop-log (strcat "Layer khoa: " out)))
 
+;; ---------------------------------------------------------------- hop bao (bbox) tinh tu DXF, khong dung ActiveX
+(setq *gop-bbc* nil)
+(defun gop-bb-pt (bb x y) (if bb (list (min (car bb) x) (min (cadr bb) y) (max (caddr bb) x) (max (cadddr bb) y)) (list x y x y)))
+(defun gop-bb-pad (bb r) (if bb (list (- (car bb) r) (- (cadr bb) r) (+ (caddr bb) r) (+ (cadddr bb) r))))
+(defun gop-bb-union (a b) (cond ((null a) b) ((null b) a) (T (list (min (car a) (car b)) (min (cadr a) (cadr b)) (max (caddr a) (caddr b)) (max (cadddr a) (cadddr b))))))
+
+(defun gop-ent-bbox (e / ty codes bb g r v)
+  (setq ty (cdr (assoc 0 e)))
+  (if (= ty "INSERT")
+    (gop-insert-bbox e)
+    (progn
+      (setq codes (cond ((= ty "LINE") '(10 11))
+                        ((= ty "DIMENSION") '(10 11 13 14 15 16))
+                        ((= ty "MULTILEADER") '(10 110))
+                        ((member ty '("SOLID" "TRACE" "3DFACE")) '(10 11 12 13))
+                        ((member ty '("SPLINE" "OLE2FRAME")) '(10 11))
+                        (T '(10))))
+      (foreach g e
+        (if (and (member (car g) codes) (listp (cdr g)) (numberp (cadr g)) (numberp (caddr g))
+                 (not (and (= ty "HATCH") (< (abs (cadr g)) 1e-9) (< (abs (caddr g)) 1e-9))))
+          (setq bb (gop-bb-pt bb (cadr g) (caddr g)))))
+      (if bb
+        (cond
+          ((member ty '("CIRCLE" "ARC")) (if (setq r (cdr (assoc 40 e))) (setq bb (gop-bb-pad bb r))))
+          ((= ty "ELLIPSE") (if (setq v (cdr (assoc 11 e))) (setq bb (gop-bb-pad bb (sqrt (+ (* (car v) (car v)) (* (cadr v) (cadr v))))))))
+          ((= ty "TEXT") (setq bb (gop-bb-pad bb (* (max 1 (strlen (vl-princ-to-string (cdr (assoc 1 e))))) (if (cdr (assoc 40 e)) (cdr (assoc 40 e)) 0.0)))))
+          ((= ty "MTEXT") (setq bb (gop-bb-pad bb (max (if (cdr (assoc 41 e)) (cdr (assoc 41 e)) 0.0) (* 10.0 (if (cdr (assoc 40 e)) (cdr (assoc 40 e)) 0.0))))))))
+      bb)))
+
+(defun gop-block-bbox (nm / c d en bb)
+  (if (setq c (assoc nm *gop-bbc*))
+    (cdr c)
+    (progn
+      (setq *gop-bbc* (cons (cons nm nil) *gop-bbc*))   ;; chan de quy
+      (setq d (tblsearch "BLOCK" nm) bb nil)
+      (if (and d (= 0 (logand 4 (cdr (assoc 70 d)))))
+        (progn
+          (setq en (cdr (assoc -2 d)))
+          (while en
+            (setq bb (gop-bb-union bb (gop-ent-bbox (entget en))))
+            (setq en (entnext en)))))
+      (setq *gop-bbc* (cons (cons nm bb) (cdr *gop-bbc*)))
+      bb)))
+
+(defun gop-insert-bbox (e / nm p sx sy rot bb cs sn out cx cy lx ly)
+  (setq nm (cdr (assoc 2 e)) p (cdr (assoc 10 e))
+        sx (if (cdr (assoc 41 e)) (cdr (assoc 41 e)) 1.0) sy (if (cdr (assoc 42 e)) (cdr (assoc 42 e)) 1.0)
+        rot (if (cdr (assoc 50 e)) (cdr (assoc 50 e)) 0.0))
+  (setq bb (gop-block-bbox nm) out nil)
+  (cond
+    ((null p) nil)
+    ((null bb) (list (car p) (cadr p) (car p) (cadr p)))
+    (T
+     (setq cs (cos rot) sn (sin rot))
+     (foreach c (list (list (car bb) (cadr bb)) (list (caddr bb) (cadr bb)) (list (caddr bb) (cadddr bb)) (list (car bb) (cadddr bb)))
+       (setq lx (* (car c) sx) ly (* (cadr c) sy))
+       (setq out (gop-bb-pt out (+ (car p) (- (* lx cs) (* ly sn))) (+ (cadr p) (+ (* lx sn) (* ly cs))))))
+     out)))
+
+(defun gop-bb-hit (bb w) ;; w = ((x0 y0 z)(x1 y1 z))
+  (and bb (<= (car bb) (car (cadr w))) (>= (caddr bb) (car (car w)))
+          (<= (cadr bb) (cadr (cadr w))) (>= (cadddr bb) (cadr (car w)))))
+
 ;; huy lenh dang do (neu lenh loi giua chung)
 (defun gop-cancel ( / k) (setq k 0) (while (and (< k 5) (> (getvar "CMDACTIVE") 0)) (command) (setq k (1+ k))))
 
@@ -183,7 +246,7 @@
 
 ;; ---------------------------------------------------------------- trich model space theo viewport cua cac layout chon
 (defun gop-extract ( / all un xmin ymin xmax ymax lay vps i e win s j res n nf vl allss bb cw
-                       lyr fz lk wl)
+                       lyr fz lk wl bbl m it)
   (setq *error* gop-err)
   (gop-init)
   (setq all (gop-layoutlist) un (ssadd) n 0 vl nil)
@@ -227,25 +290,32 @@
   (vl-catch-all-apply 'gop-xref-diag nil)
   (vl-catch-all-apply 'gop-locked-layers nil)
   ;; pha B: chon trong model theo cua so tung viewport
-  (foreach e (reverse vl)
-    (setq win (gop-vp-window e))
+  (setq *gop-bbc* nil wl (mapcar 'gop-vp-window (reverse vl)))
+  ;; hop bao tung doi tuong (tinh 1 lan)
+  (setq bbl nil j 0)
+  (if allss
+    (while (< j (sslength allss))
+      (setq e (ssname allss j))
+      (setq bb (vl-catch-all-apply 'gop-ent-bbox (list (entget e))))
+      (if (and bb (not (vl-catch-all-error-p bb))) (setq bbl (cons (cons e bb) bbl)))
+      (setq j (1+ j))))
+  (gop-log (strcat "Tinh duoc hop bao cho " (itoa (length bbl)) "/" (itoa (if allss (sslength allss) 0)) " doi tuong"))
+  (foreach win wl
     (setq xmin (if xmin (min xmin (car (car win))) (car (car win)))
           ymin (if ymin (min ymin (cadr (car win))) (cadr (car win)))
           xmax (if xmax (max xmax (car (cadr win))) (car (cadr win)))
           ymax (if ymax (max ymax (cadr (cadr win))) (cadr (cadr win))))
-    (setq s (ssget "_C" (car win) (cadr win)) j 0)
+    ;; (1) ssget sau khi ZOOM vao cua so (tranh doi tuong < 1 pixel)
+    (vl-catch-all-apply '(lambda () (command "_.ZOOM" "_W" (car win) (cadr win))))
+    (gop-cancel)
+    (setq s (ssget "_C" (car win) (cadr win)) j 0 n 0)
+    (if s (while (< j (sslength s)) (ssadd (ssname s j) un) (setq j (1+ j))))
+    ;; (2) hop bao giao cua so (bat duong dai cat qua, khoi, OLE bao tron cua so)
+    (setq m 0)
+    (foreach it bbl
+      (if (gop-bb-hit (cdr it) win) (progn (ssadd (car it) un) (setq m (1+ m)))))
     (gop-log (strcat "  cua so " (vl-princ-to-string (car win)) " -> " (vl-princ-to-string (cadr win))
-                     " chon duoc " (itoa (if s (sslength s) 0))))
-    (if s (while (< j (sslength s)) (ssadd (ssname s j) un) (setq j (1+ j)))))
-  ;; bo sung: doi tuong co diem 10/11 trong cua so nhung ssget bo sot
-  (if (and xmin allss)
-    (progn
-      (setq wl (mapcar 'gop-vp-window (reverse vl)) j 0 n 0)
-      (while (< j (sslength allss))
-        (if (gop-ent-in-wins (entget (ssname allss j)) wl)
-          (progn (ssadd (ssname allss j) un) (setq n (1+ n))))
-        (setq j (1+ j)))
-      (gop-log (strcat "Chon bo sung theo diem group 10/11: " (itoa n) " doi tuong (da co " (itoa (sslength un)) " sau khi gop)"))))
+                     " ssget=" (itoa (if s (sslength s) 0)) " hopbao=" (itoa m) " tong-tich-luy=" (itoa (sslength un)))))
   (if (and xmin (> (sslength un) 0))
     (progn
       (gop-log (strcat "Chon " (itoa (sslength un)) " doi tuong; vung " (rtos xmin 2 1) "," (rtos ymin 2 1) " -> " (rtos xmax 2 1) "," (rtos ymax 2 1)))

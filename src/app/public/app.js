@@ -153,7 +153,7 @@ async function exportWord() {
 async function exportDwg() {
   const m = byId();
   const sources = S.sel.map((id) => m.get(id)).filter((i) => i.bv && (S.layouts[i.id] || []).length)
-    .map((i) => ({ file: i.bv.file, ma: (S.ma[i.id] != null ? S.ma[i.id] : i.ma) || i.ten.slice(0, 12), layouts: S.layouts[i.id] }));
+    .map((i) => ({ file: i.bv.file, ma: (S.ma[i.id] != null ? S.ma[i.id] : i.ma) || i.ten.slice(0, 30).replace(/[\s&._-]+$/, ''), layouts: S.layouts[i.id] }));
   if (!sources.length) return showResult('err', 'Chưa chọn layout bản vẽ nào. Bấm "Chọn layout" ở biện pháp đã chọn.');
   if (!$('#outDir').value) return showResult('err', 'Chưa chọn thư mục xuất.');
   busy(true, 'Đang gộp bản vẽ bằng AutoCAD (có thể mất vài phút)…');
