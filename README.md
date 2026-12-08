@@ -46,6 +46,9 @@ Mỗi đối tượng CAD dựng bằng Assign (hoặc nhập từ ETABS) đư�
 
 Giới hạn: ETABS không phát sự kiện nên chiều ETABS→CAD chạy khi bấm nút; đổi tiết diện / vật liệu trong ETABS không kéo về CAD; tải phân bố không phải kiểu "đều, toàn chiều dài, hướng trọng lực" sẽ không được giữ khi dựng lại dầm; sàn/vách dựng lại không giữ tải mặt.
 
+## Tự cập nhật & Undo/Redo
+Sau mỗi lệnh CAD, plugin so hình học các đối tượng đã liên kết với lần chụp trước (không dựa vào sự kiện AutoCAD) và đẩy phần thay đổi sang ETABS. Đối tượng bị xoá được ghi vào bảng liên kết ("tombstone", lưu trong DWG, kèm tải phân bố); nếu đối tượng xuất hiện lại cùng Handle (Undo/Redo) thì được dựng lại trong ETABS với tên cũ và tải cũ.
+
 ## Quy ước
 - Đơn vị ETABS được đặt về kN-m. "1 đơn vị CAD = m": bản vẽ mm → `0.001`.
 - Cột `b × h`: b theo trục X, h theo trục Y khi góc 0 (b = T2, h = T3).
@@ -53,5 +56,5 @@ Giới hạn: ETABS không phát sự kiện nên chiều ETABS→CAD chạy khi
 - Tải phân bố hướng theo trọng lực (Gravity); load pattern tạo mới kiểu Dead nếu chưa có.
 
 ## Trạng thái kiểm thử
-- Đã test (28 test): logic dựng cột/vách/dầm/sàn/lò xo/tải với ETABS giả; build được cả hai nền.
+- Đã test (41 test): logic dựng cột/vách/dầm/sàn/lò xo/tải với ETABS giả; build được cả hai nền.
 - **Chưa chạy với AutoCAD và ETABS thật** (môi trường dựng là Linux). Chữ ký vài hàm ETABS API (tham số tuỳ chọn, mã enum) viết theo tài liệu CSI; nếu lỗi, chạy `CE_THAMDO` và gửi nhật ký để chỉnh.

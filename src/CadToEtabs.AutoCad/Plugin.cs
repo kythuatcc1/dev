@@ -117,11 +117,11 @@ namespace CadToEtabs.AutoCad
             using (doc.LockDocument())
             {
                 var store = LinkStorage.Load(db);
-                if (store.ByHandle.Count == 0) { Report("Chưa có đối tượng nào được liên kết (dựng bằng Assign hoặc Nhập từ ETABS trước)."); return; }
+                if (store.ByHandle.Count == 0 && store.Deleted.Count == 0) { Report("Chưa có đối tượng nào được liên kết (dựng bằng Assign hoặc Nhập từ ETABS trước)."); return; }
                 var warnings = new List<string>();
                 Dictionary<string, CadEntity> current;
                 using (var tr = db.TransactionManager.StartTransaction())
-                { current = EntityReader.ReadHandles(db, tr, store.ByHandle.Keys, warnings); tr.Commit(); }
+                { current = EntityReader.ReadHandles(db, tr, store.WatchedHandles, warnings); tr.Commit(); }
 
                 var g = Gateway(); g.Connect();
                 var rep = Synchronizer.Run(g, store, current, mode, _panel.DeleteInEtabs, only, _panel.Read(false).Allows);
@@ -138,7 +138,7 @@ namespace CadToEtabs.AutoCad
                 }
                 LinkStorage.Save(db, store); RefreshLinked(store);
                 rep.Messages.InsertRange(0, new HashSet<string>(warnings));
-                if (!quiet || rep.Pushed + rep.Pulled + rep.DeletedInEtabs + rep.Conflicts > 0 || rep.Messages.Count > 0) Report(rep.ToString());
+                if (!quiet || rep.Pushed + rep.Pulled + rep.DeletedInEtabs + rep.Restored + rep.Conflicts > 0 || rep.Messages.Count > 0) Report(rep.ToString());
             }
         }
 
@@ -153,7 +153,45 @@ namespace CadToEtabs.AutoCad
         }
 
         // ---------- đồng bộ tự động CAD → ETABS ----------
-        static void RefreshLinked(LinkStore store) => _linked = new HashSet<string>(store.ByHandle.Keys);
+        /// <summary>Cập nhật danh sách đối tượng đã liên kết và chụp lại "chữ ký" hình học của chúng.</summary>
+        static void RefreshLinked(LinkStore store)
+        {
+            _linked = new HashSet<string>(store.WatchedHandles);   // gồm cả đối tượng đã xoá (để bắt Undo)
+            var doc = Application.DocumentManager.MdiActiveDocument;
+            _sig = doc == null ? new Dictionary<string, string>() : TakeSnapshot(doc.Database, _linked);
+        }
+
+        static Dictionary<string, string> _sig = new Dictionary<string, string>();
+
+        static string Sig(CadEntity e) => e.Kind + ":" + e.Closed + ":" + Math.Round(e.Radius, 6) + ":" +
+            string.Join(";", e.Vertices.Select(v => Math.Round(v.X, 6).ToString(System.Globalization.CultureInfo.InvariantCulture) + "," +
+                Math.Round(v.Y, 6).ToString(System.Globalization.CultureInfo.InvariantCulture)));
+
+        static Dictionary<string, string> TakeSnapshot(Database db, ICollection<string> handles)
+        {
+            var res = new Dictionary<string, string>();
+            if (handles.Count == 0) return res;
+            using (var tr = db.TransactionManager.StartTransaction())
+            {
+                foreach (var kv in EntityReader.ReadHandles(db, tr, handles, null)) res[kv.Key] = Sig(kv.Value);
+                tr.Commit();
+            }
+            return res;
+        }
+
+        /// <summary>So hình học hiện tại với lần chụp trước: đối tượng liên kết nào đã đổi / bị xoá (không phụ thuộc sự kiện của AutoCAD).</summary>
+        static HashSet<string> DetectChanges(Database db)
+        {
+            var changed = new HashSet<string>();
+            var now = TakeSnapshot(db, _linked);
+            foreach (var h in _linked)
+            {
+                bool had = _sig.TryGetValue(h, out var before);
+                if (!now.TryGetValue(h, out var cur)) { if (had) changed.Add(h); }      // vừa bị xoá (kể cả do Undo việc vừa vẽ)
+                else if (!had || before != cur) changed.Add(h);                           // vừa đổi
+            }
+            return changed;
+        }
 
         static void SetAutoSync(bool on)
         {
@@ -161,13 +199,14 @@ namespace CadToEtabs.AutoCad
             if (_watched != null)
             {
                 _watched.Database.ObjectModified -= OnModified; _watched.Database.ObjectErased -= OnErased; _watched.Database.ObjectAppended -= OnAppended;
-                _watched.CommandEnded -= OnCommandEnded; _watched = null;
+                _watched.CommandEnded -= OnCommandEnded; _watched.CommandCancelled -= OnCommandEnded; _watched = null;
             }
             if (!on || doc == null) return;
             RefreshLinked(LinkStorage.Load(doc.Database));
             _watched = doc;
-            doc.Database.ObjectModified += OnModified; doc.Database.ObjectErased += OnErased; doc.Database.ObjectAppended += OnAppended; doc.CommandEnded += OnCommandEnded;
-            Msg("Đồng bộ tự động đang bật (CAD sửa / di chuyển / xoá → ETABS cập nhật theo).");
+            doc.Database.ObjectModified += OnModified; doc.Database.ObjectErased += OnErased; doc.Database.ObjectAppended += OnAppended; doc.CommandEnded += OnCommandEnded; doc.CommandCancelled += OnCommandEnded;
+            Msg($"Đồng bộ tự động đang bật: theo dõi {_linked.Count} đối tượng đã liên kết (sửa / di chuyển / xoá trong CAD → ETABS cập nhật theo).");
+            _panel?.SetStatus($"Tự cập nhật đang bật, theo dõi {_linked.Count} đối tượng đã liên kết.");
         }
 
         static readonly HashSet<string> _pending = new HashSet<string>();   // đối tượng mới vẽ, chờ tự dựng
@@ -202,8 +241,14 @@ namespace CadToEtabs.AutoCad
             {
                 if (_pending.Count > 0 && _panel.AutoCreate)
                 { var n = new HashSet<string>(_pending); _pending.Clear(); AutoCreate(n); }
-                if (_dirty.Count > 0 && _panel.AutoSync)
-                { var only = new HashSet<string>(_dirty); _dirty.Clear(); RunSync(SyncMode.CadToEtabs, only, true); }
+                if (_panel.AutoSync && _linked.Count > 0)
+                {
+                    var doc = Application.DocumentManager.MdiActiveDocument;
+                    var only = DetectChanges(doc.Database);
+                    foreach (var h in _dirty) only.Add(h);   // thêm các đối tượng sự kiện đã báo
+                    _dirty.Clear();
+                    if (only.Count > 0) { ComInterop.Log($"Tự cập nhật: {only.Count} đối tượng liên kết thay đổi"); RunSync(SyncMode.CadToEtabs, only, true); }
+                }
             }
             catch (Exception ex) { _busy = false; Report("Tự đồng bộ lỗi: " + ex.Message); }
             _dirty.Clear();

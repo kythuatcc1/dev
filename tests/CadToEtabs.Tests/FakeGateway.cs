@@ -40,7 +40,7 @@ public class FakeGateway : IEtabsGateway
     { var n = Next(user); FramesByName[n] = new FrameInfo { Name = n, P1 = a, P2 = b, Section = s }; return n; }
     public void SetFrameAngle(string f, double a) { FramesByName[f].Angle = a; }
     public string AddArea(IList<Pt3> p, string s, string user = null)
-    { var n = "A" + Next(user); AreasByName[n] = new AreaInfo { Name = n, Pts = p.ToList(), Section = s }; return n; }
+    { var n = string.IsNullOrEmpty(user) ? "A" + Next(null) : user; AreasByName[n] = new AreaInfo { Name = n, Pts = p.ToList(), Section = s }; return n; }
     public string AddPoint(Pt3 p) { var n = "P" + (++_n); Points[n] = p; return n; }
     public void SetPointSpring(string pt, string sp) { SpringOf[pt] = sp; }
     public void ClearPointSpring(string pt) { SpringOf.Remove(pt); }

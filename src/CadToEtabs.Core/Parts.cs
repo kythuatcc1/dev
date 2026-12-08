@@ -35,6 +35,8 @@ namespace CadToEtabs.Core
         public bool Reversed;             // sàn: thứ tự đỉnh bị đảo so với CAD
         public List<Pt3> Pts = new List<Pt3>(); // hình học lần đồng bộ cuối (m)
         public SectionDef Def;            // chỉ có khi vừa lập kế hoạch
+        /// <summary>Tải phân bố đều đã đọc trước khi xoá (để khôi phục khi Undo).</summary>
+        public List<KeyValuePair<string, double>> Loads = new List<KeyValuePair<string, double>>();
 
         public Part CloneKeepingName() => new Part { Kind = Kind, EtabsName = EtabsName, Section = Section, Angle = Angle, Reversed = Reversed, Pts = Pts.ToList() };
     }
@@ -56,7 +58,8 @@ namespace CadToEtabs.Core
         {
             string parts = string.Join(";", Parts.Select(p =>
                 string.Join("~", Uri.EscapeDataString(p.EtabsName), Uri.EscapeDataString(p.Section), F(p.Angle), p.Reversed ? "1" : "0",
-                    string.Join("/", p.Pts.Select(q => F(q.X) + ":" + F(q.Y) + ":" + F(q.Z))))));
+                    string.Join("/", p.Pts.Select(q => F(q.X) + ":" + F(q.Y) + ":" + F(q.Z))),
+                    string.Join("&", p.Loads.Select(l => Uri.EscapeDataString(l.Key) + "=" + F(l.Value))))));
             return string.Join("|", Uri.EscapeDataString(Handle), Kind, Ctx.ToText(), Uri.EscapeDataString(KeepSection), parts);
         }
 
@@ -72,6 +75,8 @@ namespace CadToEtabs.Core
                     var p = new Part { Kind = l.Kind, EtabsName = Uri.UnescapeDataString(a[0]), Section = Uri.UnescapeDataString(a[1]),
                         Angle = D(a[2]), Reversed = a[3] == "1" };
                     foreach (var q in a[4].Split('/')) { var c = q.Split(':'); p.Pts.Add(new Pt3(D(c[0]), D(c[1]), D(c[2]))); }
+                    if (a.Length > 5 && a[5].Length > 0)
+                        foreach (var kv in a[5].Split('&')) { var t = kv.Split('='); p.Loads.Add(new KeyValuePair<string, double>(Uri.UnescapeDataString(t[0]), D(t[1]))); }
                     l.Parts.Add(p);
                 }
             return l;
@@ -82,12 +87,21 @@ namespace CadToEtabs.Core
     public class LinkStore
     {
         public Dictionary<string, Link> ByHandle = new Dictionary<string, Link>();
-        public string ToText() => string.Join("\n", ByHandle.Values.Select(l => l.ToLine()));
+        /// <summary>Liên kết của đối tượng CAD đã bị xoá (đã xoá bên ETABS): giữ lại để khôi phục khi Undo / Redo.</summary>
+        public Dictionary<string, Link> Deleted = new Dictionary<string, Link>();
+
+        public IEnumerable<string> WatchedHandles => ByHandle.Keys.Concat(Deleted.Keys);
+
+        public string ToText() => string.Join("\n", ByHandle.Values.Select(l => l.ToLine()).Concat(Deleted.Values.Select(l => "#" + l.ToLine())));
         public static LinkStore FromText(string t)
         {
             var s = new LinkStore();
-            foreach (var line in (t ?? "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries))
-            { var l = Link.FromLine(line.Trim()); s.ByHandle[l.Handle] = l; }
+            foreach (var raw in (t ?? "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                var line = raw.Trim();
+                if (line.StartsWith("#")) { var d = Link.FromLine(line.Substring(1)); s.Deleted[d.Handle] = d; }
+                else { var l = Link.FromLine(line); s.ByHandle[l.Handle] = l; }
+            }
             return s;
         }
         public bool OwnsEtabsName(string kindFrameOrArea, string name) =>

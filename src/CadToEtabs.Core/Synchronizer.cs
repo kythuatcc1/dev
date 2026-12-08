@@ -21,11 +21,11 @@ namespace CadToEtabs.Core
 
     public class SyncReport
     {
-        public int Pushed, Pulled, DeletedInEtabs, Conflicts, Unchanged;
+        public int Pushed, Pulled, DeletedInEtabs, Restored, Conflicts, Unchanged;
         public List<CadEdit> Edits = new List<CadEdit>();
         public List<string> Messages = new List<string>();
         public override string ToString() =>
-            $"CAD→ETABS: {Pushed} | ETABS→CAD: {Pulled} | xoá bên ETABS: {DeletedInEtabs} | xung đột (CAD thắng): {Conflicts} | không đổi: {Unchanged}"
+            $"CAD→ETABS: {Pushed} | ETABS→CAD: {Pulled} | xoá bên ETABS: {DeletedInEtabs} | khôi phục (Undo): {Restored} | xung đột (CAD thắng): {Conflicts} | không đổi: {Unchanged}"
             + (Messages.Count > 0 ? "\n" + string.Join("\n", Messages) : "");
     }
 
@@ -77,6 +77,23 @@ namespace CadToEtabs.Core
             SyncMode mode, bool deleteMissing, ISet<string> onlyHandles = null, Func<PartKind, bool> kindFilter = null)
         {
             var rep = new SyncReport();
+            // Undo / Redo: đối tượng CAD từng bị xoá nay xuất hiện lại (cùng Handle) → dựng lại bên ETABS
+            if (mode != SyncMode.EtabsToCad)
+                foreach (var d in store.Deleted.Values.ToList())
+                {
+                    if (onlyHandles != null && !onlyHandles.Contains(d.Handle)) continue;
+                    if (kindFilter != null && !kindFilter(d.Kind)) continue;
+                    if (!current.TryGetValue(d.Handle, out var back)) continue;
+                    var parts = Planner.Plan(d.Kind, back, d.Ctx, d.KeepSection, rep.Messages);
+                    for (int i = 0; i < parts.Count; i++)
+                    {
+                        var old = i < d.Parts.Count ? d.Parts[i] : null;
+                        Planner.Apply(g, parts[i], old != null && d.Kind != PartKind.Spring && g.GetFrame(old.EtabsName) == null && g.GetArea(old.EtabsName) == null ? old.EtabsName : null);
+                        if (old != null) foreach (var l in old.Loads) g.SetFrameUniformLoad(parts[i].EtabsName, l.Key, l.Value, false);
+                    }
+                    d.Parts = parts; store.Deleted.Remove(d.Handle); store.ByHandle[d.Handle] = d;
+                    rep.Restored++; g.Refresh();
+                }
             foreach (var link in store.ByHandle.Values.ToList())
             {
                 if (onlyHandles != null && !onlyHandles.Contains(link.Handle)) continue;
@@ -86,8 +103,14 @@ namespace CadToEtabs.Core
                     if (mode == SyncMode.EtabsToCad) continue;
                     if (deleteMissing)
                     {
-                        foreach (var p in link.Parts) if (Read(g, p) != null) Planner.Remove(g, p);
-                        store.ByHandle.Remove(link.Handle); rep.DeletedInEtabs += link.Parts.Count;
+                        foreach (var p in link.Parts)
+                            if (Read(g, p) != null)
+                            {
+                                if (p.Kind == PartKind.Beam || p.Kind == PartKind.Column)
+                                    p.Loads = g.GetFrameUniformLoads(p.EtabsName).ToList();   // nhớ tải để khôi phục khi Undo
+                                Planner.Remove(g, p);
+                            }
+                        store.ByHandle.Remove(link.Handle); store.Deleted[link.Handle] = link; rep.DeletedInEtabs += link.Parts.Count;
                     }
                     else rep.Messages.Add($"Đối tượng CAD {link.Handle} đã xoá, giữ nguyên bên ETABS.");
                     continue;
