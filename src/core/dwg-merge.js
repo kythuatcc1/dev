@@ -101,11 +101,12 @@ function workRoot() {
   return cands.find((c) => c && !/[^\x00-\x7e]/.test(c) && !/\s/.test(c));
 }
 const TRUST_HINT = (txt, dir) => (/load canceled|không nạp|cancel/i.test(txt || '')
-  ? `\n>>> AutoCAD chặn nạp LISP. Thêm thư mục này vào Trusted Locations (gõ OPTIONS > Files > Trusted Locations > Add):\n    ${workRoot()}\n    (tick "Include subfolders" nếu có)\n`
+  ? `\n>>> AutoCAD chặn nạp LISP. Thêm thư mục này vào Trusted Locations (gõ OPTIONS > Files > Trusted Locations > Add):\n    ${workRoot()}\n    Nếu đã thêm mà vẫn lỗi: gõ lệnh TRUSTEDPATHS trong AutoCAD, giá trị phải chứa đúng đường dẫn trên.\n`
   : '');
 function makeWorkDir() {
-  const dir = path.join(workRoot(), 'work');
-  fs.rmSync(dir, { recursive: true, force: true });
+  const dir = workRoot(); // file LISP nằm thẳng trong thư mục này nên chỉ cần tin cậy đúng 1 thư mục (không cần thư mục con)
+  fs.mkdirSync(dir, { recursive: true });
+  for (const e of fs.readdirSync(dir)) fs.rmSync(path.join(dir, e), { recursive: true, force: true }); // dọn lần chạy trước
   fs.mkdirSync(path.join(dir, '0.xREF'), { recursive: true });
   fs.copyFileSync(LISP_FILE, LISP_FILE_TMP(dir));
   return dir;
