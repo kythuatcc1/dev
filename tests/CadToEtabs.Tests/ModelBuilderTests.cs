@@ -180,3 +180,61 @@ public class SnapTests
         Assert.DoesNotContain(issues, i => i.A == "4" || i.B == "4");
     }
 }
+
+public class TJunctionTests
+{
+    static BuildSettings S() => new BuildSettings { CadUnitToM = 0.001, StoryElevation = 3, StoryHeight = 3, ConcreteBeamSlab = "4000Psi", BeamB = 300, BeamH = 600, SnapTolMm = 1 };
+
+    [Fact]
+    public void Dam_phu_chan_giua_dam_chinh_thi_dam_chinh_bi_chia_tai_nut_chung()
+    {
+        var g = new FakeGateway();
+        var main = CadEntity.Line(0, 0, 8000, 0); main.Handle = "M";
+        var sec = CadEntity.Line(3000, 0.0004, 3000, 5000); sec.Handle = "S";   // đầu dầm phụ lệch 0.4 mm so với trục dầm chính
+        var r = new ModelBuilder(g, S()).AssignBeams(new[] { main, sec });
+        var lm = r.Links.Single(l => l.Handle == "M"); var ls = r.Links.Single(l => l.Handle == "S");
+        Assert.Equal(2, lm.Parts.Count); Assert.Single(ls.Parts);
+        var node = ls.Parts[0].Pts[0];
+        Assert.Equal(node.X, lm.Parts[0].Pts[1].X); Assert.Equal(node.Y, lm.Parts[0].Pts[1].Y);
+        Assert.Equal(node.X, lm.Parts[1].Pts[0].X); Assert.Equal(node.Y, lm.Parts[1].Pts[0].Y);
+        Assert.Equal(3, g.FramesByName.Count);
+    }
+
+    [Fact]
+    public void Dam_phu_dung_sau_van_chia_duoc_dam_chinh_khi_dong_bo_lai()
+    {
+        var g = new FakeGateway(); var st = new LinkStore();
+        var main = CadEntity.Line(0, 0, 8000, 0); main.Handle = "M";
+        var r1 = new ModelBuilder(g, S()).AssignBeams(new[] { main });
+        foreach (var l in r1.Links) st.ByHandle[l.Handle] = l;
+        Assert.Single(st.ByHandle["M"].Parts);
+        var sec = CadEntity.Line(3000, 0, 3000, 5000); sec.Handle = "S";
+        var r2 = new ModelBuilder(g, S()).AssignBeams(new[] { sec });
+        foreach (var l in r2.Links) st.ByHandle[l.Handle] = l;
+        var cad = new Dictionary<string, CadEntity> { ["M"] = main, ["S"] = sec };
+        var rep = Synchronizer.Run(g, st, cad, SyncMode.CadToEtabs, true);
+        Assert.Equal(2, st.ByHandle["M"].Parts.Count);                       // dầm chính được chia lại
+        var again = Synchronizer.Run(g, st, cad, SyncMode.CadToEtabs, true);   // ổn định, không làm lại
+        Assert.Equal(0, again.Pushed);
+        var back = LinkStore.FromText(st.ToText());                           // lưu / đọc lại
+        Assert.Equal(new[] { 0, 0 }, back.ByHandle["M"].Parts.Select(p => p.Seg).ToArray());
+        Assert.Equal(0, Synchronizer.Run(g, back, cad, SyncMode.CadToEtabs, true).Pushed);
+    }
+
+    [Fact]
+    public void Keo_dam_chinh_tu_ETABS_ve_CAD_van_dung_khi_bi_chia()
+    {
+        var g = new FakeGateway(); var st = new LinkStore();
+        var main = CadEntity.Line(0, 0, 8000, 0); main.Handle = "M";
+        var sec = CadEntity.Line(3000, 0, 3000, 5000); sec.Handle = "S";
+        var r = new ModelBuilder(g, S()).AssignBeams(new[] { main, sec });
+        foreach (var l in r.Links) st.ByHandle[l.Handle] = l;
+        var cad = new Dictionary<string, CadEntity> { ["M"] = main, ["S"] = sec };
+        // dời toàn bộ dầm chính +1 m theo Y bên ETABS (cả hai đoạn)
+        foreach (var p in st.ByHandle["M"].Parts) { var f = g.FramesByName[p.EtabsName]; f.P1 = new Pt3(f.P1.X, f.P1.Y + 1, f.P1.Z); f.P2 = new Pt3(f.P2.X, f.P2.Y + 1, f.P2.Z); }
+        var rep = Synchronizer.Run(g, st, cad, SyncMode.EtabsToCad, true, new HashSet<string> { "M" });
+        var edit = rep.Edits.Single(x => x.Handle == "M");
+        Assert.Equal(0, edit.Vertices[0].X, 3); Assert.Equal(1000, edit.Vertices[0].Y, 3);
+        Assert.Equal(8000, edit.Vertices[1].X, 3); Assert.Equal(1000, edit.Vertices[1].Y, 3);
+    }
+}

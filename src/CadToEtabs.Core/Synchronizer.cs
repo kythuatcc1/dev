@@ -77,7 +77,9 @@ namespace CadToEtabs.Core
             SyncMode mode, bool deleteMissing, ISet<string> onlyHandles = null, Func<PartKind, bool> kindFilter = null)
         {
             var rep = new SyncReport();
-            var snap = Snapper.ForModel(g, Snapper.DefaultTolM);
+            List<FrameInfo> frameCache = null;
+            Snapper SnapFor(Link l) => Snapper.ForModel(g, Snapper.DefaultTolM, () => frameCache ?? (frameCache = g.GetFrames().ToList()),
+                new HashSet<string>(l.Parts.Where(p => p.Kind == PartKind.Beam || p.Kind == PartKind.Column).Select(p => p.EtabsName)));
             // Undo / Redo: đối tượng CAD từng bị xoá nay xuất hiện lại (cùng Handle) → dựng lại bên ETABS
             if (mode != SyncMode.EtabsToCad)
                 foreach (var d in store.Deleted.Values.ToList())
@@ -85,7 +87,7 @@ namespace CadToEtabs.Core
                     if (onlyHandles != null && !onlyHandles.Contains(d.Handle)) continue;
                     if (kindFilter != null && !kindFilter(d.Kind)) continue;
                     if (!current.TryGetValue(d.Handle, out var back)) continue;
-                    var parts = Planner.Plan(d.Kind, back, d.Ctx, d.KeepSection, rep.Messages, snap);
+                    var parts = Planner.Plan(d.Kind, back, d.Ctx, d.KeepSection, rep.Messages, SnapFor(d));
                     for (int i = 0; i < parts.Count; i++)
                     {
                         var old = i < d.Parts.Count ? d.Parts[i] : null;
@@ -93,7 +95,7 @@ namespace CadToEtabs.Core
                         Planner.ApplyKeepingName(g, parts[i], old != null && d.Kind != PartKind.Spring && g.GetFrame(old.EtabsName) == null && g.GetArea(old.EtabsName) == null ? old.EtabsName : null);
                         if (old != null) foreach (var l in old.Loads) g.SetFrameUniformLoad(parts[i].EtabsName, l.Key, l.Value, false);
                     }
-                    d.Parts = parts; store.Deleted.Remove(d.Handle); store.ByHandle[d.Handle] = d;
+                    frameCache = null; d.Parts = parts; store.Deleted.Remove(d.Handle); store.ByHandle[d.Handle] = d;
                     rep.Restored++; g.Refresh();
                 }
             foreach (var link in store.ByHandle.Values.ToList())
@@ -118,7 +120,7 @@ namespace CadToEtabs.Core
                     continue;
                 }
 
-                var desired = Planner.Plan(link.Kind, ent, link.Ctx, link.KeepSection, rep.Messages, snap);
+                var desired = Planner.Plan(link.Kind, ent, link.Ctx, link.KeepSection, rep.Messages, SnapFor(link));
                 bool cadChanged = desired.Count != link.Parts.Count || desired.Where((d, i) => !SamePart(d, link.Parts[i])).Any();
                 var reads = link.Parts.Select(p => Read(g, p)).ToList();
                 bool missing = reads.Any(r => r == null);
@@ -128,9 +130,9 @@ namespace CadToEtabs.Core
                 bool forceFromCad = mode == SyncMode.CadToEtabs && !cadChanged && (missing || etabsMoved);
                 if ((cadChanged && mode != SyncMode.EtabsToCad) || forceFromCad)
                 {
-                    if (forceFromCad) { Push(g, link, desired); rep.Pushed++; continue; }
+                    if (forceFromCad) { Push(g, link, desired); frameCache = null; rep.Pushed++; continue; }
                     if (missing || etabsMoved) { rep.Conflicts++; rep.Messages.Add($"{link.Handle}: sửa cả hai phía, lấy theo CAD."); }
-                    Push(g, link, desired); rep.Pushed++;
+                    Push(g, link, desired); frameCache = null; rep.Pushed++;
                 }
                 else if (!cadChanged && mode != SyncMode.CadToEtabs && (missing || etabsMoved))
                 {
@@ -222,12 +224,25 @@ namespace CadToEtabs.Core
                     var segIdx = new List<int>(); int total = ent.Segments().Count(); int n = v.Count;
                     int j = 0;
                     foreach (var (a, b) in ent.Segments()) { if (Geo.Dist(a, b) * k >= 1e-3) segIdx.Add(j); j++; }
-                    for (int i = 0; i < segIdx.Count && i < aligned.Count; i++)
-                    {
-                        int s = segIdx[i], e = (s + 1) % n;
-                        v[s] = new Pt2(aligned[i][0].X / k, aligned[i][0].Y / k);
-                        v[e] = new Pt2(aligned[i][1].X / k, aligned[i][1].Y / k);
+                    if (link.Parts.All(p => p.Seg >= 0))
+                    {   // một đoạn CAD có thể gồm nhiều part (dầm chính bị chia tại dầm phụ): đầu = part đầu, cuối = part cuối
+                        for (int si = 0; si < segIdx.Count; si++)
+                        {
+                            var idx = Enumerable.Range(0, link.Parts.Count).Where(i => link.Parts[i].Seg == si).ToList();
+                            if (idx.Count == 0) continue;
+                            int s = segIdx[si], e = (s + 1) % n;
+                            var first = aligned[idx[0]]; var last = aligned[idx[idx.Count - 1]];
+                            v[s] = new Pt2(first[0].X / k, first[0].Y / k);
+                            v[e] = new Pt2(last[1].X / k, last[1].Y / k);
+                        }
                     }
+                    else
+                        for (int i = 0; i < segIdx.Count && i < aligned.Count; i++)
+                        {
+                            int s = segIdx[i], e = (s + 1) % n;
+                            v[s] = new Pt2(aligned[i][0].X / k, aligned[i][0].Y / k);
+                            v[e] = new Pt2(aligned[i][1].X / k, aligned[i][1].Y / k);
+                        }
                     break;
                 }
                 case PartKind.Slab:

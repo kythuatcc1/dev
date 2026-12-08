@@ -18,6 +18,9 @@ namespace CadToEtabs.Core
         readonly double _tol;
         readonly Func<IEnumerable<Pt3>> _seed;
         readonly List<Pt3> _pts = new List<Pt3>();
+        readonly List<Pt3> _beamEnds = new List<Pt3>();   // đầu mút các thanh nằm ngang (dầm) đã biết: ứng viên điểm chia dầm chính
+        Func<IEnumerable<FrameInfo>> _frames;
+        ISet<string> _exclude;
         bool _seeded;
         public int Merged;                 // số điểm đã bị kéo về điểm có sẵn
 
@@ -29,11 +32,7 @@ namespace CadToEtabs.Core
         public Pt3 Snap(Pt3 p)
         {
             p = Round(p);
-            if (!_seeded)
-            {
-                _seeded = true;
-                if (_seed != null) { try { foreach (var q in _seed()) _pts.Add(Round(q)); } catch { } }
-            }
+            Seed();
             if (_tol > 0)
                 foreach (var q in _pts)
                     if (Math.Abs(q.X - p.X) <= _tol && Math.Abs(q.Y - p.Y) <= _tol && Math.Abs(q.Z - p.Z) <= _tol)
@@ -45,9 +44,54 @@ namespace CadToEtabs.Core
             return p;
         }
 
+        void Seed()
+        {
+            if (_seeded) return;
+            _seeded = true;
+            if (_seed != null) { try { foreach (var q in _seed()) _pts.Add(Round(q)); } catch { } }
+            if (_frames != null)
+                try
+                {
+                    foreach (var f in _frames())
+                    {
+                        if (_exclude != null && _exclude.Contains(f.Name)) continue;   // chính thanh đang được lập lại: đầu mút cũ không được tính
+                        _pts.Add(Round(f.P1)); _pts.Add(Round(f.P2));
+                        if (Math.Abs(f.P1.Z - f.P2.Z) < 1e-3) { _beamEnds.Add(Round(f.P1)); _beamEnds.Add(Round(f.P2)); }
+                    }
+                }
+                catch { }
+        }
+
+        /// <summary>Ghi nhận đầu mút một dầm (đã qua Snap) để các dầm khác được chia tại đó nếu đầu này chạm giữa nhịp.</summary>
+        public void AddBeamEnd(Pt3 p) { Seed(); _beamEnds.Add(p); }
+
+        /// <summary>Các đầu mút dầm khác nằm TRÊN nhịp a–b (trong dung sai, không ở hai đầu), xếp theo thứ tự từ a đến b.</summary>
+        public List<Pt3> BeamEndsOnSpan(Pt3 a, Pt3 b)
+        {
+            Seed();
+            double tol = _tol > 0 ? _tol : 1e-6;
+            double dx = b.X - a.X, dy = b.Y - a.Y, L2 = dx * dx + dy * dy;
+            var hit = new List<(double t, Pt3 q)>();
+            if (L2 < 1e-12) return new List<Pt3>();
+            foreach (var q in _beamEnds)
+            {
+                if (Math.Abs(q.Z - a.Z) > tol) continue;
+                double t = ((q.X - a.X) * dx + (q.Y - a.Y) * dy) / L2;
+                if (t <= 0 || t >= 1) continue;
+                double px = a.X + t * dx, py = a.Y + t * dy, d = Math.Sqrt((q.X - px) * (q.X - px) + (q.Y - py) * (q.Y - py));
+                if (d > tol) continue;
+                if (Math.Sqrt((q.X - a.X) * (q.X - a.X) + (q.Y - a.Y) * (q.Y - a.Y)) <= tol || Math.Sqrt((q.X - b.X) * (q.X - b.X) + (q.Y - b.Y) * (q.Y - b.Y)) <= tol) continue;
+                hit.Add((t, q));
+            }
+            var res = new List<Pt3>();
+            foreach (var h in hit.OrderBy(x => x.t))
+                if (res.Count == 0 || Math.Abs(res[res.Count - 1].X - h.q.X) > 1e-9 || Math.Abs(res[res.Count - 1].Y - h.q.Y) > 1e-9) res.Add(h.q);
+            return res;
+        }
+
         /// <summary>Snapper nạp sẵn các đầu mút của mọi thanh đã có trong ETABS.</summary>
-        public static Snapper ForModel(IEtabsGateway g, double tolM) =>
-            new Snapper(tolM, () => g.GetFrames().SelectMany(f => new[] { f.P1, f.P2 }));
+        public static Snapper ForModel(IEtabsGateway g, double tolM, Func<IEnumerable<FrameInfo>> frames = null, ISet<string> exclude = null) =>
+            new Snapper(tolM) { _frames = frames ?? (() => g.GetFrames()), _exclude = exclude };
     }
 
     /// <summary>Kiểm tra nối dầm trong ETABS: đầu mút lệch nhau rất nhỏ, hoặc đầu dầm chạm giữa nhịp dầm khác mà chưa chia.</summary>

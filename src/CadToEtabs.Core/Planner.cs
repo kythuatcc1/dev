@@ -54,10 +54,19 @@ namespace CadToEtabs.Core
                 {
                     string name = "B" + N(s.BeamB) + "x" + N(s.BeamH);
                     var def = new SectionDef { Type = SecType.Rect, Name = name, Material = s.ConcreteBeamSlab, A = s.BeamH / 1000, B = s.BeamB / 1000 };
+                    int segNo = 0;
                     foreach (var (a, b) in e.Segments())
                     {
                         if (Geo.Dist(a, b) * k < 1e-3) continue;
-                        list.Add(new Part { Kind = kind, Section = Sec(name), Def = Def(def), Pts = { P(a, top), P(b, top) } });
+                        var pa = P(a, top); var pb = P(b, top);
+                        snap?.AddBeamEnd(pa); snap?.AddBeamEnd(pb);
+                        // dầm chính bị đầu dầm phụ chạm vào giữa nhịp → chia tại đó để ETABS có chung một nút
+                        var chain = new List<Pt3> { pa };
+                        if (snap != null) chain.AddRange(snap.BeamEndsOnSpan(pa, pb));
+                        chain.Add(pb);
+                        for (int i = 0; i + 1 < chain.Count; i++)
+                            list.Add(new Part { Kind = kind, Section = Sec(name), Def = Def(def), Seg = segNo, Pts = { chain[i], chain[i + 1] } });
+                        segNo++;
                     }
                     break;
                 }

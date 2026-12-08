@@ -51,6 +51,10 @@ namespace CadToEtabs.Core
             var ctx = _s.Clone(); ctx.StoryElevation = Elevation(r);
             var seen = new HashSet<string>();
             var snap = Snapper.ForModel(_g, Math.Max(0, _s.SnapTolMm) / 1000);
+            if (kind == PartKind.Beam)
+            {   // lượt 1: ghi nhận mọi đầu mút dầm của đợt này, để lượt 2 chia dầm chính tại chỗ dầm phụ chạm vào
+                foreach (var e in ents) Planner.Plan(kind, e, ctx, null, new List<string>(), snap);
+            }
             foreach (var e in ents)
             {
                 if (kind == PartKind.Spring)
@@ -67,6 +71,11 @@ namespace CadToEtabs.Core
                 foreach (var p in parts) { Planner.Apply(_g, p); r.Created++; }
                 if (!string.IsNullOrEmpty(e.Handle))
                     r.Links.Add(new Link { Handle = e.Handle, Kind = kind, Ctx = ctx, Parts = parts });
+            }
+            if (kind == PartKind.Beam)
+            {
+                int splits = r.Links.Sum(l => l.Parts.Count) - r.Links.Count;
+                if (splits > 0) r.Messages.Add($"Đã chia dầm chính thành {splits} đoạn phụ tại chỗ dầm phụ chạm vào giữa nhịp (để nối đúng nút).");
             }
             if (snap.Merged > 0) r.Messages.Add($"Đã gộp {snap.Merged} điểm lệch nhỏ (≤ {_s.SnapTolMm:0.###} mm) về điểm có sẵn để các thanh nối đúng nút.");
             _g.Refresh();
