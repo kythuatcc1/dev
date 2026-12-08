@@ -15,7 +15,7 @@
 (defun gop-setvar (n v)
   (vl-catch-all-apply 'setvar (list n v)))
 
-;; Danh sach layout (khong gom Model) theo thu tu tab. accoreconsole khong co ham layoutlist nen doc tu dien ACAD_LAYOUT.
+;; Danh sach layout (khong gom Model) theo thu tu tab. Ten layout = khoa (3 . ten) cua dien; group 1 cua doi tuong la ten page setup nen khong dung. accoreconsole khong co ham layoutlist nen doc tu dien ACAD_LAYOUT.
 (defun gop-layoutlist ( / d nm en ed out)
   (setq d (dictsearch (namedobjdict) "ACAD_LAYOUT"))
   (foreach p d
@@ -24,7 +24,7 @@
       ((member (car p) '(350 360))
        (setq en (cdr p) ed (entget en))
        (if (and ed (= "LAYOUT" (cdr (assoc 0 ed))) (assoc 71 ed) (> (cdr (assoc 71 ed)) 0))
-         (setq out (cons (cons (cdr (assoc 71 ed)) (cdr (assoc 1 ed))) out))))))
+         (setq out (cons (cons (cdr (assoc 71 ed)) nm) out))))))
   (mapcar 'cdr (vl-sort out '(lambda (a b) (< (car a) (car b))))))
 
 (defun gop-init ()
