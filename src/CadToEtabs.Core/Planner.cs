@@ -11,10 +11,10 @@ namespace CadToEtabs.Core
         static string N(double mm) => Math.Round(mm).ToString(CultureInfo.InvariantCulture);
 
         /// <param name="s">Thông số, <c>StoryElevation</c> đã phải có giá trị.</param>
-        public static List<Part> Plan(PartKind kind, CadEntity e, BuildSettings s, string keepSection, List<string> msgs)
+        public static List<Part> Plan(PartKind kind, CadEntity e, BuildSettings s, string keepSection, List<string> msgs, Snapper snap = null)
         {
             double k = s.CadUnitToM, top = s.StoryElevation, bot = top - s.StoryHeight;
-            Pt3 P(Pt2 p, double z) => new Pt3(p.X * k, p.Y * k, z);
+            Pt3 P(Pt2 p, double z) { var q = new Pt3(p.X * k, p.Y * k, z); return snap != null ? snap.Snap(q) : Snapper.Round(q); }
             var list = new List<Part>();
             string Sec(string auto) => string.IsNullOrEmpty(keepSection) ? auto : keepSection;
             SectionDef Def(SectionDef d) => string.IsNullOrEmpty(keepSection) ? d : null;

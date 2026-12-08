@@ -50,13 +50,14 @@ namespace CadToEtabs.Core
             if (kind == PartKind.Slab && _s.SlabT <= 0) throw new InvalidOperationException("Bề dày sàn phải > 0.");
             var ctx = _s.Clone(); ctx.StoryElevation = Elevation(r);
             var seen = new HashSet<string>();
+            var snap = Snapper.ForModel(_g, Math.Max(0, _s.SnapTolMm) / 1000);
             foreach (var e in ents)
             {
                 if (kind == PartKind.Spring)
                 {
                     var q = e.Anchor(); if (!seen.Add($"{Math.Round(q.X * _k, 3)}|{Math.Round(q.Y * _k, 3)}")) { r.Skipped++; continue; }
                 }
-                var parts = Planner.Plan(kind, e, ctx, null, r.Messages);
+                var parts = Planner.Plan(kind, e, ctx, null, r.Messages, snap);
                 if (parts.Count == 0)
                 {
                     r.Skipped++;
@@ -67,6 +68,7 @@ namespace CadToEtabs.Core
                 if (!string.IsNullOrEmpty(e.Handle))
                     r.Links.Add(new Link { Handle = e.Handle, Kind = kind, Ctx = ctx, Parts = parts });
             }
+            if (snap.Merged > 0) r.Messages.Add($"Đã gộp {snap.Merged} điểm lệch nhỏ (≤ {_s.SnapTolMm:0.###} mm) về điểm có sẵn để các thanh nối đúng nút.");
             _g.Refresh();
             return r;
         }

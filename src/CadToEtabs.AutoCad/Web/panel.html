@@ -142,6 +142,8 @@ input[readonly]{background:#F4F6F8}
     <div><label>Bê tông vách</label><select data-k="matWall" class="mat"></select></div>
     <div><label>Bê tông dầm / sàn</label><select data-k="matBeam" class="mat"></select></div>
     <div><label>1 đơn vị CAD = ... m (mm → 0.001)</label><input type="text" data-k="unit"></div>
+    <div><label>Gộp điểm lệch ≤ ... mm (khử sai số thập phân)</label><input type="text" data-k="snap"></div>
+    <button class="btn" onclick="cmd('CE_NOIDAM')">Kiểm tra nối dầm trong ETABS</button>
    </div>
    <div class="pane" id="p-log"><div id="log"></div><div id="hb"></div></div>
   </div>

@@ -39,6 +39,9 @@ namespace CadToEtabs.Core
         public double LoadHeight = 1;      // m
         public double LoadFactor = 1;
 
+        /// <summary>Gộp các điểm cách nhau dưới giá trị này (mm) về một điểm, kể cả điểm đã có trong ETABS (khử sai số số thập phân).</summary>
+        public double SnapTolMm = 1;
+
         /// <summary>Sai số hình học khi so khớp dầm ETABS với đường CAD (m).</summary>
         public double MatchTolerance = 0.01;
 

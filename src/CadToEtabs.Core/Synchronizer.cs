@@ -77,6 +77,7 @@ namespace CadToEtabs.Core
             SyncMode mode, bool deleteMissing, ISet<string> onlyHandles = null, Func<PartKind, bool> kindFilter = null)
         {
             var rep = new SyncReport();
+            var snap = Snapper.ForModel(g, Snapper.DefaultTolM);
             // Undo / Redo: đối tượng CAD từng bị xoá nay xuất hiện lại (cùng Handle) → dựng lại bên ETABS
             if (mode != SyncMode.EtabsToCad)
                 foreach (var d in store.Deleted.Values.ToList())
@@ -84,7 +85,7 @@ namespace CadToEtabs.Core
                     if (onlyHandles != null && !onlyHandles.Contains(d.Handle)) continue;
                     if (kindFilter != null && !kindFilter(d.Kind)) continue;
                     if (!current.TryGetValue(d.Handle, out var back)) continue;
-                    var parts = Planner.Plan(d.Kind, back, d.Ctx, d.KeepSection, rep.Messages);
+                    var parts = Planner.Plan(d.Kind, back, d.Ctx, d.KeepSection, rep.Messages, snap);
                     for (int i = 0; i < parts.Count; i++)
                     {
                         var old = i < d.Parts.Count ? d.Parts[i] : null;
@@ -117,7 +118,7 @@ namespace CadToEtabs.Core
                     continue;
                 }
 
-                var desired = Planner.Plan(link.Kind, ent, link.Ctx, link.KeepSection, rep.Messages);
+                var desired = Planner.Plan(link.Kind, ent, link.Ctx, link.KeepSection, rep.Messages, snap);
                 bool cadChanged = desired.Count != link.Parts.Count || desired.Where((d, i) => !SamePart(d, link.Parts[i])).Any();
                 var reads = link.Parts.Select(p => Read(g, p)).ToList();
                 bool missing = reads.Any(r => r == null);

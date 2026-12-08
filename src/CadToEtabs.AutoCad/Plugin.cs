@@ -36,7 +36,11 @@ namespace CadToEtabs.AutoCad
         public static EtabsComGateway Gateway()
         {
             _gw ??= new EtabsComGateway();
-            if (_panel != null) _gw.ZoomAfterRefresh = _panel.ZoomEtabs;
+            if (_panel != null)
+            {
+                _gw.ZoomAfterRefresh = _panel.ZoomEtabs;
+                try { Snapper.DefaultTolM = Math.Max(0, _panel.Read(false).SnapTolMm) / 1000; } catch { }
+            }
             return _gw;
         }
         static Editor Ed => Application.DocumentManager.MdiActiveDocument.Editor;
@@ -101,6 +105,26 @@ namespace CadToEtabs.AutoCad
         [CommandMethod("CE_DONGBO")] public void Dongbo() => Sync(SyncMode.Both);
         [CommandMethod("CE_DAY")] public void Day() => Sync(SyncMode.CadToEtabs);
         [CommandMethod("CE_LAY")] public void Lay() => Sync(SyncMode.EtabsToCad);
+
+        /// <summary>Tìm các chỗ hai dầm trong ETABS đáng lẽ nối nhau nhưng bị lệch số thập phân hoặc chạm giữa nhịp.</summary>
+        [CommandMethod("CE_NOIDAM")]
+        public void NoiDam()
+        {
+            Guard(() =>
+            {
+                var s = _panel.Read(); var g = Gateway(); g.Connect();
+                double elev = s.StoryElevation;
+                if (double.IsNaN(elev) && !g.TryGetStoryElevation(s.Story, out elev)) throw new InvalidOperationException("Chưa chọn tầng / cao độ.");
+                double tol = Math.Max(5, s.SnapTolMm * 5) / 1000;
+                var issues = JointChecker.Check(g.GetFrames(), elev, tol);
+                if (issues.Count == 0) { Report($"Kiểm tra nối dầm tầng {s.Story}: không thấy chỗ lệch nào (dung sai {tol * 1000:0.#} mm)."); return; }
+                var sb = new System.Text.StringBuilder($"Kiểm tra nối dầm tầng {s.Story}: {issues.Count} chỗ cần xem (dung sai {tol * 1000:0.#} mm)\n");
+                foreach (var i in issues.Take(20)) sb.AppendLine("  • " + i);
+                if (issues.Count > 20) sb.AppendLine($"  … và {issues.Count - 20} chỗ nữa");
+                sb.AppendLine("Cách xử lý: (1) tăng ô \"Gộp điểm\" rồi chạy lại CE_DAY; (2) trong ETABS: Edit > Edit Points > Merge Points, hoặc chọn dầm > Edit > Edit Lines > Divide Frames (chia tại giao điểm).");
+                Report(sb.ToString());
+            });
+        }
 
         /// <summary>Nhập các đối tượng ETABS của tầng đang chọn mà bản vẽ chưa có.</summary>
         [CommandMethod("CE_NHAP")]

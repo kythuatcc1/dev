@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using CadToEtabs.Core;
 using Xunit;
@@ -127,5 +128,55 @@ public class ModelBuilderTests
         var g = new FakeGateway(); var s = S(); s.Story = ""; s.StoryElevation = 10;
         new ModelBuilder(g, s).AssignBeams(new[] { CadEntity.Line(0, 0, 1000, 0) });
         Assert.Equal(10, g.Frames[0].a.Z);
+    }
+}
+
+public class SnapTests
+{
+    [Fact]
+    public void Lam_tron_khu_nhieu_dau_phay_dong()
+    {
+        var p = Snapper.Round(new Pt3(1234.5 * 0.001, 0.1 + 0.2, 3.3000000000000003));
+        Assert.Equal(1.2345, p.X); Assert.Equal(0.3, p.Y); Assert.Equal(3.3, p.Z);
+    }
+
+    [Fact]
+    public void Gop_diem_lech_nho_va_diem_co_san_trong_ETABS()
+    {
+        var g = new FakeGateway();
+        g.AddFrame(new Pt3(0, 0, 3), new Pt3(5, 0, 3), "X");                 // dầm đã có
+        var sn = Snapper.ForModel(g, 0.001);
+        var a = sn.Snap(new Pt3(5.0004, 0.0003, 3));                          // lệch 0.4 mm so với đầu dầm cũ
+        Assert.Equal(5.0, a.X); Assert.Equal(0.0, a.Y);
+        var b = sn.Snap(new Pt3(5.0004, 4, 3)); Assert.Equal(5.0004, b.X);    // điểm khác: giữ nguyên
+        Assert.Equal(1, sn.Merged);
+    }
+
+    [Fact]
+    public void Hai_dam_chung_dau_mut_cho_ra_cung_toa_do()
+    {
+        var g = new FakeGateway();
+        var s = new BuildSettings { CadUnitToM = 0.001, StoryElevation = 3, StoryHeight = 3, ConcreteBeamSlab = "4000Psi", BeamB = 300, BeamH = 600, SnapTolMm = 1 };
+        var b = new ModelBuilder(g, s);
+        // CAD: hai đầu mút lệch 3e-9 do tính toán trước đó
+        var r = b.AssignBeams(new[] { CadEntity.Line(0, 0, 4999.9999999, 0), CadEntity.Line(5000.0000001, 0, 5000, 4000) });
+        var fr = g.FramesByName.Values.ToList();
+        Assert.Equal(fr[0].P2.X, fr[1].P1.X); Assert.Equal(fr[0].P2.Y, fr[1].P1.Y);
+    }
+
+    [Fact]
+    public void Kiem_tra_noi_dam_phat_hien_lech_va_cham_giua_nhip()
+    {
+        var fs = new List<FrameInfo>
+        {
+            new FrameInfo { Name = "1", P1 = new Pt3(0, 0, 3), P2 = new Pt3(5, 0, 3) },
+            new FrameInfo { Name = "2", P1 = new Pt3(5.002, 0, 3), P2 = new Pt3(5.002, 4, 3) },   // lệch 2 mm đầu mút
+            new FrameInfo { Name = "3", P1 = new Pt3(2.5, 0, 3), P2 = new Pt3(2.5, -3, 3) },      // chạm giữa nhịp dầm 1
+            new FrameInfo { Name = "4", P1 = new Pt3(9, 9, 3), P2 = new Pt3(9, 12, 3) },
+        };
+        var issues = JointChecker.Check(fs, 3, 0.005);
+        Assert.Contains(issues, i => i.Kind == "Đầu mút lệch");
+        Assert.Contains(issues, i => i.Kind.StartsWith("Chạm giữa nhịp") && i.B == "1");
+        Assert.DoesNotContain(issues, i => i.A == "4" || i.B == "4");
     }
 }
