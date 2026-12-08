@@ -77,7 +77,7 @@ const api = {
     fs.writeFileSync(out, buffer);
     return { file: out, warnings };
   },
-  'POST /api/layouts': async (b) => ({ layouts: await dwg.listLayouts({ acCore: loadCfg().acCore, dwg: b.file }) }),
+  'POST /api/layouts': async (b) => { const c = loadCfg(); return { layouts: await dwg.listLayouts({ acCore: c.acCore, dwg: b.file, profile: c.acProfile }) }; },
   'POST /api/export-dwg': async (b) => {
     const c = loadCfg();
     const sources = (b.sources || []).filter((s) => s.layouts && s.layouts.length);
@@ -85,7 +85,7 @@ const api = {
     if (!b.frame) throw new Error('Chưa chọn file khung A3.');
     fs.mkdirSync(b.outDir, { recursive: true });
     try {
-      const r = await dwg.mergeDwg({ acCore: c.acCore, frame: b.frame, info: b.info, sources, outDir: b.outDir, outName: `BanVe-${slug(b.info.DuAn) || 'DuAn'}-${stamp()}`, purge: !!b.purge });
+      const r = await dwg.mergeDwg({ acCore: c.acCore, profile: c.acProfile, frame: b.frame, info: b.info, sources, outDir: b.outDir, outName: `BanVe-${slug(b.info.DuAn) || 'DuAn'}-${stamp()}`, purge: !!b.purge });
       return { file: r.dwg, logs: r.logs };
     } catch (e) { const err = new Error(e.message); err.logs = e.logs; throw err; }
   },

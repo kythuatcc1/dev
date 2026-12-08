@@ -102,6 +102,8 @@ function settingsDlg() {
       <div class="row"><input id="s_frame" class="input" value="${esc(c.frame || '')}"><button class="btn" data-pick="s_frame" data-kind="file">Chọn…</button></div></div>
     <div class="field">AutoCAD Core Console (accoreconsole.exe) ${S.st.acCoreOk ? '<span class="tag ok">tìm thấy</span>' : '<span class="tag no">chưa thấy</span>'}
       <div class="row"><input id="s_ac" class="input" value="${esc(c.acCore)}"><button class="btn" data-pick="s_ac" data-kind="file">Chọn…</button></div></div>
+    <div class="field">Profile AutoCAD (để trống nếu không biết; xem tại OPTIONS &gt; Profiles)
+      <input id="s_prof" class="input" value="${esc(c.acProfile || '')}"></div>
     <div class="dlg-actions"><button class="btn" data-close>Đóng</button><button class="btn primary" id="s_save">Lưu</button></div>`);
 }
 
@@ -172,7 +174,7 @@ document.addEventListener('click', async (ev) => {
   if (d.open) { ev.preventDefault(); return api('POST', '/api/open', { path: d.open, select: true }); }
   if (d.pick) { const f = $('#' + d.pick); const p = await pick(d.kind, d.kind === 'file' ? 'AutoCAD|*.dwg;*.exe|Tất cả|*.*' : ''); if (p) f.value = p; else if (S.st.platform !== 'win32') alert('Hộp thoại chọn chỉ có trên Windows. Hãy dán đường dẫn vào ô.'); return; }
   if (t.id === 's_save') {
-    S.st = await api('POST', '/api/config', { libraryDir: $('#s_lib').value.trim(), frame: $('#s_frame').value.trim(), acCore: $('#s_ac').value.trim() });
+    S.st = await api('POST', '/api/config', { libraryDir: $('#s_lib').value.trim(), frame: $('#s_frame').value.trim(), acCore: $('#s_ac').value.trim(), acProfile: $('#s_prof').value.trim() });
     closeDlg(); renderAll(); return;
   }
   if (t.id === 'l_save') { S.st = await api('POST', '/api/link', { tm: d.tm, bv: $('#l_bv').value }); closeDlg(); renderAll(); return; }

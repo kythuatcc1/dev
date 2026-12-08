@@ -68,7 +68,7 @@ function jobMerge({ log, done, out, sources, xrefs, purge }) {
 }
 
 // ---------------------------------------------------------------- chạy accoreconsole
-function runAcCore({ exe, dwg, workDir, name, job, call, timeoutMs = 30 * 60 * 1000 }) {
+function runAcCore({ exe, dwg, workDir, name, job, call, profile, timeoutMs = 30 * 60 * 1000 }) {
   const jobFile = path.join(workDir, `${name}.job.lsp`);
   const scr = path.join(workDir, `${name}.scr`);
   const out = path.join(workDir, `${name}.console.txt`);
@@ -76,7 +76,8 @@ function runAcCore({ exe, dwg, workDir, name, job, call, timeoutMs = 30 * 60 * 1
   fs.writeFileSync(scr, [`(load ${lispStr(fwd(LISP_FILE_TMP(workDir)))})`, `(load ${lispStr(fwd(jobFile))})`, call, '_.QUIT', '_Y', ''].join('\r\n'));
   if (!fs.existsSync(exe)) return Promise.reject(new Error(`Không thấy accoreconsole.exe tại: ${exe}`));
   return new Promise((resolve, reject) => {
-    const p = spawn(exe, ['/i', dwg, '/s', scr, '/l', 'en-US'], { windowsHide: true });
+    const args = ['/i', dwg, '/s', scr, '/l', 'en-US'].concat(profile ? ['/p', profile] : []);
+    const p = spawn(exe, args, { windowsHide: true });
     const chunks = [];
     p.stdout.on('data', (d) => chunks.push(d));
     p.stderr.on('data', (d) => chunks.push(d));
@@ -101,7 +102,7 @@ function workRoot() {
   return cands.find((c) => c && !/[^\x00-\x7e]/.test(c) && !/\s/.test(c));
 }
 const TRUST_HINT = (txt, dir) => (/load canceled|không nạp|cancel/i.test(txt || '')
-  ? `\n>>> AutoCAD chặn nạp LISP. Thêm thư mục này vào Trusted Locations (gõ OPTIONS > Files > Trusted Locations > Add):\n    ${workRoot()}\n    Nếu đã thêm mà vẫn lỗi: gõ lệnh TRUSTEDPATHS trong AutoCAD, giá trị phải chứa đúng đường dẫn trên.\n`
+  ? `\n>>> AutoCAD chặn nạp LISP. Thêm thư mục này vào Trusted Locations (gõ OPTIONS > Files > Trusted Locations > Add):\n    ${workRoot()}\n    Nếu đã thêm mà vẫn lỗi: gõ TRUSTEDPATHS trong AutoCAD để kiểm tra, và thử điền tên profile AutoCAD vào Cài đặt (gõ OPTIONS > Profiles để xem profile hiện hành).\n`
   : '');
 function makeWorkDir() {
   const dir = workRoot(); // file LISP nằm thẳng trong thư mục này nên chỉ cần tin cậy đúng 1 thư mục (không cần thư mục con)
@@ -114,11 +115,11 @@ function makeWorkDir() {
 
 // ---------------------------------------------------------------- API
 /** Liệt kê layout của 1 DWG: [{index, viewports, ten}] */
-async function listLayouts({ acCore, dwg }) {
+async function listLayouts({ acCore, dwg, profile }) {
   const dir = makeWorkDir();
   const src = path.join(dir, 'src.dwg'); fs.copyFileSync(dwg, src);
   const files = { log: path.join(dir, 'index.log'), done: path.join(dir, 'index.done'), index: path.join(dir, 'index.txt') };
-  const r = await runAcCore({ exe: acCore, dwg: src, workDir: dir, name: 'index', job: jobIndex(files), call: '(gop-index)' });
+  const r = await runAcCore({ exe: acCore, dwg: src, workDir: dir, name: 'index', job: jobIndex(files), call: '(gop-index)', profile });
   if (!readDone(files.done)) throw new Error(`Không đọc được danh sách layout (accoreconsole thoát mã ${r.code}).\n--- nhật ký ---\n${readLog(files.log)}\n--- console ---\n${r.text}${TRUST_HINT(r.text)}\nThư mục làm việc: ${dir}`);
   return fs.readFileSync(files.index, 'utf8').split(/\r?\n/).filter(Boolean).map((l) => { const [i, n, ...t] = l.split('\t'); return { index: +i, viewports: +n, ten: t.join('\t') }; });
 }
@@ -136,7 +137,7 @@ async function mergeDwg(o) {
   const dir = makeWorkDir();
   const logs = [];
   const step = async (name, exe, dwg, job, call, doneFile, logFile) => {
-    const r = await runAcCore({ exe, dwg, workDir: dir, name, job, call });
+    const r = await runAcCore({ exe, dwg, workDir: dir, name, job, call, profile: o.profile });
     const ok = readDone(doneFile);
     logs.push(`--- ${name} (exit ${r.code}) ---\n${readLog(logFile)}${ok ? '' : '\n--- console ---\n' + r.text + TRUST_HINT(r.text)}`);
     if (!ok) throw Object.assign(new Error(`Bước "${name}" thất bại.`), { logs: logs.join('\n') });
