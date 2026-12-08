@@ -14,7 +14,23 @@ namespace CadToEtabs.AutoCad
         const string Key = "CADTOETABS_LINKS";
         const int Chunk = 250;
 
+        static readonly Dictionary<Database, LinkStore> Cache = new Dictionary<Database, LinkStore>();
+        static readonly HashSet<Database> Dirty = new HashSet<Database>();
+
         public static LinkStore Load(Database db)
+        {
+            if (Cache.TryGetValue(db, out var cached)) return cached;
+            var st = ReadFromDwg(db); Cache[db] = st; return st;
+        }
+
+        /// <summary>Ghi bảng liên kết còn chờ vào DWG (gọi trước khi lưu / đóng bản vẽ).</summary>
+        public static void Flush(Database db)
+        {
+            if (!Dirty.Remove(db) || !Cache.TryGetValue(db, out var st)) return;
+            WriteToDwg(db, st);
+        }
+
+        static LinkStore ReadFromDwg(Database db)
         {
             using var tr = db.TransactionManager.StartTransaction();
             var nod = (DBDictionary)tr.GetObject(db.NamedObjectsDictionaryId, OpenMode.ForRead);
@@ -25,7 +41,16 @@ namespace CadToEtabs.AutoCad
             return LinkStore.FromText(sb.ToString());
         }
 
-        public static void Save(Database db, LinkStore store)
+        /// <param name="defer">true: chỉ giữ trong bộ nhớ, KHÔNG đụng vào DWG (để không phá lịch sử Undo của CAD); sẽ ghi khi Flush.</param>
+        public static void Save(Database db, LinkStore store, bool defer = false)
+        {
+            Cache[db] = store;
+            if (defer) { Dirty.Add(db); return; }
+            Dirty.Remove(db);
+            WriteToDwg(db, store);
+        }
+
+        static void WriteToDwg(Database db, LinkStore store)
         {
             var text = store.ToText();
             var vals = new List<TypedValue>();

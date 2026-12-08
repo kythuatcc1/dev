@@ -167,7 +167,7 @@ namespace CadToEtabs.AutoCad
                     }
                     finally { _busy = false; }
                 }
-                LinkStorage.Save(db, store); RefreshLinked(store);
+                LinkStorage.Save(db, store, defer: quiet); RefreshLinked(store);
                 rep.Messages.InsertRange(0, new HashSet<string>(warnings));
                 if (!quiet || rep.Pushed + rep.Pulled + rep.DeletedInEtabs + rep.Restored + rep.Conflicts > 0 || rep.Messages.Count > 0) Report(rep.ToString());
             }
@@ -230,12 +230,12 @@ namespace CadToEtabs.AutoCad
             if (_watched != null)
             {
                 _watched.Database.ObjectModified -= OnModified; _watched.Database.ObjectErased -= OnErased; _watched.Database.ObjectAppended -= OnAppended;
-                _watched.CommandEnded -= OnCommandEnded; _watched.CommandCancelled -= OnCommandEnded; _watched = null;
+                _watched.CommandWillStart -= OnWillStart; _watched.CommandEnded -= OnCommandEnded; _watched.CommandCancelled -= OnCommandEnded; _watched = null;
             }
             if (!on || doc == null) return;
             RefreshLinked(LinkStorage.Load(doc.Database));
             _watched = doc;
-            doc.Database.ObjectModified += OnModified; doc.Database.ObjectErased += OnErased; doc.Database.ObjectAppended += OnAppended; doc.CommandEnded += OnCommandEnded; doc.CommandCancelled += OnCommandEnded;
+            doc.Database.ObjectModified += OnModified; doc.Database.ObjectErased += OnErased; doc.Database.ObjectAppended += OnAppended; doc.CommandWillStart += OnWillStart; doc.CommandEnded += OnCommandEnded; doc.CommandCancelled += OnCommandEnded;
             Msg($"Đồng bộ tự động đang bật: theo dõi {_linked.Count} đối tượng đã liên kết (sửa / di chuyển / xoá trong CAD → ETABS cập nhật theo).");
             _panel?.SetStatus($"Tự cập nhật đang bật, theo dõi {_linked.Count} đối tượng đã liên kết.");
         }
@@ -267,6 +267,15 @@ namespace CadToEtabs.AutoCad
         static string _lastEvent = "(chưa có)", _lastResult = "(chưa chạy)";
         static int _checks;
         static bool _queued;
+
+        static readonly HashSet<string> _saveCmds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        { "QSAVE", "SAVE", "SAVEAS", "SAVEALL", "CLOSE", "CLOSEALL", "QUIT", "EXIT", "WBLOCK", "EXPORT", "PUBLISH", "CE_DONGBO", "CE_DAY", "CE_LAY" };
+        /// <summary>Bảng liên kết chỉ ghi vào DWG khi lưu / đóng bản vẽ (ghi giữa chừng làm hỏng Undo).</summary>
+        static void OnWillStart(object s, CommandEventArgs e)
+        {
+            if (!_saveCmds.Contains(e.GlobalCommandName)) return;
+            try { LinkStorage.Flush(((Document)s).Database); } catch { }
+        }
 
         static void OnCommandEnded(object s, CommandEventArgs e)
         {
@@ -336,7 +345,7 @@ namespace CadToEtabs.AutoCad
                 var g = Gateway(); g.Connect();
                 var result = new ModelBuilder(g, settings).AssignAuto(ents);
                 foreach (var l in result.Links) store.ByHandle[l.Handle] = l;
-                if (result.Links.Count > 0) { LinkStorage.Save(db, store); RefreshLinked(store); }
+                if (result.Links.Count > 0) { LinkStorage.Save(db, store, defer: true); RefreshLinked(store); }
                 result.Messages.InsertRange(0, new HashSet<string>(warnings));
                 Report("Tự dựng đối tượng mới vẽ: " + result);
             }
