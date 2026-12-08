@@ -24,8 +24,19 @@ Thư mục bắt đầu bằng `_` (ví dụ `_LichSu`) và file `~$...` bị b�
 - `scripts/KTDWG.lsp` – script AutoCAD liệt kê layout/layer/block/xref/thuộc tính để thiết kế bước gộp DWG.
 - `tools/ghep-thuyet-minh.js` – chạy thử ghép Word.
 
+- `src/core/dwg-merge.js` + `src/core/lisp/gopdwg.lsp` – gộp DWG bằng `accoreconsole.exe` (**chưa chạy thử trên AutoCAD thật**).
+- `config/frame-a3.fields.json` – vị trí và mẫu chữ các ô thông tin dự án trong khung A3.
+
 ## Chưa có
-Gộp DWG, giao diện Electron, xem trước, lưu dự án, đóng gói .exe.
+Giao diện Electron (form dự án, chọn layout), xem trước, lưu dự án, đóng gói .exe, điền số/tên/tỷ lệ từng bản vẽ.
+
+## Thử gộp DWG (Windows + AutoCAD 2027)
+```bash
+node tools/gop-dwg.js layouts "D:\\ThuVien-CC1\\BanVe\\NhaNuoc\\BPTC - DAM DH.dwg"
+node tools/gop-dwg.js gop config/gop-dwg.mau.json
+```
+Sau khi chạy, xem `nhat-ky-gop-dwg.txt` trong thư mục đích. Thông tin dự án điền vào khung A3 theo form (`info`),
+kết quả gồm `<tên>.dwg` và `0.xREF/!CC1 XREF KHUNG A3.dwg` (đặt cạnh nhau để xref tương đối hoạt động).
 
 ## Lưu ý
 - Repo công khai: **không** commit file mẫu của công ty (`*.docx`, `*.dwg` đã bị `.gitignore`). Đặt file thử vào `mau-thu/`.
