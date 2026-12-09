@@ -1,0 +1,265 @@
+{
+ "name": "demo",
+ "boundary": [
+  [
+   0,
+   0
+  ],
+  [
+   120,
+   0
+  ],
+  [
+   120,
+   80
+  ],
+  [
+   0,
+   80
+  ]
+ ],
+ "info": {
+  "project": "Nhà cao tầng A",
+  "title": "Giai đoạn móng",
+  "company": "CC1"
+ },
+ "n": 9,
+ "elements": [
+  {
+   "id": "CT1",
+   "kind": "building",
+   "name": "Tòa nhà A",
+   "layer": "CONG_TRINH",
+   "coords": [
+    [
+     80.0,
+     28.0
+    ],
+    [
+     80.0,
+     52.0
+    ],
+    [
+     40.0,
+     52.0
+    ],
+    [
+     40.0,
+     28.0
+    ]
+   ],
+   "props": {
+    "w": 40,
+    "d": 24
+   }
+  },
+  {
+   "id": "CAU2",
+   "kind": "crane",
+   "name": "Cẩu tháp",
+   "layer": "CAU_THAP",
+   "coords": [
+    [
+     35,
+     40
+    ]
+   ],
+   "props": {
+    "radius": 45,
+    "base": 4.5,
+    "h": 0
+   }
+  },
+  {
+   "id": "D3",
+   "kind": "road",
+   "name": "Đường nội bộ",
+   "layer": "DUONG",
+   "coords": [
+    [
+     5,
+     10
+    ],
+    [
+     115,
+     10
+    ],
+    [
+     115,
+     70
+    ],
+    [
+     5,
+     70
+    ],
+    [
+     5,
+     10
+    ]
+   ],
+   "props": {
+    "width": 6
+   }
+  },
+  {
+   "id": "C4",
+   "kind": "gate",
+   "name": "Cổng",
+   "layer": "CONG",
+   "coords": [
+    [
+     60,
+     0
+    ]
+   ],
+   "props": {
+    "width": 8,
+    "rotation": 0.0
+   }
+  },
+  {
+   "id": "R5",
+   "kind": "fence",
+   "name": "Hàng rào tôn",
+   "layer": "HANG_RAO",
+   "coords": [
+    [
+     0,
+     0
+    ],
+    [
+     120,
+     0
+    ],
+    [
+     120,
+     80
+    ],
+    [
+     0,
+     80
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "props": {}
+  },
+  {
+   "id": "T6",
+   "kind": "facility",
+   "name": "Bãi gia công cốt thép",
+   "layer": "TAM_BAI",
+   "coords": [
+    [
+     27.5,
+     26.0
+    ],
+    [
+     27.5,
+     34.0
+    ],
+    [
+     12.5,
+     34.0
+    ],
+    [
+     12.5,
+     26.0
+    ]
+   ],
+   "props": {
+    "ftype": "bai_cot_thep",
+    "w": 15.0,
+    "d": 8.0,
+    "need_crane": true
+   }
+  },
+  {
+   "id": "T7",
+   "kind": "facility",
+   "name": "Văn phòng Ban chỉ huy",
+   "layer": "TAM_NHA",
+   "coords": [
+    [
+     106.0,
+     17.0
+    ],
+    [
+     106.0,
+     23.0
+    ],
+    [
+     94.0,
+     23.0
+    ],
+    [
+     94.0,
+     17.0
+    ]
+   ],
+   "props": {
+    "ftype": "van_phong",
+    "w": 12.0,
+    "d": 6.0,
+    "need_crane": false
+   }
+  },
+  {
+   "id": "T8",
+   "kind": "facility",
+   "name": "Nhà ở công nhân",
+   "layer": "TAM_NHA",
+   "coords": [
+    [
+     112.0,
+     57.0
+    ],
+    [
+     112.0,
+     63.0
+    ],
+    [
+     88.0,
+     63.0
+    ],
+    [
+     88.0,
+     57.0
+    ]
+   ],
+   "props": {
+    "ftype": "nha_cong_nhan",
+    "w": 24.0,
+    "d": 6.0,
+    "need_crane": false
+   }
+  },
+  {
+   "id": "U9",
+   "kind": "utility",
+   "name": "Tuyến điện tạm",
+   "layer": "DIEN",
+   "coords": [
+    [
+     60,
+     0
+    ],
+    [
+     60,
+     5
+    ],
+    [
+     100,
+     5
+    ],
+    [
+     100,
+     20
+    ]
+   ],
+   "props": {}
+  }
+ ]
+}
