@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- net48: AutoCAD 2022–2024; net8.0-windows: AutoCAD 2025–2026; net10.0-windows: AutoCAD 2027 -->
+    <TargetFrameworks>net48;net8.0-windows;net10.0-windows</TargetFrameworks>
+    <LangVersion>10.0</LangVersion>
+    <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AssemblyName>CadToEtabs</AssemblyName>
+    <RootNamespace>CadToEtabs.AutoCad</RootNamespace>
+    <Nullable>disable</Nullable>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+  <!-- Bản chỉ có giao diện WebView2: dotnet build -c Release -p:WebOnly=true (xuất ra CadToEtabsWeb.dll) -->
+  <PropertyGroup Condition="'$(WebOnly)' == 'true'">
+    <UseWPF>false</UseWPF>
+    <AssemblyName>CadToEtabsWeb</AssemblyName>
+    <DefineConstants>$(DefineConstants);WEBONLY</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(WebOnly)' == 'true'">
+    <Compile Remove="WpfPanel.cs" />
+    <Compile Remove="Panel.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <PackageReference Include="AutoCAD.NET" Version="24.3.0" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net8.0-windows'">
+    <PackageReference Include="AutoCAD.NET" Version="25.0.1" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows'">
+    <PackageReference Include="AutoCAD.NET" Version="25.1.1" ExcludeAssets="runtime" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2792.45" />
+    <EmbeddedResource Include="Web\panel.html" LogicalName="panel.html" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\CadToEtabs.Core\CadToEtabs.Core.csproj" />
+  </ItemGroup>
+</Project>
