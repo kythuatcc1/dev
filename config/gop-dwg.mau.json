@@ -1,0 +1,17 @@
+{
+  "acCore": "C:\\Program Files\\Autodesk\\AutoCAD 2027\\accoreconsole.exe",
+  "frame": "D:\\ThuVien-CC1\\0.xREF\\CC1_XREF_KHUNG_A3.dwg",
+  "outDir": "D:\\Thu-Gop",
+  "outName": "BanVe-Gop-Thu",
+  "purge": false,
+  "info": {
+    "DuAn": "TÊN CÔNG TRÌNH THỬ",
+    "GoiThau": "TÊN GÓI THẦU THỬ",
+    "ChuDauTu": "TỔNG CÔNG TY HẠ TẦNG MẠNG LƯỚI",
+    "NhaThau": "TỔNG CÔNG TY XÂY DỰNG SỐ 1 - CTCP",
+    "LoaiHoSo": "DỰ THẦU"
+  },
+  "sources": [
+    { "file": "D:\\ThuVien-CC1\\BanVe\\NhaNuoc\\BPTC - DAM DH.dwg", "ma": "I.3", "layouts": [10] }
+  ]
+}

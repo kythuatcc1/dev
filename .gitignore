@@ -1,0 +1,9 @@
+node_modules/
+out/
+dist/
+# Mẫu thật của công ty: repo này công khai nên KHÔNG đưa file mẫu lên Git
+mau-thu/
+*.dwg
+*.docx
+*.vsd
+cau-hinh.json

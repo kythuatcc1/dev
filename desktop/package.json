@@ -1,0 +1,7 @@
+{
+  "name": "thu-vien-bien-phap-cc1-desktop",
+  "private": true,
+  "description": "Công cụ đóng gói .exe (Electron) – chạy: npm install && npm run dong-goi",
+  "scripts": { "dong-goi": "node dong-goi.js" },
+  "devDependencies": { "electron": "^33.2.0", "@electron/packager": "^18.3.6" }
+}
