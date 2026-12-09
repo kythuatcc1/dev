@@ -1,131 +1,175 @@
-# Tao Sheet Set (.dst) bang COM AcSmComponents cua AutoCAD (khong can mo AutoCAD).
+# Tao Sheet Set (.dst) bang COM AcSmComponents cua AutoCAD.
 # Tham so: -Config <file json UTF-8>. Moi buoc ghi vao file log trong cau hinh.
+# Goi COM bang cu phap PowerShell thuong ($obj.Method(...)) theo mau VBA cua Autodesk:
+#   mgr.CreateDatabase(file, "", True) -> db.LockDb(db) -> db.GetSheetSet() -> ss.CreateSubset(name, desc)
+#   ref = AcSmAcDbLayoutReference: InitNew(subset), SetFileName, SetName -> subset.ImportSheet(ref)
+#   -> subset.InsertComponent(sheet, Nothing) -> sheet.SetNumber/SetTitle/SetDesc
+#   AcSmCustomPropertyValue: InitNew(owner), SetFlags, SetValue -> owner.GetCustomPropertyBag().SetProperty(name, value)
+#   db.UnlockDb(db, True) -> mgr.Close(db)
+# Cach 1: tao COM truc tiep. Neu loi o bat ky buoc nao: Cach 2 qua AutoCAD.Application.GetInterfaceObject.
+# Luu y: file nay chi chua ky tu ASCII (PowerShell 5.1 doc file khong BOM theo ma ANSI).
 param([Parameter(Mandatory = $true)][string]$Config)
 $ErrorActionPreference = 'Stop'
 $cfg = Get-Content -Raw -Encoding UTF8 -LiteralPath $Config | ConvertFrom-Json
-$logFile = $cfg.log
-function L([string]$m) { Add-Content -LiteralPath $logFile -Value $m -Encoding UTF8; Write-Output $m }
-function Call($obj, [string]$name, $a) {
-  [System.__ComObject].InvokeMember($name, [System.Reflection.BindingFlags]::InvokeMethod, $null, $obj, $a)
-}
+$logFile = [string]$cfg.log
+# Khong dung Write-Output: se lan vao gia tri tra ve cua ham
+function L([string]$m) { Add-Content -LiteralPath $logFile -Value $m -Encoding UTF8; [Console]::WriteLine($m) }
+function Msg($e) { $m = $e.Exception; while ($m.InnerException) { $m = $m.InnerException }; ("$($m.GetType().Name): $($m.Message)" -split "`n")[0] }
 
-# ---- tim ProgID cua AcSmComponents: dang "AcSmComponents.<Lop>.<so phien ban>" (vd AcSmComponents.AcSmSheetSetMgr.26)
+# ---------------------------------------------------------------- ProgID: AcSmComponents.<Lop>.<phien ban>
 $ver = $null
 foreach ($v in 60..18) {
-  try { if ([type]::GetTypeFromProgID("AcSmComponents.AcSmSheetSetMgr.$v")) { $ver = ".$v"; break } } catch {}
+  if ([type]::GetTypeFromProgID("AcSmComponents.AcSmSheetSetMgr.$v")) { $ver = ".$v"; break }
 }
-if ($null -eq $ver) {
-  try { if ([type]::GetTypeFromProgID('AcSmComponents.AcSmSheetSetMgr')) { $ver = '' } } catch {}
-}
-if ($null -eq $ver) {
-  $names = @(Get-ChildItem 'Registry::HKEY_CLASSES_ROOT' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like 'AcSm*Mgr*' -or $_.PSChildName -like 'AcSmComponents*SheetSet*' } | ForEach-Object { $_.PSChildName })
-  L ("ProgID lien quan SheetSetMgr: " + ($names -join ', '))
-  $hit = $names | Where-Object { $_ -match '^AcSmComponents\.AcSmSheetSetMgr(\.\d+)?$' } | Select-Object -First 1
-  if ($hit) { $ver = $hit -replace '^AcSmComponents\.AcSmSheetSetMgr', '' }
-}
-if ($null -eq $ver) { L 'LOI: khong tim thay ProgID AcSmSheetSetMgr (AutoCAD chua dang ky COM Sheet Set?)'; exit 2 }
+if ($null -eq $ver -and [type]::GetTypeFromProgID('AcSmComponents.AcSmSheetSetMgr')) { $ver = '' }
+if ($null -eq $ver) { L 'LOI: khong tim thay ProgID AcSmComponents.AcSmSheetSetMgr (AutoCAD chua dang ky COM Sheet Set?)'; exit 2 }
 L "ProgID: AcSmComponents.<Lop>$ver"
 
-# ---- AcSmComponents la DLL trong thu muc AutoCAD: them thu muc do vao duong tim DLL
+# AcSmComponents.dll nam trong thu muc AutoCAD va can cac DLL khac cung thu muc
 $acadDir = [string]$cfg.acadDir
 if ($acadDir -and (Test-Path -LiteralPath $acadDir)) {
   $env:Path = "$acadDir;$env:Path"
   [Environment]::CurrentDirectory = $acadDir
   try {
     Add-Type -Name K32 -Namespace CC1 -MemberDefinition '[DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)] public static extern bool SetDllDirectory(string p);'
-    [void][CC1.K32]::SetDllDirectory($acadDir)
-  } catch { L "  (SetDllDirectory loi: $($_.Exception.Message))" }
+    $null = [CC1.K32]::SetDllDirectory($acadDir)
+  } catch { L "  (SetDllDirectory: $(Msg $_))" }
   L "Thu muc AutoCAD: $acadDir"
 }
-try {
-  $clsid = (Get-ItemProperty -LiteralPath "Registry::HKEY_CLASSES_ROOT\AcSmComponents.AcSmSheetSetMgr$ver\CLSID" -ErrorAction Stop).'(default)'
-  $dll = (Get-ItemProperty -LiteralPath "Registry::HKEY_CLASSES_ROOT\CLSID\$clsid\InprocServer32" -ErrorAction Stop).'(default)'
-  L "DLL Sheet Set: $dll"
-} catch {}
 
-# Cach 1: tao truc tiep (nhanh). Cach 2: nho AutoCAD.Application.GetInterfaceObject (mo AutoCAD an, cham hon).
-$acad = $null; $acadStarted = $false
+# Tham so COM 'Nothing' (VT_DISPATCH null) cho InsertComponent
+$nothing = $null
+try { $nothing = [System.Runtime.InteropServices.DispatchWrapper]::new($null) } catch {}
+
+$script:acad = $null
+$script:acadStarted = $false
+$script:built = $false
+
 function New-Sm([string]$cls) {
-  if ($script:acad) { return $script:acad.GetInterfaceObject("AcSmComponents.$cls$ver") }
-  New-Object -ComObject "AcSmComponents.$cls$ver"
-}
-try { $mgr = New-Sm 'AcSmSheetSetMgr'; L 'Tao truc tiep COM Sheet Set: OK' }
-catch {
-  L "Tao truc tiep khong duoc ($($_.Exception.Message.Split([char]10)[0])) -> dung AutoCAD.Application"
-  $mgr = $null
-  try {
-  try { $acad = [Runtime.InteropServices.Marshal]::GetActiveObject("AutoCAD.Application$ver"); L 'Dung AutoCAD dang mo' } catch {}
-  if (-not $acad) { try { $acad = [Runtime.InteropServices.Marshal]::GetActiveObject('AutoCAD.Application'); L 'Dung AutoCAD dang mo' } catch {} }
-  if (-not $acad) {
-    L 'Dang khoi dong AutoCAD an (co the mat 1-2 phut)...'
-    try { $acad = New-Object -ComObject "AutoCAD.Application$ver" } catch { $acad = New-Object -ComObject 'AutoCAD.Application' }
-    $acadStarted = $true
-    for ($i = 0; $i -lt 120; $i++) { try { if ($acad.GetAcadState().IsQuiescent) { break } } catch {}; Start-Sleep -Milliseconds 500 }
-  }
-  $script:acad = $acad
-  $mgr = New-Sm 'AcSmSheetSetMgr'
-  L 'Tao COM Sheet Set qua AutoCAD: OK'
-  } catch { L ('LOI: khong tao duoc COM Sheet Set qua AutoCAD: ' + $_.Exception.ToString()); if ($acadStarted -and $acad) { try { $acad.Quit() } catch {} }; exit 1 }
+  $id = "AcSmComponents.$cls$ver"
+  if ($script:acad) { $o = $script:acad.GetInterfaceObject($id) } else { $o = New-Object -ComObject $id }
+  if ($null -eq $o) { throw "Khong tao duoc $id" }
+  return $o
 }
 
-function SetProp($bag, [string]$key, [string]$val, [int]$flag) {
+# Dat thuoc tinh tuy bien. owner = sheet set hoac to; flag 1 = cua sheet set, 2 = cua tung to
+function Set-Prop($owner, [string]$key, [string]$val, [int]$flag) {
+  $bag = $owner.GetCustomPropertyBag()
   $pv = New-Sm 'AcSmCustomPropertyValue'
-  try { [void](Call $pv 'InitNew' @($bag)) } catch { L "  (InitNew gia tri thuoc tinh loi: $($_.Exception.Message))" }
-  try { [void](Call $pv 'SetFlags' @($flag)) } catch { L "  (SetFlags loi: $($_.Exception.Message))" }
-  [void](Call $pv 'SetValue' @($val))
-  [void](Call $bag 'SetProperty' @($key, $pv))
+  $null = $pv.InitNew($owner)
+  $null = $pv.SetFlags($flag)
+  $null = $pv.SetValue($val)
+  $null = $bag.SetProperty($key, $pv)
 }
 
-$db = $null; $ok = $false
-try {
-  L "Tao CSDL: $($cfg.dst)"
-  $db = Call $mgr 'CreateDatabase' @([string]$cfg.dst, '', $true)
-  [void](Call $db 'LockDb' @($db))
-  $ss = Call $db 'GetSheetSet' @()
-  [void](Call $ss 'SetName' @([string]$cfg.name))
-  [void](Call $ss 'SetDesc' @([string]$cfg.desc))
-
-  # thuoc tinh du an (CUSTOM_SHEETSET_PROP = 1)
-  $bag = Call $ss 'GetCustomPropertyBag' @()
-  foreach ($pr in $cfg.props) {
-    try { SetProp $bag ([string]$pr.key) ([string]$pr.value) 1; L "  thuoc tinh [$($pr.key)] da dat" }
-    catch { L "  CANH BAO: khong dat duoc thuoc tinh [$($pr.key)]: $($_.Exception.Message)" }
+function Insert-Sheet($sub, $sheet) {
+  if ($null -ne $nothing) {
+    try { $null = $sub.InsertComponent($sheet, $nothing); return } catch {}
   }
+  $null = $sub.InsertComponent($sheet, $null)
+}
 
-  $subsets = @{}
-  $n = 0
-  foreach ($sh in $cfg.sheets) {
-    $subName = [string]$sh.subset
-    if (-not $subsets.ContainsKey($subName)) {
-      $subsets[$subName] = Call $ss 'CreateSubset' @($subName, [string]$sh.subsetDesc)
-      L "Subset [$subName]"
+# Ket qua o $script:built (khong dung gia tri tra ve cua ham)
+function Build-SheetSet {
+  $script:built = $false
+  $step = 'tao AcSmSheetSetMgr'
+  $mgr = $null; $db = $null; $ok = $false
+  try {
+    $mgr = New-Sm 'AcSmSheetSetMgr'
+    $step = 'CreateDatabase'
+    if (Test-Path -LiteralPath $cfg.dst) { Remove-Item -LiteralPath $cfg.dst -Force }
+    $db = $mgr.CreateDatabase([string]$cfg.dst, '', $true)
+    if ($null -eq $db) { throw 'CreateDatabase tra ve rong' }
+    $step = 'LockDb'
+    $null = $db.LockDb($db)
+    $step = 'GetSheetSet'
+    $ss = $db.GetSheetSet()
+    if ($null -eq $ss) { throw 'GetSheetSet tra ve rong' }
+    $step = 'SetName/SetDesc'
+    $null = $ss.SetName([string]$cfg.name)
+    $null = $ss.SetDesc([string]$cfg.desc)
+    L "  Sheet Set: $($cfg.name)"
+
+    # thuoc tinh du an (cua sheet set)
+    foreach ($pr in $cfg.props) {
+      try { Set-Prop $ss ([string]$pr.key) ([string]$pr.value) 1; L "  thuoc tinh du an [$($pr.key)] = $($pr.value)" }
+      catch { L "  CANH BAO: thuoc tinh du an [$($pr.key)]: $(Msg $_)" }
     }
-    $sub = $subsets[$subName]
-    $ref = New-Sm 'AcSmAcDbLayoutReference'
-    try { [void](Call $ref 'InitNew' @($sub)) } catch { L "  (InitNew tham chieu layout loi: $($_.Exception.Message))" }
-    [void](Call $ref 'SetFileName' @([string]$sh.dwg))
-    [void](Call $ref 'SetName' @([string]$sh.layout))
-    $sheet = Call $sub 'ImportSheet' @($ref)
-    try { [void](Call $sheet 'SetNumber' @([string]$sh.number)) } catch { L "  CANH BAO: SetNumber loi: $($_.Exception.Message)" }
-    try { [void](Call $sheet 'SetTitle' @([string]$sh.title)) } catch { L "  CANH BAO: SetTitle loi: $($_.Exception.Message)" }
-    try { [void](Call $sheet 'SetDesc' @([string]$sh.desc)) } catch { L "  CANH BAO: SetDesc loi: $($_.Exception.Message)" }
-    [void](Call $sub 'InsertComponent' @($sheet, $null))
-    try {
-      $sbag = Call $sheet 'GetCustomPropertyBag' @()
-      foreach ($pr in $sh.props) { SetProp $sbag ([string]$pr.key) ([string]$pr.value) 2 }
-    } catch { L "  CANH BAO: thuoc tinh to [$($sh.number)] loi: $($_.Exception.Message)" }
-    $n++
-    L "  To $($sh.number) | $($sh.title) | $($sh.layout)"
+    # khai bao thuoc tinh cua tung to (dinh nghia o sheet set voi flag 2)
+    $sheetKeys = @()
+    foreach ($sh in $cfg.sheets) { foreach ($pr in $sh.props) { if ($sheetKeys -notcontains [string]$pr.key) { $sheetKeys += [string]$pr.key } } }
+    foreach ($k in $sheetKeys) {
+      try { Set-Prop $ss $k '' 2 } catch { L "  CANH BAO: khai bao thuoc tinh to [$k]: $(Msg $_)" }
+    }
+
+    $subsets = @{}
+    $n = 0
+    foreach ($sh in $cfg.sheets) {
+      $subName = [string]$sh.subset
+      $step = "CreateSubset [$subName]"
+      if (-not $subsets.ContainsKey($subName)) {
+        $subsets[$subName] = $ss.CreateSubset($subName, [string]$sh.subsetDesc)
+        if ($null -eq $subsets[$subName]) { throw 'CreateSubset tra ve rong' }
+        L "  Subset [$subName]"
+      }
+      $sub = $subsets[$subName]
+      $step = "tham chieu layout [$($sh.layout)]"
+      $ref = New-Sm 'AcSmAcDbLayoutReference'
+      $null = $ref.InitNew($sub)
+      $null = $ref.SetFileName([string]$sh.dwg)
+      $null = $ref.SetName([string]$sh.layout)
+      $step = "ImportSheet [$($sh.layout)]"
+      $sheet = $sub.ImportSheet($ref)
+      if ($null -eq $sheet) { throw 'ImportSheet tra ve rong' }
+      $step = "InsertComponent [$($sh.layout)]"
+      Insert-Sheet $sub $sheet
+      $step = "SetNumber/SetTitle [$($sh.layout)]"
+      $null = $sheet.SetNumber([string]$sh.number)
+      $null = $sheet.SetTitle([string]$sh.title)
+      try { $null = $sheet.SetDesc([string]$sh.desc) } catch { L "  CANH BAO: SetDesc: $(Msg $_)" }
+      foreach ($pr in $sh.props) {
+        try { Set-Prop $sheet ([string]$pr.key) ([string]$pr.value) 2 } catch { L "  CANH BAO: thuoc tinh to [$($pr.key)]: $(Msg $_)" }
+      }
+      $n++
+      L "  To $($sh.number) | $($sh.title)"
+    }
+    $ok = $true
+    L "  Da them $n to."
   }
-  $ok = $true
-  L "Da them $n to vao Sheet Set."
+  catch {
+    L "  LOI o buoc [$step]: $(Msg $_)"
+  }
+  finally {
+    if ($db) {
+      try { $null = $db.UnlockDb($db, $ok) } catch { L "  (UnlockDb: $(Msg $_))" }
+      if ($mgr) { try { $null = $mgr.Close($db) } catch { L "  (Close: $(Msg $_))" } }
+    }
+  }
+  $script:built = $ok
 }
-catch {
-  L ('LOI: ' + $_.Exception.ToString())
+
+# ---------------------------------------------------------------- Cach 1: truc tiep
+L "Tao CSDL: $($cfg.dst)"
+L 'Cach 1: COM truc tiep'
+Build-SheetSet
+
+# ---------------------------------------------------------------- Cach 2: qua AutoCAD
+if (-not $script:built) {
+  L 'Cach 2: qua AutoCAD.Application'
+  try {
+    try { $script:acad = [Runtime.InteropServices.Marshal]::GetActiveObject("AutoCAD.Application$ver"); L '  Dung AutoCAD dang mo' } catch {}
+    if (-not $script:acad) { try { $script:acad = [Runtime.InteropServices.Marshal]::GetActiveObject('AutoCAD.Application'); L '  Dung AutoCAD dang mo' } catch {} }
+    if (-not $script:acad) {
+      L '  Dang khoi dong AutoCAD an (co the mat 1-2 phut)...'
+      try { $script:acad = New-Object -ComObject "AutoCAD.Application$ver" } catch { $script:acad = New-Object -ComObject 'AutoCAD.Application' }
+      $script:acadStarted = $true
+      for ($i = 0; $i -lt 240; $i++) { try { if ($script:acad.GetAcadState().IsQuiescent) { break } } catch {}; Start-Sleep -Milliseconds 500 }
+    }
+    Build-SheetSet
+  } catch { L "  LOI khoi dong AutoCAD: $(Msg $_)" }
+  finally { if ($script:acadStarted -and $script:acad) { try { $script:acad.Quit() } catch {} } }
 }
-finally {
-  if ($db) { try { [void](Call $db 'UnlockDb' @($db, $ok)) } catch { L "  (UnlockDb loi: $($_.Exception.Message))" } }
-  if ($db -and $mgr) { try { [void](Call $mgr 'Close' @($db)) } catch {} }
-  if ($acadStarted -and $acad) { try { $acad.Quit() } catch {} }
-}
-if ($ok) { L 'XONG'; exit 0 } else { exit 1 }
+
+if ($script:built -and (Test-Path -LiteralPath $cfg.dst)) { L 'XONG'; exit 0 }
+L 'LOI: khong tao duoc Sheet Set.'
+exit 1

@@ -27,11 +27,11 @@ function buildSheetSet(o) {
     const p = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1, '-Config', cfgFile], { windowsHide: true });
     const out = [];
     p.stdout.on('data', (d) => out.push(d)); p.stderr.on('data', (d) => out.push(d));
-    const t = setTimeout(() => p.kill(), 5 * 60 * 1000);
+    const t = setTimeout(() => p.kill(), 10 * 60 * 1000);
     p.on('error', (e) => { clearTimeout(t); resolve({ ok: false, log: `Không chạy được PowerShell: ${e.message}` }); });
     p.on('close', (code) => {
       clearTimeout(t);
-      const log = fs.readFileSync(logFile, 'utf8') || Buffer.concat(out).toString('utf8');
+      const log = fs.readFileSync(logFile, 'utf8').replace(/\ufeff/g, '') || Buffer.concat(out).toString('utf8');
       resolve({ ok: code === 0 && fs.existsSync(o.dst), log: `${log}\n(PowerShell thoát mã ${code})` });
     });
   });
