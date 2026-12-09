@@ -83,6 +83,18 @@ const api = {
     const sources = (b.sources || []).filter((s) => s.layouts && s.layouts.length);
     if (!sources.length) throw new Error('Chưa chọn layout bản vẽ nào.');
     if (!b.frame) throw new Error('Chưa chọn file khung A3.');
+    const outDir = path.join(b.outDir, `BanVe-${slug(b.info.DuAn) || 'DuAn'}-${stamp()}`);
+    fs.mkdirSync(outDir, { recursive: true });
+    try {
+      const r = await dwg.exportDwgSet({ acCore: c.acCore, profile: c.acProfile, frame: b.frame, info: b.info, sources, outDir, purge: !!b.purge });
+      return { dir: outDir, files: r.files, dst: r.dst, sheets: r.sheets, logs: r.logs, warnings: r.warnings || [] };
+    } catch (e) { const err = new Error(e.message); err.logs = e.logs; throw err; }
+  },
+  'POST /api/export-dwg-gop': async (b) => {
+    const c = loadCfg();
+    const sources = (b.sources || []).filter((s) => s.layouts && s.layouts.length);
+    if (!sources.length) throw new Error('Chưa chọn layout bản vẽ nào.');
+    if (!b.frame) throw new Error('Chưa chọn file khung A3.');
     fs.mkdirSync(b.outDir, { recursive: true });
     try {
       const r = await dwg.mergeDwg({ acCore: c.acCore, profile: c.acProfile, frame: b.frame, info: b.info, sources, outDir: b.outDir, outName: `BanVe-${slug(b.info.DuAn) || 'DuAn'}-${stamp()}`, purge: !!b.purge });

@@ -153,13 +153,13 @@ async function exportWord() {
 async function exportDwg() {
   const m = byId();
   const sources = S.sel.map((id) => m.get(id)).filter((i) => i.bv && (S.layouts[i.id] || []).length)
-    .map((i) => ({ file: i.bv.file, ma: (S.ma[i.id] != null ? S.ma[i.id] : i.ma) || i.ten.slice(0, 30).replace(/[\s&._-]+$/, ''), layouts: S.layouts[i.id] }));
+    .map((i) => ({ file: i.bv.file, ma: (S.ma[i.id] != null ? S.ma[i.id] : i.ma) || i.ten.slice(0, 30).replace(/[\s&._-]+$/, ''), hangMuc: i.hangMuc === '(chung)' ? '' : i.hangMuc, layouts: S.layouts[i.id] }));
   if (!sources.length) return showResult('err', 'Chưa chọn layout bản vẽ nào. Bấm "Chọn layout" ở biện pháp đã chọn.');
   if (!$('#outDir').value) return showResult('err', 'Chưa chọn thư mục xuất.');
-  busy(true, 'Đang gộp bản vẽ bằng AutoCAD (có thể mất vài phút)…');
+  busy(true, 'Đang xuất từng bản vẽ và tạo Sheet Set bằng AutoCAD (có thể mất vài phút)…');
   try {
     const r = await api('POST', '/api/export-dwg', { sources, info: currentInfo(), frame: S.st.cfg.frame, outDir: $('#outDir').value });
-    showResult('ok', `Đã tạo bản vẽ: <b>${esc(r.file)}</b><br>${openLink(r.file, 'Mở thư mục chứa file')}${(r.warnings || []).length ? `<div class="result err"><b>Cảnh báo:</b><pre>${esc(r.warnings.join('\n'))}</pre></div>` : ''}<details><summary>Nhật ký</summary><pre>${esc(r.logs)}</pre></details>`);
+    showResult('ok', `Đã xuất <b>${r.files.length}</b> file DWG${r.dst ? ` và Sheet Set (<b>${r.sheets}</b> tờ): <b>${esc(r.dst)}</b>` : ' (chưa tạo được Sheet Set)'}<br>${openLink(r.dir, 'Mở thư mục chứa file')}${(r.warnings || []).length ? `<div class="result err"><b>Cảnh báo:</b><pre>${esc(r.warnings.join('\n'))}</pre></div>` : ''}<details><summary>Nhật ký</summary><pre>${esc(r.logs)}</pre></details>`);
   } catch (e) { showResult('err', `${esc(e.message)}${e.logs ? `<details open><summary>Nhật ký (gửi cho người phát triển)</summary><pre>${esc(e.logs)}</pre></details>` : ''}`); } finally { busy(false); }
 }
 

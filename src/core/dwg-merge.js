@@ -46,6 +46,15 @@ function jobExtract({ log, done, wb, result, names, layouts }) {
     `(setq *gop-layouts* '(${layouts.join(' ')}))`,
   ]);
 }
+function jobIsolate({ log, done, out, names, layouts, xrefs, purge }) {
+  const xr = xrefs.map((x) => `(${lispStr(x.name)} ${lispStr(x.path)})`).join(' ');
+  return jobHeader([
+    `(setq *gop-log* ${lispStr(fwd(log))} *gop-done* ${lispStr(fwd(done))} *gop-out* ${lispStr(fwd(out))} *gop-names* ${lispStr(fwd(names))})`,
+    `(setq *gop-layouts* '(${layouts.join(' ')}))`,
+    `(setq *gop-xrefs* '(${xr}))`,
+    `(setq *gop-purge* ${purge ? 'T' : 'nil'})`,
+  ]);
+}
 function jobIndex({ log, done, index }) {
   return jobHeader([`(setq *gop-log* ${lispStr(fwd(log))} *gop-done* ${lispStr(fwd(done))} *gop-index* ${lispStr(fwd(index))})`]);
 }
@@ -186,4 +195,72 @@ async function mergeDwg(o) {
   return { dwg: dst, frame: dstFrame, logs: logText, warnings };
 }
 
-module.exports = { workRoot, mergeDwg, listLayouts, planOffsets, fillTemplate, lispStr, uEsc, mtextUser, jobMerge, jobFrame, jobExtract };
+// ---------------------------------------------------------------- xuất từng file riêng + Sheet Set
+const safeFile = (s) => String(s).replace(/[\\/:*?"<>|]/g, '_').replace(/\s+/g, ' ').trim().slice(0, 80) || 'ban-ve';
+/** Đặt tên cho các tờ: số tờ liên tục CC1-BPTC-01.. theo thứ tự nguồn rồi layout. */
+function planSheets(items, prefix = 'CC1-BPTC-') {
+  let n = 0;
+  return items.flatMap((it) => it.layoutNames.map((layout) => {
+    n++;
+    return { subset: it.ma, subsetDesc: it.hangMuc || '', dwg: it.dwg, layout, number: prefix + String(n).padStart(2, '0'), title: layout, desc: it.hangMuc || it.ma, props: [{ key: 'HangMuc', value: it.hangMuc || '' }, { key: 'TyLe', value: '' }] };
+  }));
+}
+
+async function exportDwgSet(o) {
+  const { buildSheetSet } = require('./sheetset');
+  const dir = makeWorkDir();
+  const logs = [];
+  const step = async (name, exe, dwg, job, call, doneFile, logFile) => {
+    const r = await runAcCore({ exe, dwg, workDir: dir, name, job, call, profile: o.profile });
+    const ok = readDone(doneFile);
+    logs.push(`--- ${name} (exit ${r.code}) ---\n${readLog(logFile)}${ok ? '' : '\n--- console ---\n' + r.text + TRUST_HINT(r.text)}`);
+    if (!ok) throw Object.assign(new Error(`Bước "${name}" thất bại.`), { logs: logs.join('\n') });
+    return r;
+  };
+  fs.mkdirSync(path.join(o.outDir, '0.xREF'), { recursive: true });
+
+  // 1) khung A3 điền thông tin dự án
+  const cfg = JSON.parse(fs.readFileSync(FRAME_FIELDS, 'utf8'));
+  const fields = cfg.fields.map((f) => ({ ...f, text: fillTemplate(f.template, o.info || {}) }));
+  const frameIn = path.join(dir, 'frame_in.dwg'); fs.copyFileSync(o.frame, frameIn);
+  const frameOut = path.join(dir, '0.xREF', FRAME_NAME + '.dwg');
+  const ff = { log: path.join(dir, 'frame.log'), done: path.join(dir, 'frame.done'), out: frameOut, fields };
+  await step('frame', o.acCore, frameIn, jobFrame(ff), '(gop-frame)', ff.done, ff.log);
+  const dstFrame = path.join(o.outDir, '0.xREF', FRAME_NAME + '.dwg');
+  fs.copyFileSync(frameOut, dstFrame);
+
+  // 2) mỗi nguồn: giữ layout đã chọn, đổi khung, lưu thành file riêng
+  const files = [];
+  const items = [];
+  const used = new Set();
+  for (let i = 0; i < o.sources.length; i++) {
+    const s = o.sources[i];
+    const n = i + 1;
+    const src = path.join(dir, `src${n}.dwg`); fs.copyFileSync(s.file, src);
+    const f = { log: path.join(dir, `iso${n}.log`), done: path.join(dir, `iso${n}.done`), out: path.join(dir, `iso${n}.dwg`), names: path.join(dir, `iso${n}.txt`), layouts: s.layouts, xrefs: [{ name: FRAME_NAME, path: `0.xREF\\${FRAME_NAME}.dwg` }], purge: !!o.purge };
+    await step(`isolate${n}`, o.acCore, src, jobIsolate(f), '(gop-isolate)', f.done, f.log);
+    let base = `${String(n).padStart(2, '0')} - ${safeFile(path.basename(s.file, path.extname(s.file)))}`;
+    while (used.has(base.toLowerCase())) base += '_';
+    used.add(base.toLowerCase());
+    const dst = path.join(o.outDir, base + '.dwg');
+    fs.copyFileSync(f.out, dst);
+    files.push(dst);
+    const layoutNames = fs.readFileSync(f.names, 'utf8').split(/\r?\n/).filter(Boolean);
+    items.push({ ma: s.ma, hangMuc: s.hangMuc, dwg: dst, layoutNames });
+  }
+
+  // 3) Sheet Set
+  const sheets = planSheets(items);
+  const info = o.info || {};
+  const dstFile = path.join(o.outDir, `${safeFile(info.DuAn || 'DuAn')}.dst`);
+  const props = ['DuAn', 'GoiThau', 'ChuDauTu', 'NhaThau', 'LoaiHoSo'].map((key) => ({ key, value: info[key] || '' }));
+  const ss = await buildSheetSet({ dst: dstFile, workDir: dir, name: info.DuAn || 'Bien phap thi cong', desc: info.GoiThau || '', props, sheets });
+  logs.push(`--- sheetset (${ss.ok ? 'OK' : 'LOI'}) ---\n${ss.log}`);
+  const logText = logs.join('\n');
+  fs.writeFileSync(path.join(o.outDir, 'nhat-ky-xuat-dwg.txt'), logText);
+  const warnings = logText.split(/\r?\n/).filter((l) => /CANH BAO/.test(l)).map((l) => l.replace(/^.*?CANH BAO:?\s*/, ''));
+  if (!ss.ok) warnings.push('Không tạo được file Sheet Set (.dst). Các file DWG đã xuất xong; xem nhật ký phần "sheetset".');
+  return { files, dst: ss.ok ? dstFile : null, sheets: sheets.length, logs: logText, warnings };
+}
+
+module.exports = { workRoot, mergeDwg, exportDwgSet, planSheets, jobIsolate, listLayouts, planOffsets, fillTemplate, lispStr, uEsc, mtextUser, jobMerge, jobFrame, jobExtract };

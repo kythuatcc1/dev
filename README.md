@@ -7,7 +7,7 @@ ghép **thuyết minh Word** và gộp **bản vẽ DWG** (có layout) thành h�
 - Thư viện là **2 thư mục thật** nằm trong OneDrive/SharePoint/Google Drive đã đồng bộ về máy; không cần server.
 - Mã đầu tên file (ví dụ `I.5`) ghép cặp bản vẽ với thuyết minh.
 - Ghép Word: giữ bìa từng biện pháp làm trang ngăn chương, bìa + mục lục chung, số mục có tiền tố (I.5.1 ...).
-- Gộp DWG: chạy bằng AutoCAD 2027 trên máy người dùng; khung tên A3 là XREF (`CC1_XREF_KHUNG_A3.dwg`).
+- Bản vẽ: **không gộp** vào một DWG. Xuất từng file DWG riêng (chỉ giữ layout đã chọn, khung A3 xref trỏ về `0.xREF`) + tạo **Sheet Set (.dst)** thật liệt kê mọi tờ (`src/core/tao-sheetset.ps1`, COM AcSmComponents, chỉ Windows). Chạy bằng AutoCAD 2027 trên máy người dùng; khung tên A3 là XREF (`CC1_XREF_KHUNG_A3.dwg`).
 - Ứng dụng đích: Windows .exe (Electron).
 
 ## Cấu trúc thư viện

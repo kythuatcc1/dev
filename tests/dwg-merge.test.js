@@ -32,3 +32,12 @@ test('job khung nhúng chữ MText', () => {
   const j = jobFrame({ log: 'a', done: 'b', out: 'c', fields: [{ id: 'X', x: 1, y: 2, tol: 1.5, text: '\\pxqc;AB' }] });
   assert.match(j, /\("X" 1 2 1\.5 "\\\\pxqc;AB"\)/);
 });
+
+test('planSheets đánh số tờ liên tục theo nguồn và layout', () => {
+  const { planSheets, jobIsolate } = require('../src/core/dwg-merge');
+  const s = planSheets([{ ma: 'A', hangMuc: 'H1', dwg: 'a.dwg', layoutNames: ['L1', 'L2'] }, { ma: 'B', hangMuc: '', dwg: 'b.dwg', layoutNames: ['L3'] }]);
+  assert.deepStrictEqual(s.map((x) => x.number), ['CC1-BPTC-01', 'CC1-BPTC-02', 'CC1-BPTC-03']);
+  assert.strictEqual(s[2].desc, 'B');
+  const j = jobIsolate({ log: 'C:\\l.log', done: 'd', out: 'o', names: 'n', layouts: [0, 2], xrefs: [{ name: 'K', path: '0.xREF\\K.dwg' }], purge: true });
+  assert.match(j, /\*gop-layouts\* '\(0 2\)/);
+});
