@@ -254,7 +254,8 @@ async function exportDwgSet(o) {
   const info = o.info || {};
   const dstFile = path.join(o.outDir, `${safeFile(info.DuAn || 'DuAn')}.dst`);
   const props = ['DuAn', 'GoiThau', 'ChuDauTu', 'NhaThau', 'LoaiHoSo'].map((key) => ({ key, value: info[key] || '' }));
-  const ss = await buildSheetSet({ acadDir: path.dirname(o.acCore), dst: dstFile, workDir: dir, name: info.DuAn || 'Bien phap thi cong', desc: info.GoiThau || '', props, sheets });
+  const runSs = (job, call, name) => runAcCore({ exe: o.acCore, dwg: frameOut, workDir: dir, name, job, call, profile: o.profile, timeoutMs: 10 * 60 * 1000 });
+  const ss = await buildSheetSet({ acadDir: path.dirname(o.acCore), runAcCore: runSs, manualDir: path.join(o.outDir, '0.TaoSheetSet'), dst: dstFile, workDir: dir, name: info.DuAn || 'Bien phap thi cong', desc: info.GoiThau || '', props, sheets });
   logs.push(`--- sheetset (${ss.ok ? 'OK' : 'LOI'}) ---\n${ss.log}`);
   const logText = logs.join('\n');
   fs.writeFileSync(path.join(o.outDir, 'nhat-ky-xuat-dwg.txt'), logText);

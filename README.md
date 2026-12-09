@@ -7,7 +7,7 @@ xuất **thuyết minh Word** từng file riêng và gộp **bản vẽ DWG** (c
 - Thư viện là **2 thư mục thật** nằm trong OneDrive/SharePoint/Google Drive đã đồng bộ về máy; không cần server.
 - Mã đầu tên file (ví dụ `I.5`) ghép cặp bản vẽ với thuyết minh.
 - Ghép Word: giữ bìa từng biện pháp làm trang ngăn chương, bìa + mục lục chung, số mục có tiền tố (I.5.1 ...).
-- Bản vẽ: **không gộp** vào một DWG. Xuất từng file DWG riêng (chỉ giữ layout đã chọn, khung A3 xref trỏ về `0.xREF`) + tạo **Sheet Set (.dst)** thật liệt kê mọi tờ (`src/core/tao-sheetset.ps1`, COM AcSmComponents, chỉ Windows). Chạy bằng AutoCAD 2027 trên máy người dùng; khung tên A3 là XREF (`CC1_XREF_KHUNG_A3.dwg`).
+- Bản vẽ: **không gộp** vào một DWG. Xuất từng file DWG riêng (chỉ giữ layout đã chọn, khung A3 xref trỏ về `0.xREF`) + tạo **Sheet Set (.dst)** thật liệt kê mọi tờ: `src/core/tao-interop.ps1` tạo assembly interop từ `AcSmComponents*.tlb`, rồi accoreconsole `NETLOAD` plugin `src/core/cc1sheetset.dll` (mã nguồn `tools/cc1-sheetset`, .NET 10, `dotnet build -c Release`) và chạy lệnh `CC1TAOSS`. Nếu tự động lỗi: thư mục xuất có `0.TaoSheetSet` để chạy tay trong AutoCAD (NETLOAD → CC1TAOSS). Chạy bằng AutoCAD 2027 trên máy người dùng; khung tên A3 là XREF (`CC1_XREF_KHUNG_A3.dwg`).
 - Ứng dụng đích: Windows .exe (Electron).
 
 ## Cấu trúc thư viện
