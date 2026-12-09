@@ -23,6 +23,11 @@ Claude Code: `claude mcp add tmb -- python -m cad_mcp.server`
 | Đặt đối tượng | `add_building`, `add_facility`, `add_crane`, `add_road`, `add_gate`, `add_fence`, `add_utility`, `add_note` |
 | Hỗ trợ | `list_catalog`, `suggest_position`, `move_element`, `remove_element` |
 | Kiểm tra / xuất | `check_layout`, `export_drawing` |
+| AutoCAD COM (Windows) | `acad_connect`, `acad_info`, `acad_push_site`, `acad_push_element`, `acad_clear`, `acad_zoom_extents`, `acad_save_as`, `acad_send_command` |
+
+### Điều khiển AutoCAD trực tiếp (COM)
+Chạy MCP trên **máy Windows có AutoCAD** (hoặc BricsCAD/ZWCAD), `pip install pywin32`. Mở AutoCAD + một bản vẽ, rồi: `acad_connect` → bố trí như bình thường → `acad_push_site` vẽ thẳng vào bản vẽ đang mở (tạo lớp, hatch, chữ). `acad_clear` chỉ xoá đối tượng trên các lớp của MCP. `acad_send_command` gửi lệnh thô, dùng cẩn thận.
+Mới kiểm tra bằng COM giả, **chưa chạy trên AutoCAD thật**.
 
 `check_layout` kiểm tra: vượt ranh đất, chồng lấn, khe hở tối thiểu, bề rộng đường, khoảng cách tới đường, tầm với cẩu tháp (bãi thép/cốp pha và các góc công trình), cổng ra vào. Các ngưỡng mặc định (đường ≥ 4 m, cổng ≥ 6 m, khe hở 1 m, cách đường ≤ 30 m) là tham số — **hãy chỉnh theo quy chuẩn/yêu cầu PCCC của dự án**.
 
@@ -33,6 +38,5 @@ Claude Code: `claude mcp add tmb -- python -m cad_mcp.server`
 RANH_DAT, CONG_TRINH, TAM_NHA, TAM_KHO, TAM_BAI, TAM_KT, CAU_THAP, CAU_BAN_KINH, DUONG, DUONG_TIM, HANG_RAO, CONG, DIEN, NUOC, THOAT_NUOC, CHU, KHUNG_TEN.
 
 ## Hướng mở rộng
-- Điều khiển **AutoCAD đang mở** trực tiếp (COM/pywin32, chỉ Windows) thay vì xuất DXF.
 - Đọc DXF mặt bằng hiện trạng/ranh đất làm nền; chèn block cẩu tháp, xe… từ thư viện của CC1.
 - Thêm kiểm tra cẩu tháp va chạm nhau, hành lang điện cao thế, bán kính vòng quay xe.

@@ -189,6 +189,59 @@ def export_drawing(filename: str = "", scale: int = 500) -> str:
     return f"DXF: {d}\nPNG: {p}"
 
 
+# ---------- Điều khiển AutoCAD qua COM (Windows) ----------
+from .acad import ACAD, AcadError
+
+
+@mcp.tool()
+def acad_connect(create_if_missing: bool = False, progid: str = "") -> str:
+    """Kết nối AutoCAD đang mở (Windows + pywin32). create_if_missing=True: mở mới nếu chưa chạy. progid tuỳ chọn (BricsCAD/ZWCAD)."""
+    return ACAD.connect(create_if_missing, progid)
+
+
+@mcp.tool()
+def acad_info() -> dict:
+    """Thông tin AutoCAD/bản vẽ đang mở."""
+    return ACAD.info()
+
+
+@mcp.tool()
+def acad_push_site(scale: int = 500, clear_first: bool = True) -> str:
+    """Vẽ toàn bộ mặt bằng hiện tại vào bản vẽ AutoCAD đang mở (tạo lớp, hatch, chữ). clear_first xoá đối tượng cũ trên các lớp của MCP."""
+    n = ACAD.draw_site(_site(), scale, clear_first)
+    return f"Đã vẽ {n} đối tượng vào '{ACAD.doc.Name}'."
+
+
+@mcp.tool()
+def acad_push_element(id: str, scale: int = 500) -> str:
+    """Vẽ riêng một đối tượng (theo id) vào AutoCAD — dùng sau khi thêm/sửa."""
+    ACAD.setup(); ACAD.draw_element(_site().elements[id], scale); return f"Đã vẽ {id}."
+
+
+@mcp.tool()
+def acad_clear(layers: list[str] | None = None) -> str:
+    """Xoá đối tượng trên các lớp do MCP tạo (hoặc danh sách lớp chỉ định). Không đụng lớp khác."""
+    return f"Đã xoá {ACAD.clear(layers)} đối tượng."
+
+
+@mcp.tool()
+def acad_zoom_extents() -> str:
+    """Zoom toàn bộ bản vẽ."""
+    ACAD.zoom_extents(); return "OK"
+
+
+@mcp.tool()
+def acad_save_as(path: str) -> str:
+    """Lưu bản vẽ AutoCAD ra đường dẫn .dwg (vd C:/Temp/tmb.dwg)."""
+    ACAD.save_as(path); return f"Đã lưu {path}"
+
+
+@mcp.tool()
+def acad_send_command(command: str) -> str:
+    """Gửi lệnh AutoCAD thô (vd 'ZOOM E', '-PURGE A * N'). Chạy bất đồng bộ; cẩn thận lệnh phá dữ liệu."""
+    ACAD.send_command(command); return f"Đã gửi: {command}"
+
+
 def main():
     mcp.run()
 

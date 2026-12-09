@@ -1,0 +1,210 @@
+{
+ "name": "t",
+ "boundary": [
+  [
+   0,
+   0
+  ],
+  [
+   120,
+   0
+  ],
+  [
+   120,
+   80
+  ],
+  [
+   0,
+   80
+  ]
+ ],
+ "info": {
+  "project": "",
+  "title": "t",
+  "company": "CC1"
+ },
+ "n": 8,
+ "elements": [
+  {
+   "id": "CT1",
+   "kind": "building",
+   "name": "A",
+   "layer": "CONG_TRINH",
+   "coords": [
+    [
+     80.0,
+     28.0
+    ],
+    [
+     80.0,
+     52.0
+    ],
+    [
+     40.0,
+     52.0
+    ],
+    [
+     40.0,
+     28.0
+    ]
+   ],
+   "props": {
+    "w": 40,
+    "d": 24
+   }
+  },
+  {
+   "id": "CAU2",
+   "kind": "crane",
+   "name": "Cẩu tháp",
+   "layer": "CAU_THAP",
+   "coords": [
+    [
+     35,
+     40
+    ]
+   ],
+   "props": {
+    "radius": 45,
+    "base": 4.5,
+    "h": 0
+   }
+  },
+  {
+   "id": "D3",
+   "kind": "road",
+   "name": "Đường nội bộ",
+   "layer": "DUONG",
+   "coords": [
+    [
+     5,
+     10
+    ],
+    [
+     115,
+     10
+    ],
+    [
+     115,
+     70
+    ],
+    [
+     5,
+     70
+    ],
+    [
+     5,
+     10
+    ]
+   ],
+   "props": {
+    "width": 6
+   }
+  },
+  {
+   "id": "C4",
+   "kind": "gate",
+   "name": "Cổng",
+   "layer": "CONG",
+   "coords": [
+    [
+     60,
+     0
+    ]
+   ],
+   "props": {
+    "width": 8.0,
+    "rotation": 0.0
+   }
+  },
+  {
+   "id": "T5",
+   "kind": "facility",
+   "name": "Văn phòng Ban chỉ huy",
+   "layer": "TAM_NHA",
+   "coords": [
+    [
+     106.0,
+     17.0
+    ],
+    [
+     106.0,
+     23.0
+    ],
+    [
+     94.0,
+     23.0
+    ],
+    [
+     94.0,
+     17.0
+    ]
+   ],
+   "props": {
+    "ftype": "van_phong",
+    "w": 12.0,
+    "d": 6.0,
+    "need_crane": false
+   }
+  },
+  {
+   "id": "R6",
+   "kind": "fence",
+   "name": "Hàng rào tôn",
+   "layer": "HANG_RAO",
+   "coords": [
+    [
+     0,
+     0
+    ],
+    [
+     120,
+     0
+    ],
+    [
+     120,
+     80
+    ],
+    [
+     0,
+     80
+    ],
+    [
+     0,
+     0
+    ]
+   ],
+   "props": {}
+  },
+  {
+   "id": "U7",
+   "kind": "utility",
+   "name": "Tuyến điện tạm",
+   "layer": "DIEN",
+   "coords": [
+    [
+     0,
+     0
+    ],
+    [
+     10,
+     10
+    ]
+   ],
+   "props": {}
+  },
+  {
+   "id": "N8",
+   "kind": "note",
+   "name": "x",
+   "layer": "CHU",
+   "coords": [
+    [
+     1,
+     1
+    ]
+   ],
+   "props": {}
+  }
+ ]
+}
