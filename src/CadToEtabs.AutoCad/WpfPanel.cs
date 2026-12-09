@@ -187,7 +187,8 @@ namespace CadToEtabs.AutoCad
                 B("Xoá liên kết các đối tượng đã chọn", "CE_XOALK", "#9CA3AF")));
             sp.Children.Add(Card(Head("Tên dầm theo bản vẽ CAD"), Labeled("Text cách trục dầm tối đa (mm)", _nameDist),
                 B("Chọn text tên dầm → gán + đưa vào ETABS", "CE_TENDAM", "#0F172A"), B("Xuất Excel (CSV)", "CE_XUATTEN", "#4B5563"),
-                B("Nạp lại từ Excel", "CE_NHAPTEN", "#4B5563"), B("Đưa lại tên vào ETABS", "CE_TENDAM_ETABS", "#4B5563")));
+                B("Nạp lại từ Excel", "CE_NHAPTEN", "#4B5563"), B("Đưa lại tên vào ETABS", "CE_TENDAM_ETABS", "#4B5563"),
+                B("Lấy tên từ ETABS về CAD (ghi text lên bản vẽ)", "CE_TENDAM_LAY", "#0F766E")));
             return sp;
         }
 

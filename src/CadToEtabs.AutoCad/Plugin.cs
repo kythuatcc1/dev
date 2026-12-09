@@ -230,6 +230,129 @@ namespace CadToEtabs.AutoCad
             });
         }
 
+        const string LabelApp = "CE_TENDAM";
+        static double _labelHeightMm = 250;
+
+        /// <summary>
+        /// ETABS → CAD: lấy tên dầm từ group "CAD-&lt;tên&gt;" trong ETABS gán cho dầm đã liên kết (đánh lại Nhịp / STT),
+        /// tuỳ chọn ghi text lên bản vẽ: tên CAD (1 text cho mỗi dầm liên tục) hoặc Label ETABS (1 text mỗi nhịp).
+        /// Chạy lại thì text cũ do lệnh này tạo (cùng loại, cùng các dầm) được xoá và ghi lại.
+        /// </summary>
+        [CommandMethod("CE_TENDAM_LAY")]
+        public void TenDamLay()
+        {
+            Guard(() =>
+            {
+                var doc = Application.DocumentManager.MdiActiveDocument; var ed = doc.Editor; var db = doc.Database;
+                var s = _panel.Read(false);
+                var store = LinkStorage.Load(db);
+                var filter = StoryFilter(store, s.Story);
+                if (BeamNaming.FromLinks(store, filter).Count == 0) { Report("Chưa có dầm nào liên kết với ETABS. Nhập dầm từ ETABS (CE_NHAP) hoặc dựng dầm trước."); return; }
+                var g = Gateway(); g.Connect();
+
+                var pk = new PromptKeywordOptions("\nGhi lên bản vẽ [TenCAD/LabelETABS/Khong] <TenCAD>: ") { AllowNone = true };
+                pk.Keywords.Add("TenCAD"); pk.Keywords.Add("LabelETABS"); pk.Keywords.Add("Khong"); pk.Keywords.Default = "TenCAD";
+                var kr = ed.GetKeywords(pk);
+                if (kr.Status != PromptStatus.OK && kr.Status != PromptStatus.None) return;
+                string mode = kr.Status == PromptStatus.OK && !string.IsNullOrEmpty(kr.StringResult) ? kr.StringResult : "TenCAD";
+                double k = s.CadUnitToM > 0 ? s.CadUnitToM : 0.001;
+                double h = 0;
+                if (mode != "Khong")
+                {
+                    var pd = new PromptDoubleOptions($"\nChiều cao chữ (mm) <{_labelHeightMm:0}>: ") { AllowNone = true, AllowNegative = false, AllowZero = false };
+                    var dr = ed.GetDouble(pd);
+                    if (dr.Status == PromptStatus.Cancel) return;
+                    if (dr.Status == PromptStatus.OK) _labelHeightMm = dr.Value;
+                    h = _labelHeightMm / 1000 / k;
+                }
+                double nodeTol = Math.Max(1e-3, s.SnapTolMm / 1000) / k;
+                var beams = BeamNaming.PullGroups(g, store, filter, nodeTol, out int got, out int miss);
+                int drawn = 0;
+                using (doc.LockDocument())
+                {
+                    LinkStorage.Save(db, store);
+                    if (mode != "Khong")
+                    {
+                        List<(string text, Pt2 at, double ang, string key)> items;
+                        if (mode == "TenCAD")
+                            items = BeamNamer.RunLabels(beams, h * 0.5, nodeTol).Select(x => (x.name, x.at, x.angleRad, x.first.Key)).ToList();
+                        else
+                            items = BeamNaming.Labels(g, store, filter).Select(x =>
+                            {
+                                var (a, b) = BeamNamer.Oriented(x.beam.A, x.beam.B);
+                                var at = BeamNamer.Offset(a, b, 0.5, h * 0.5, out var ang);
+                                return (x.label, at, ang, x.beam.Key);
+                            }).ToList();
+                        drawn = DrawLabels(db, items, mode, h, new HashSet<string>(beams.Select(b => b.Key)));
+                    }
+                }
+                var named = beams.Count(b => !string.IsNullOrEmpty(b.Name));
+                var msg = new List<string>
+                {
+                    $"Lấy tên từ ETABS: {got}/{beams.Count} nhịp có group \"{BeamNamer.GroupPrefix}<tên>\"" + (miss > 0 ? $", {miss} nhịp không có (giữ tên đang có)" : "") + ".",
+                    $"Đã có tên: {named}/{beams.Count} nhịp; đã đánh lại Nhịp / STT.",
+                };
+                if (mode == "TenCAD") msg.Add($"Đã ghi {drawn} text tên dầm (layer CE-TENDAM, cao {_labelHeightMm:0} mm).");
+                if (mode == "LabelETABS") msg.Add($"Đã ghi {drawn} text Label ETABS (layer CE-LABEL-ETABS, cao {_labelHeightMm:0} mm).");
+                if (got == 0) msg.Add("ETABS chưa có group CAD-: gán tên trong CAD (CE_TENDAM) hoặc nạp từ Excel (CE_NHAPTEN) trước.");
+                Report(string.Join("\n", msg));
+            });
+        }
+
+        /// <summary>Ghi text song song dầm; xoá text cũ (XData CE_TENDAM) cùng loại thuộc các dầm đang xét.</summary>
+        static int DrawLabels(Database db, List<(string text, Pt2 at, double ang, string key)> items, string mode, double height, HashSet<string> keys)
+        {
+            string layer = mode == "TenCAD" ? "CE-TENDAM" : "CE-LABEL-ETABS";
+            short color = (short)(mode == "TenCAD" ? 2 : 3);
+            int n = 0;
+            using (var tr = db.TransactionManager.StartTransaction())
+            {
+                var rat = (RegAppTable)tr.GetObject(db.RegAppTableId, OpenMode.ForRead);
+                if (!rat.Has(LabelApp))
+                {
+                    rat.UpgradeOpen();
+                    var ra = new RegAppTableRecord { Name = LabelApp };
+                    rat.Add(ra); tr.AddNewlyCreatedDBObject(ra, true);
+                }
+                var lt = (LayerTable)tr.GetObject(db.LayerTableId, OpenMode.ForRead);
+                if (!lt.Has(layer))
+                {
+                    lt.UpgradeOpen();
+                    var lr = new LayerTableRecord { Name = layer, Color = Autodesk.AutoCAD.Colors.Color.FromColorIndex(Autodesk.AutoCAD.Colors.ColorMethod.ByAci, color) };
+                    lt.Add(lr); tr.AddNewlyCreatedDBObject(lr, true);
+                }
+                var ms = (BlockTableRecord)tr.GetObject(SymbolUtilityServices.GetBlockModelSpaceId(db), OpenMode.ForWrite);
+                var txtClass = RXObject.GetClass(typeof(DBText));
+                foreach (ObjectId id in ms)
+                {
+                    if (id.IsErased || !id.ObjectClass.IsDerivedFrom(txtClass)) continue;
+                    var t = (DBText)tr.GetObject(id, OpenMode.ForRead);
+                    var rb = t.GetXDataForApplication(LabelApp);
+                    if (rb == null) continue;
+                    var v = rb.AsArray();
+                    if (v.Length >= 3 && (string)v[1].Value == mode && keys.Contains((string)v[2].Value)) { t.UpgradeOpen(); t.Erase(); }
+                }
+                foreach (var it in items)
+                {
+                    if (string.IsNullOrWhiteSpace(it.text)) continue;
+                    var p = new Autodesk.AutoCAD.Geometry.Point3d(it.at.X, it.at.Y, 0);
+                    var t = new DBText
+                    {
+                        TextString = it.text, Height = height, Rotation = it.ang, Layer = layer, TextStyleId = db.Textstyle,
+                        HorizontalMode = TextHorizontalMode.TextCenter, VerticalMode = TextVerticalMode.TextBottom,
+                        Position = p, AlignmentPoint = p,
+                    };
+                    ms.AppendEntity(t); tr.AddNewlyCreatedDBObject(t, true);
+                    t.XData = new ResultBuffer(new TypedValue((int)DxfCode.ExtendedDataRegAppName, LabelApp),
+                        new TypedValue((int)DxfCode.ExtendedDataAsciiString, mode), new TypedValue((int)DxfCode.ExtendedDataAsciiString, it.key));
+                    try { t.AdjustAlignment(db); } catch { }
+                    n++;
+                }
+                tr.Commit();
+            }
+            return n;
+        }
+
         static string NameCsvPath(Document doc)
         {
             var dwg = doc.Database.Filename; string dir, name;

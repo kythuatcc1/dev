@@ -65,5 +65,5 @@ Sau mỗi lệnh CAD, plugin so hình học các đối tượng đã liên kế
 ## Tên dầm theo bản vẽ CAD → ETABS → Excel thép dầm
 
 - `CE_TENDAM`: chọn text tên dầm đặt song song cạnh dầm → gán tên, Nhịp (thứ tự nhịp trong dầm liên tục), STT (thứ tự sắp xếp trong tầng) cho dầm đã liên kết, đưa vào ETABS (group `CAD-<tên>`).
-- `CE_TENDAM_ETABS`: đưa lại tên vào ETABS. `CE_XUATTEN` / `CE_NHAPTEN`: xuất / nạp bảng CSV (Story, Label, UniqueName, TenDamCAD, STT, Nhip, Section, L_m) để gán nhanh trong Excel.
+- `CE_TENDAM_ETABS`: đưa lại tên vào ETABS. `CE_TENDAM_LAY`: lấy tên từ group `CAD-<tên>` của ETABS về CAD (đánh lại Nhịp / STT), tuỳ chọn ghi text tên CAD (layer `CE-TENDAM`, 1 text/dầm liên tục) hoặc Label ETABS (layer `CE-LABEL-ETABS`, 1 text/nhịp) song song dầm. `CE_XUATTEN` / `CE_NHAPTEN`: xuất / nạp bảng CSV (Story, Label, UniqueName, TenDamCAD, STT, Nhip, Section, L_m) để gán nhanh trong Excel.
 - Excel kiểm tra thép dầm: xem `excel-ten-dam/` (module VBA `modTenDamCAD.bas`, script `etabs_tendam.py`).

@@ -149,7 +149,7 @@ input[readonly]{background:#F4F6F8}
     <p class="hint">Copy tên dầm (TEXT/MTEXT) đặt song song, sát cạnh dầm trên bản vẽ. Phần mềm gán tên cho nhịp gần nhất và các nhịp cùng phương nối tiếp (dầm liên tục), đánh STT nhịp, rồi đưa vào ETABS thành group <b>CAD-&lt;tên&gt;</b>.</p>
     <div><label>Text cách trục dầm tối đa (mm)</label><input type="text" data-k="nameDist"></div>
     <div class="row"><button class="btn" onclick="cmd('CE_XUATTEN')">Xuất Excel (CSV)</button><button class="btn" onclick="cmd('CE_NHAPTEN')">Nạp lại từ Excel</button></div>
-    <button class="btn" onclick="cmd('CE_TENDAM_ETABS')">Đưa lại tên vào ETABS</button>
+    <div class="row"><button class="btn" onclick="cmd('CE_TENDAM_ETABS')">Đưa lại tên vào ETABS</button><button class="btn" onclick="cmd('CE_TENDAM_LAY')">Lấy tên từ ETABS về CAD</button></div>
    </div>
    <div class="pane" id="p-log"><div id="log"></div><div id="hb"></div></div>
   </div>

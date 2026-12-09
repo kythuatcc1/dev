@@ -12,6 +12,8 @@ Quy trình (plugin AutoCAD `CadToEtabs` / `CadToEtabsWeb` + file Excel trong nh�
    - Nhịp chưa có tên được chọn sẵn trên bản vẽ để kiểm tra.
 2. **ETABS**: `CE_TENDAM` tự đưa tên vào ETABS: mỗi thanh nằm trong group `CAD-<tên dầm>` (đổi tên thì tự chuyển group).
    Chạy lại riêng: `CE_TENDAM_ETABS`.
+   - Chiều ngược lại `CE_TENDAM_LAY`: lấy tên từ group `CAD-<tên>` trong ETABS về CAD, ghi text tên dầm (layer `CE-TENDAM`)
+     hoặc Label ETABS (layer `CE-LABEL-ETABS`) song song dầm; chạy lại thì text cũ của lệnh được thay.
    - Gán nhanh bằng Excel: `CE_XUATTEN` → `<bản vẽ>_TenDam.csv` (Story, Label, UniqueName, TenDamCAD, STT, Nhip, Section, L_m),
      sửa cột TenDamCAD / STT, lưu **CSV UTF-8**, rồi `CE_NHAPTEN` để nạp lại (tự đưa sang ETABS).
 3. **Excel kiểm tra thép dầm** (file `Thep_dam_..._API.xlsm`): kéo thả file `.xlsm` lên `VaFile_TenDam.vbs`

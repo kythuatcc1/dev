@@ -51,6 +51,50 @@ namespace CadToEtabs.Core
             return n;
         }
 
+        /// <summary>
+        /// ETABS → CAD: đọc group "CAD-&lt;tên&gt;" của từng thanh đã liên kết, gán tên cho nhịp CAD rồi đánh lại Nhịp / STT.
+        /// Thanh không nằm trong group CAD- nào thì giữ tên đang có (keepOld) hoặc xoá tên.
+        /// Trả về các nhịp (toạ độ CAD) đã có tên mới, kèm số thanh lấy được tên từ ETABS.
+        /// </summary>
+        public static List<NamedBeam> PullGroups(IEtabsGateway g, LinkStore st, Func<Link, bool> filter, double nodeTolCad,
+            out int fromEtabs, out int missing, bool keepOld = true)
+        {
+            var beams = FromLinks(st, filter);
+            var parts = BeamParts(st, filter).ToList();
+            fromEtabs = 0; missing = 0;
+            for (int i = 0; i < beams.Count; i++)
+            {
+                var p = parts[i].p;
+                string name = null;
+                if (!string.IsNullOrEmpty(p.EtabsName) && g.GetFrame(p.EtabsName) != null)
+                {
+                    var grp = g.GetFrameGroups(p.EtabsName).FirstOrDefault(x => x.StartsWith(BeamNamer.GroupPrefix, StringComparison.OrdinalIgnoreCase));
+                    if (grp != null) name = grp.Substring(BeamNamer.GroupPrefix.Length);
+                }
+                if (name != null) fromEtabs++; else missing++;
+                beams[i].Name = name ?? (keepOld ? p.CadName ?? "" : "");
+                beams[i].Direct = !string.IsNullOrEmpty(beams[i].Name);
+            }
+            BeamNamer.Number(beams, nodeTolCad);
+            ApplyToLinks(st, beams);
+            return beams;
+        }
+
+        /// <summary>Label ETABS của từng nhịp (để ghi lên bản vẽ).</summary>
+        public static List<(NamedBeam beam, string label, string story)> Labels(IEtabsGateway g, LinkStore st, Func<Link, bool> filter)
+        {
+            var beams = FromLinks(st, filter);
+            var parts = BeamParts(st, filter).ToList();
+            var res = new List<(NamedBeam, string, string)>();
+            for (int i = 0; i < beams.Count; i++)
+            {
+                var p = parts[i].p;
+                if (string.IsNullOrEmpty(p.EtabsName)) continue;
+                if (g.TryGetFrameLabel(p.EtabsName, out var label, out var story) && !string.IsNullOrEmpty(label)) res.Add((beams[i], label, story));
+            }
+            return res;
+        }
+
         /// <summary>Bảng tên dầm: Story, Label, UniqueName, TenDamCAD, STT, Nhip, Section, L_m.</summary>
         public static List<string[]> ExportRows(IEtabsGateway g, LinkStore st, Func<Link, bool> filter = null)
         {

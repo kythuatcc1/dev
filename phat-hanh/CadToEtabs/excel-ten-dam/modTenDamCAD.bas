@@ -360,6 +360,18 @@ Private Sub QSort(k() As String, idx() As Long, ByVal lo As Long, ByVal hi As Lo
     If i < hi Then QSort k, idx, i, hi
 End Sub
 
+'---------------------------------------------------------------- tu tao nut khi mo file (lan dau sau khi gan module)
+Public Sub Auto_Open()
+    On Error Resume Next
+    Dim ws As Worksheet, b As Object, co As Boolean
+    Set ws = ThisWorkbook.Worksheets(SH_API)
+    If ws Is Nothing Then Exit Sub
+    For Each b In ws.Buttons
+        If b.OnAction Like "*TenDamCAD_LayTen" Then co = True
+    Next
+    If Not co Then TenDamCAD_TaoNut
+End Sub
+
 '---------------------------------------------------------------- cai dat (VaFile_TenDam.vbs goi)
 Public Function TenDamCAD_CaiDat() As String
     TenDamCAD_TaoNut

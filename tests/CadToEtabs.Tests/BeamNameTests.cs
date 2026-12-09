@@ -98,4 +98,33 @@ public class BeamNameTests
         var order = bs.OrderBy(b => b.Stt).Select(b => b.Key + ":" + b.Name + "/" + b.Span).ToArray();
         Assert.Equal(new[] { "y0a:D1/1", "y0b:D1/2", "y6a:D1/1", "y6b:D1/2", "x0:D3/1" }, order);
     }
+
+    [Fact]
+    public void Lay_ten_tu_group_ETABS_ve_CAD_va_vi_tri_text()
+    {
+        var g = new FakeGateway(); var st = new LinkStore();
+        var s = new BuildSettings { CadUnitToM = 0.001, StoryElevation = 3, StoryHeight = 3, ConcreteBeamSlab = "4000Psi", BeamB = 220, BeamH = 500 };
+        var e1 = CadEntity.Line(6000, 0, 12000, 0); e1.Handle = "E1";              // vẽ không theo thứ tự
+        var e2 = CadEntity.Line(0, 0, 6000, 0); e2.Handle = "E2";
+        var e3 = CadEntity.Line(0, 0, 0, 5000); e3.Handle = "E3";
+        foreach (var l in new ModelBuilder(g, s).AssignBeams(new[] { e1, e2, e3 }).Links) st.ByHandle[l.Handle] = l;
+        st.ByHandle["E3"].Parts[0].CadName = "CU";                                // tên cũ, ETABS không có group
+        foreach (var h in new[] { "E1", "E2" }) g.SetFrameGroup(st.ByHandle[h].Parts[0].EtabsName, "CAD-D7", false);
+
+        var bs = BeamNaming.PullGroups(g, st, null, 1, out int got, out int miss);
+        Assert.Equal(2, got); Assert.Equal(1, miss);
+        Assert.Equal("D7", st.ByHandle["E1"].Parts[0].CadName);
+        Assert.Equal(1, st.ByHandle["E2"].Parts[0].Span); Assert.Equal(2, st.ByHandle["E1"].Parts[0].Span);
+        Assert.Equal(1, st.ByHandle["E2"].Parts[0].Stt); Assert.Equal(3, st.ByHandle["E3"].Parts[0].Stt);
+        Assert.Equal("CU", st.ByHandle["E3"].Parts[0].CadName);
+
+        var lab = BeamNamer.RunLabels(bs, 100);
+        Assert.Equal(2, lab.Count);
+        var d7 = lab.Single(x => x.name == "D7");
+        Assert.Equal(6000, d7.at.X, 6); Assert.Equal(100, d7.at.Y, 6); Assert.Equal(0, d7.angleRad, 6);
+        var cu = lab.Single(x => x.name == "CU");
+        Assert.Equal(-100, cu.at.X, 6); Assert.Equal(2500, cu.at.Y, 6);              // dầm đứng: text bên trái, đọc từ dưới lên
+
+        Assert.Equal(3, BeamNaming.Labels(g, st, null).Count);
+    }
 }

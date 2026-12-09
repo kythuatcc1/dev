@@ -76,6 +76,19 @@ namespace CadToEtabs.Core
             }
             foreach (var kv in claim) { kv.Key.Name = Clean(kv.Value.t.Text); kv.Key.Direct = true; res.Direct++; }
 
+            res.Propagated = Number(beams, nodeTol, propagate);
+            res.Unnamed = beams.Where(b => string.IsNullOrEmpty(b.Name)).ToList();
+            return res;
+        }
+
+        /// <summary>
+        /// Đánh Nhịp / STT cho các nhịp đã có tên (Name). propagate: nhịp chưa tên trong dầm liên tục lấy tên nhịp
+        /// có text (Direct) gần nhất. Trả về số nhịp được lan tên.
+        /// </summary>
+        public static int Number(IList<NamedBeam> beams, double nodeTol = 1, bool propagate = false)
+        {
+            int propagated = 0;
+            foreach (var b in beams) { b.Span = 0; b.Stt = 0; }
             // 2. chuỗi nhịp cùng phương nối nhau (dầm liên tục: ETABS chia đoạn tại nút cột / dầm phụ)
             var runs = new List<List<NamedBeam>>();
             foreach (var chain in Chains(beams, nodeTol))
@@ -88,7 +101,7 @@ namespace CadToEtabs.Core
                         {
                             if (chain[i].Direct) continue;
                             int j = named.OrderBy(n => Math.Abs(n - i)).ThenBy(n => n > i ? 1 : 0).First();
-                            chain[i].Name = chain[j].Name; res.Propagated++;
+                            chain[i].Name = chain[j].Name; propagated++;
                         }
                 }
                 // mỗi đoạn liền nhau cùng tên trong chuỗi = một dầm; nhịp đánh 1..n
@@ -104,8 +117,40 @@ namespace CadToEtabs.Core
             int stt = 0;
             foreach (var run in runs.OrderBy(r => RunKey(r).group).ThenBy(r => RunKey(r).axis).ThenBy(r => RunKey(r).start))
                 foreach (var b in run) b.Stt = ++stt;
-            res.Unnamed = beams.Where(b => string.IsNullOrEmpty(b.Name)).ToList();
+            return propagated;
+        }
+
+        /// <summary>Vị trí đặt text: một text cho mỗi dầm liên tục (cùng tên, nối tiếp), giữa chiều dài, lệch lên trên / sang trái.</summary>
+        public static List<(string name, Pt2 at, double angleRad, NamedBeam first)> RunLabels(IList<NamedBeam> beams, double gap, double nodeTol = 1)
+        {
+            var res = new List<(string, Pt2, double, NamedBeam)>();
+            foreach (var chain in Chains(beams, nodeTol))
+            {
+                List<NamedBeam> cur = null;
+                var runs = new List<List<NamedBeam>>();
+                foreach (var b in chain)
+                {
+                    if (string.IsNullOrEmpty(b.Name)) { cur = null; continue; }
+                    if (cur == null || cur[0].Name != b.Name) { cur = new List<NamedBeam>(); runs.Add(cur); }
+                    cur.Add(b);
+                }
+                foreach (var run in runs)
+                {
+                    var (a0, _) = Oriented(run[0].A, run[0].B);
+                    var (_, b1) = Oriented(run[run.Count - 1].A, run[run.Count - 1].B);
+                    res.Add((run[0].Name, Offset(a0, b1, 0.5, gap, out var ang), ang, run[0]));
+                }
+            }
             return res;
+        }
+
+        /// <summary>Điểm tại tỉ lệ t trên đoạn a→b (đã định hướng), lệch gap về phía trái (dầm ngang: lên trên; dầm đứng: sang trái).</summary>
+        public static Pt2 Offset(Pt2 a, Pt2 b, double t, double gap, out double angleRad)
+        {
+            double dx = b.X - a.X, dy = b.Y - a.Y, L = Math.Sqrt(dx * dx + dy * dy);
+            angleRad = Math.Atan2(dy, dx);
+            if (L < 1e-12) return a;
+            return new Pt2(a.X + dx * t - dy / L * gap, a.Y + dy * t + dx / L * gap);
         }
 
         static (int group, double axis, double start) RunKey(List<NamedBeam> run)
