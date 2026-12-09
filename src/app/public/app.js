@@ -143,10 +143,10 @@ async function exportWord() {
   const items2 = S.sel.map((id) => m.get(id)).filter((i) => i.tm).map((i) => ({ file: i.tm.file, ma: (S.ma[i.id] != null ? S.ma[i.id] : i.ma) || i.ten }));
   if (!items2.length) return showResult('err', 'Chưa chọn biện pháp nào có file thuyết minh.');
   if (!$('#outDir').value) return showResult('err', 'Chưa chọn thư mục xuất.');
-  busy(true, 'Đang ghép thuyết minh Word…');
+  busy(true, 'Đang xuất thuyết minh Word…');
   try {
     const r = await api('POST', '/api/export-word', { items: items2, info: currentInfo(), outDir: $('#outDir').value });
-    showResult('ok', `Đã tạo thuyết minh: <b>${esc(r.file)}</b><br>${openLink(r.file, 'Mở thư mục chứa file')}<br><span class="muted">Mở bằng Word, chọn "Yes" khi hỏi cập nhật trường để lập mục lục.</span>${r.warnings.length ? `<pre>${esc(r.warnings.join('\n'))}</pre>` : ''}`);
+    showResult('ok', `Đã xuất <b>${r.files.length}</b> file thuyết minh riêng.<br>${openLink(r.dir, 'Mở thư mục chứa file')}${r.warnings.length ? `<pre>${esc(r.warnings.join('\n'))}</pre>` : ''}`);
   } catch (e) { showResult('err', esc(e.message)); } finally { busy(false); }
 }
 

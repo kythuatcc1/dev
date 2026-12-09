@@ -5,7 +5,6 @@ const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
 const { scanLibrary } = require('../core/library');
-const { mergeDocx } = require('../core/word-merge');
 const dwg = require('../core/dwg-merge');
 
 const ROOT = path.join(__dirname, '..', '..');
@@ -70,12 +69,20 @@ const api = {
   'POST /api/export-word': async (b) => {
     const items = (b.items || []).filter((x) => x.file);
     if (!items.length) throw new Error('Chưa chọn thuyết minh nào.');
-    const info = { ...b.info, TenCongTrinh: b.info.DuAn };
-    const { buffer, warnings } = await mergeDocx(items.map((x) => ({ ma: x.ma, buffer: fs.readFileSync(x.file) })), info);
-    fs.mkdirSync(b.outDir, { recursive: true });
-    const out = path.join(b.outDir, `ThuyetMinh-${slug(b.info.DuAn) || 'DuAn'}-${stamp()}.docx`);
-    fs.writeFileSync(out, buffer);
-    return { file: out, warnings };
+    const dir = path.join(b.outDir, `ThuyetMinh-${slug(b.info.DuAn) || 'DuAn'}-${stamp()}`);
+    fs.mkdirSync(dir, { recursive: true });
+    const files = [], used = new Set(), warnings = [];
+    items.forEach((x, i) => {
+      if (!fs.existsSync(x.file)) { warnings.push(`Không thấy file: ${x.file}`); return; }
+      const base = path.basename(x.file, path.extname(x.file)).replace(/[\\/:*?"<>|]/g, '_');
+      let name = `${String(i + 1).padStart(2, '0')} - ${base}`;
+      while (used.has(name.toLowerCase())) name += '_';
+      used.add(name.toLowerCase());
+      const out = path.join(dir, name + path.extname(x.file));
+      fs.copyFileSync(x.file, out);
+      files.push(out);
+    });
+    return { dir, files, warnings };
   },
   'POST /api/layouts': async (b) => { const c = loadCfg(); return { layouts: await dwg.listLayouts({ acCore: c.acCore, dwg: b.file, profile: c.acProfile }) }; },
   'POST /api/export-dwg': async (b) => {

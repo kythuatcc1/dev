@@ -1,7 +1,7 @@
 # Thư Viện Biện Pháp CC1
 
 Phần mềm riêng (không liên quan các module tính toán CC1): tra cứu thư viện biện pháp thi công,
-ghép **thuyết minh Word** và gộp **bản vẽ DWG** (có layout) thành hồ sơ cho từng dự án.
+xuất **thuyết minh Word** từng file riêng và gộp **bản vẽ DWG** (có layout) thành hồ sơ cho từng dự án.
 
 ## Quyết định thiết kế đã chốt
 - Thư viện là **2 thư mục thật** nằm trong OneDrive/SharePoint/Google Drive đã đồng bộ về máy; không cần server.
