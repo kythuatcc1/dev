@@ -1,6 +1,6 @@
 :root{
-  --ink:#16222e; --muted:#5d6b78; --line:#d9e0e7; --bg:#f3f5f8; --card:#fff;
-  --blue:#0b5394; --blue-d:#083e70; --blue-l:#e6f0fa; --ok:#1b7a3d; --warn:#9a5b00; --err:#b3261e;
+  --ink:#1b2a22; --muted:#5d6b78; --line:#d9e0e7; --bg:#f3f6f4; --card:#fff;
+  --blue:#106B3C; --blue-d:#0b5230; --blue-l:#e4f1e9; --ok:#1b7a3d; --warn:#9a5b00; --err:#b3261e;
   --r:8px;
 }
 *{box-sizing:border-box}
@@ -11,7 +11,7 @@ body{font:15px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:
 .brand h1{font-size:18px;margin:0;font-weight:600;letter-spacing:.2px}
 .mark{background:#fff;color:var(--blue);font-weight:700;border-radius:6px;padding:2px 8px;font-size:15px}
 .top-actions{display:flex;align-items:center;gap:14px}
-.top .muted{color:#cfe0f2;font-size:13px;max-width:46ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top .muted{color:#d6ebdf;font-size:13px;max-width:46ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(360px,5fr) minmax(420px,6fr);gap:16px;padding:16px 20px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;min-height:0;overflow:auto}
 .panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
@@ -23,14 +23,14 @@ h2{font-size:16px;margin:0}h3{font-size:14px;margin:0}
 .tabs button+button{border-left:1px solid var(--line)}
 .tabs button.on{background:var(--blue-l);color:var(--blue-d);font-weight:600}
 .input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;font:inherit;background:#fff}
-.input:focus{outline:2px solid #8fb8e0;border-color:#8fb8e0}
+.input:focus{outline:2px solid #7fbf9d;border-color:#7fbf9d}
 select.input{padding:7px 8px}
 .btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:8px 14px;border-radius:6px;font:inherit;cursor:pointer}
 .btn:hover{background:#f0f4f8}
 .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
 .btn.primary:hover{background:var(--blue-d)}
 .btn.ghost{background:transparent;color:inherit}
-.top .btn.ghost{border-color:#7ea8d3;color:#fff}.top .btn.ghost:hover{background:#0f6ab8}
+.top .btn.ghost{border-color:#7fbf9d;color:#fff}.top .btn.ghost:hover{background:#178650}
 .btn.sm{padding:3px 9px;font-size:13px}
 .btn:disabled{opacity:.5;cursor:default}
 .list{margin-top:10px;overflow:auto;flex:1;min-height:80px}

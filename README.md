@@ -33,6 +33,12 @@ Liên kết thuyết minh ↔ bản vẽ lưu trong `lien-ket.json` ở thư m�
 - `src/core/dwg-merge.js` + `src/core/lisp/gopdwg.lsp` – gộp DWG bằng `accoreconsole.exe` (**chưa chạy thử trên AutoCAD thật**).
 - `config/frame-a3.fields.json` – vị trí và mẫu chữ các ô thông tin dự án trong khung A3.
 
+## Đóng gói .exe (Electron)
+```bash
+cd desktop && npm install && npm run dong-goi
+```
+Kết quả: `out/ThuVienBienPhapCC1-win32-x64/ThuVienBienPhapCC1.exe` (cấu hình lưu ở `%APPDATA%`). Màu giao diện: xanh CC1 `#106B3C`.
+
 ## Chưa có
 Giao diện Electron (form dự án, chọn layout), xem trước, lưu dự án, đóng gói .exe, điền số/tên/tỷ lệ từng bản vẽ.
 
