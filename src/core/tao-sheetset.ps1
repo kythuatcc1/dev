@@ -9,24 +9,23 @@ function Call($obj, [string]$name, $a) {
   [System.__ComObject].InvokeMember($name, [System.Reflection.BindingFlags]::InvokeMethod, $null, $obj, $a)
 }
 
-# ---- tim ProgID cua AcSmComponents (phien ban phu thuoc AutoCAD)
-$pfx = $null
-foreach ($v in 45..18) {
-  $p = "AcSmComponents$v"
-  try { if ([type]::GetTypeFromProgID("$p.AcSmSheetSetMgr")) { $pfx = $p; break } } catch {}
+# ---- tim ProgID cua AcSmComponents: dang "AcSmComponents.<Lop>.<so phien ban>" (vd AcSmComponents.AcSmSheetSetMgr.26)
+$ver = $null
+foreach ($v in 60..18) {
+  try { if ([type]::GetTypeFromProgID("AcSmComponents.AcSmSheetSetMgr.$v")) { $ver = ".$v"; break } } catch {}
 }
-if (-not $pfx) {
-  try { if ([type]::GetTypeFromProgID('AcSmComponents.AcSmSheetSetMgr')) { $pfx = 'AcSmComponents' } } catch {}
+if ($null -eq $ver) {
+  try { if ([type]::GetTypeFromProgID('AcSmComponents.AcSmSheetSetMgr')) { $ver = '' } } catch {}
 }
-if (-not $pfx) {
-  $names = @(Get-ChildItem 'Registry::HKEY_CLASSES_ROOT' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like 'AcSm*' } | ForEach-Object { $_.PSChildName })
-  L ("ProgID AcSm* tim thay: " + (($names | Select-Object -First 40) -join ', '))
-  $hit = $names | Where-Object { $_ -like '*.AcSmSheetSetMgr' } | Select-Object -First 1
-  if ($hit) { $pfx = $hit.Substring(0, $hit.Length - '.AcSmSheetSetMgr'.Length) }
+if ($null -eq $ver) {
+  $names = @(Get-ChildItem 'Registry::HKEY_CLASSES_ROOT' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like 'AcSm*Mgr*' -or $_.PSChildName -like 'AcSmComponents*SheetSet*' } | ForEach-Object { $_.PSChildName })
+  L ("ProgID lien quan SheetSetMgr: " + ($names -join ', '))
+  $hit = $names | Where-Object { $_ -match '^AcSmComponents\.AcSmSheetSetMgr(\.\d+)?$' } | Select-Object -First 1
+  if ($hit) { $ver = $hit -replace '^AcSmComponents\.AcSmSheetSetMgr', '' }
 }
-if (-not $pfx) { L 'LOI: khong tim thay ProgID AcSmSheetSetMgr (AutoCAD chua dang ky COM Sheet Set?)'; exit 2 }
-L "ProgID: $pfx"
-function New-Sm([string]$cls) { New-Object -ComObject "$pfx.$cls" }
+if ($null -eq $ver) { L 'LOI: khong tim thay ProgID AcSmSheetSetMgr (AutoCAD chua dang ky COM Sheet Set?)'; exit 2 }
+L "ProgID: AcSmComponents.<Lop>$ver"
+function New-Sm([string]$cls) { New-Object -ComObject "AcSmComponents.$cls$ver" }
 
 function SetProp($bag, [string]$key, [string]$val, [int]$flag) {
   $pv = New-Sm 'AcSmCustomPropertyValue'
