@@ -3,8 +3,10 @@
 
   py -3 etabs_tendam.py --out ten_dam.csv
 
-Cot: Story, Label, UniqueName, TenDamCAD, STT, Section, L_m
-STT: thu tu nhip trong tung dam (cung tang, cung ten), tang theo X; dam doc: tang theo Y
+Cot: Story, Label, UniqueName, TenDamCAD, STT, Nhip, Section, L_m
+  Nhip: thu tu nhip trong 1 dam lien tuc (ETABS chia doan tai nut cot / dam phu), tang theo X; dam doc: tang Y
+  STT : so thu tu sap xep trong tang -> cac nhip cua 1 dam lien tuc lien so nhau, dam gan nhau gan so nhau:
+        dam ngang truoc (theo truc Y roi X), dam doc sau (theo truc X roi Y)
 (cung quy tac voi plugin AutoCAD). Can etabs_bridge.py (ham connect, out) dat cung thu muc.
 """
 import argparse
@@ -61,7 +63,7 @@ def main_dir(spans):
 
 
 def read_names(sm):
-    """[{story,label,name,cad,stt,section,L}]"""
+    """[{story,label,name,cad,stt,nhip,section,L}]"""
     (n, groups), _ = _out(sm.GroupDef.GetNameList(0, []), 2)
     (nf, frames), _ = _out(sm.FrameObj.GetNameList(0, []), 2)
     frames = set(frames or [])
@@ -79,23 +81,75 @@ def read_names(sm):
             a, b = frame_ends(sm, nm)
             rows[nm] = {"story": story, "label": lab, "name": nm, "cad": cad, "section": prop, "a": a, "b": b,
                         "L": math.hypot(b[0] - a[0], b[1] - a[1])}
-    # STT theo (tang, ten CAD)
+    # tach tung dam lien tuc: cac nhip cung ten, song song, chung dau mut
     by = {}
     for r in rows.values():
         by.setdefault((r["story"], r["cad"]), []).append(r)
-    for spans in by.values():
-        d = main_dir(spans)
-        for i, s in enumerate(sorted(spans, key=lambda s: order_key(s["a"], s["b"], d)), 1):
-            s["stt"] = i
-    return sorted(rows.values(), key=lambda r: (r["story"], r["cad"], r["stt"]))
+    runs = {}
+    for (story, cad), spans in by.items():
+        for run in split_runs(spans):
+            d = main_dir(run)
+            run.sort(key=lambda s: order_key(s["a"], s["b"], d))
+            for i, s in enumerate(run, 1):
+                s["nhip"] = i
+            runs.setdefault(story, []).append(run)
+    for story, lst in runs.items():
+        stt = 0
+        for run in sorted(lst, key=run_key):
+            for s in run:
+                stt += 1
+                s["stt"] = stt
+    return sorted(rows.values(), key=lambda r: (r["story"], r["stt"]))
+
+
+def _para(s, t, tol_deg=10.0):
+    a1 = math.atan2(s["b"][1] - s["a"][1], s["b"][0] - s["a"][0])
+    a2 = math.atan2(t["b"][1] - t["a"][1], t["b"][0] - t["a"][0])
+    d = abs(a1 - a2) % math.pi
+    return min(d, math.pi - d) <= math.radians(tol_deg)
+
+
+def _touch(s, t, tol=0.01):
+    return any(math.hypot(p[0] - q[0], p[1] - q[1]) <= tol for p in (s["a"], s["b"]) for q in (t["a"], t["b"]))
+
+
+def split_runs(spans):
+    """Nhom cac nhip song song noi dau voi nhau (1 dam lien tuc)."""
+    par = list(range(len(spans)))
+
+    def f(i):
+        while par[i] != i:
+            par[i] = par[par[i]]
+            i = par[i]
+        return i
+    for i in range(len(spans)):
+        for j in range(i + 1, len(spans)):
+            if _para(spans[i], spans[j]) and _touch(spans[i], spans[j]):
+                par[f(i)] = f(j)
+    g = {}
+    for i, s in enumerate(spans):
+        g.setdefault(f(i), []).append(s)
+    return list(g.values())
+
+
+def run_key(run):
+    """Dam ngang (|dx|>=|dy|) truoc: theo truc Y roi X dau; dam doc sau: theo truc X roi Y dau."""
+    xs = [p for s in run for p in (s["a"], s["b"])]
+    dx = max(p[0] for p in xs) - min(p[0] for p in xs)
+    dy = max(p[1] for p in xs) - min(p[1] for p in xs)
+    if dx >= dy:
+        a = min(xs, key=lambda p: (p[0], p[1]))
+        return (0, round(a[1], 3), a[0])
+    a = min(xs, key=lambda p: (p[1], p[0]))
+    return (1, round(a[0], 3), a[1])
 
 
 def write(path, rows):
     with open(path, "w", newline="", encoding="utf-8-sig") as f:
         w = csv.writer(f)
-        w.writerow(["Story", "Label", "UniqueName", "TenDamCAD", "STT", "Section", "L_m"])
+        w.writerow(["Story", "Label", "UniqueName", "TenDamCAD", "STT", "Nhip", "Section", "L_m"])
         for r in rows:
-            w.writerow([r["story"], r["label"], r["name"], r["cad"], r["stt"], r["section"], round(r["L"], 3)])
+            w.writerow([r["story"], r["label"], r["name"], r["cad"], r["stt"], r["nhip"], r["section"], round(r["L"], 3)])
 
 
 def main(argv=None):

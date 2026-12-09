@@ -38,12 +38,20 @@ class Fake:
 def test_doc_group_va_STT(tmp_path):
     rows = T.read_names(Fake())
     d1 = [r for r in rows if r["cad"] == "D1"]
-    assert [(r["name"], r["stt"]) for r in d1] == [("F1", 1), ("F2", 2)]
+    assert [(r["name"], r["nhip"], r["stt"]) for r in d1] == [("F1", 1, 1), ("F2", 2, 2)]
     d2 = [r for r in rows if r["cad"] == "D2"]
-    assert d2[0]["stt"] == 1 and d2[0]["label"] == "B3"
+    assert d2[0]["nhip"] == 1 and d2[0]["stt"] == 3 and d2[0]["label"] == "B3"   # dam doc sau dam ngang
     p = tmp_path / "x.csv"
     T.write(str(p), rows)
     with open(p, encoding="utf-8-sig") as f:
         lines = list(csv.reader(f))
-    assert lines[0][:5] == ["Story", "Label", "UniqueName", "TenDamCAD", "STT"]
+    assert lines[0][:6] == ["Story", "Label", "UniqueName", "TenDamCAD", "STT", "Nhip"]
     assert len(lines) == 4
+
+
+def test_cung_ten_hai_truc_tach_dam():
+    sp = lambda x1, y1, x2, y2: {"a": (x1, y1, 0), "b": (x2, y2, 0)}
+    a, b, c = sp(0, 6, 5, 6), sp(5, 0, 10, 0), sp(0, 0, 5, 0)
+    runs = T.split_runs([a, b, c])
+    assert sorted(len(r) for r in runs) == [1, 2]
+    assert sorted(runs, key=T.run_key)[0][0] in (b, c)      # truc Y=0 truoc Y=6

@@ -27,7 +27,7 @@ namespace CadToEtabs.Core
                 var k = b.Key.LastIndexOf('#'); if (k < 0) continue;
                 if (!st.ByHandle.TryGetValue(b.Key.Substring(0, k), out var l)) continue;
                 if (!int.TryParse(b.Key.Substring(k + 1), out var i) || i >= l.Parts.Count) continue;
-                l.Parts[i].CadName = b.Name ?? ""; l.Parts[i].Stt = b.Stt; n++;
+                l.Parts[i].CadName = b.Name ?? ""; l.Parts[i].Stt = b.Stt; l.Parts[i].Span = b.Span; n++;
             }
             return n;
         }
@@ -51,7 +51,7 @@ namespace CadToEtabs.Core
             return n;
         }
 
-        /// <summary>Bảng tên dầm: Story, Label, UniqueName, TenDamCAD, STT, Section, L_m.</summary>
+        /// <summary>Bảng tên dầm: Story, Label, UniqueName, TenDamCAD, STT, Nhip, Section, L_m.</summary>
         public static List<string[]> ExportRows(IEtabsGateway g, LinkStore st, Func<Link, bool> filter = null)
         {
             var rows = new List<string[]>();
@@ -60,35 +60,36 @@ namespace CadToEtabs.Core
                 string label = "", story = l.Ctx.Story ?? "";
                 if (g != null && !string.IsNullOrEmpty(p.EtabsName)) g.TryGetFrameLabel(p.EtabsName, out label, out story);
                 double L = Math.Sqrt(Math.Pow(p.Pts[1].X - p.Pts[0].X, 2) + Math.Pow(p.Pts[1].Y - p.Pts[0].Y, 2));
-                rows.Add(new[] { story ?? "", label ?? "", p.EtabsName ?? "", p.CadName ?? "", p.Stt > 0 ? p.Stt.ToString() : "", p.Section ?? "", BeamNamer.F(L) });
+                rows.Add(new[] { story ?? "", label ?? "", p.EtabsName ?? "", p.CadName ?? "", p.Stt > 0 ? p.Stt.ToString() : "", p.Span > 0 ? p.Span.ToString() : "", p.Section ?? "", BeamNamer.F(L) });
             }
-            return rows.OrderBy(r => r[0]).ThenBy(r => r[3] == "" ? 1 : 0).ThenBy(r => r[3], StringComparer.OrdinalIgnoreCase)
-                       .ThenBy(r => int.TryParse(r[4], out var s) ? s : 0).ToList();
+            // theo tầng, rồi STT (dầm liên tục liền nhau); dầm chưa có tên xuống cuối
+            return rows.OrderBy(r => r[0]).ThenBy(r => int.TryParse(r[4], out var s) && s > 0 ? s : int.MaxValue).ThenBy(r => r[2]).ToList();
         }
 
         /// <summary>Nhập lại bảng đã sửa trong Excel: khớp theo UniqueName, nếu trống thì theo Story|Label.</summary>
         public static int ImportRows(IEtabsGateway g, LinkStore st, IEnumerable<IList<string>> rows, List<string> msgs)
         {
-            var byUnique = new Dictionary<string, (string name, int stt)>(StringComparer.OrdinalIgnoreCase);
-            var byLabel = new Dictionary<string, (string name, int stt)>(StringComparer.OrdinalIgnoreCase);
+            var byUnique = new Dictionary<string, (string name, int stt, int span)>(StringComparer.OrdinalIgnoreCase);
+            var byLabel = new Dictionary<string, (string name, int stt, int span)>(StringComparer.OrdinalIgnoreCase);
             foreach (var r in rows)
             {
                 if (r.Count < 4) continue;
                 string story = r[0].Trim(), label = r[1].Trim(), uniq = r[2].Trim(), name = BeamNamer.Clean(r[3]);
                 int.TryParse(r.Count > 4 ? r[4].Trim() : "", out var stt);
+                int.TryParse(r.Count > 7 ? r[5].Trim() : "", out var span);      // bảng cũ (7 cột) không có cột Nhip
                 if (uniq.Equals("UniqueName", StringComparison.OrdinalIgnoreCase)) continue;   // dòng tiêu đề
-                if (uniq.Length > 0) byUnique[uniq] = (name, stt);
-                else if (label.Length > 0) byLabel[story + "|" + label] = (name, stt);
+                if (uniq.Length > 0) byUnique[uniq] = (name, stt, span);
+                else if (label.Length > 0) byLabel[story + "|" + label] = (name, stt, span);
             }
             int n = 0;
             foreach (var (l, i, p) in BeamParts(st, null))
             {
-                (string name, int stt) v;
+                (string name, int stt, int span) v;
                 bool hit = byUnique.TryGetValue(p.EtabsName ?? "", out v);
                 if (!hit && byLabel.Count > 0 && g != null && g.TryGetFrameLabel(p.EtabsName, out var lab, out var sto))
                     hit = byLabel.TryGetValue(sto + "|" + lab, out v);
                 if (!hit) continue;
-                p.CadName = v.name; p.Stt = v.stt; n++;
+                p.CadName = v.name; p.Stt = v.stt; p.Span = v.span; n++;
             }
             int total = byUnique.Count + byLabel.Count;
             if (n < total) msgs?.Add($"{total - n} dòng trong bảng không khớp dầm nào đã liên kết trong bản vẽ.");

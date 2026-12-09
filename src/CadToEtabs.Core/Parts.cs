@@ -42,7 +42,8 @@ namespace CadToEtabs.Core
         public string Section = "";       // tên tiết diện (hoặc tên Point Spring)
         public double Angle;              // độ, cột
         public string CadName = "";       // tên dầm theo bản vẽ CAD (gán từ text đặt cạnh dầm)
-        public int Stt;                   // thứ tự nhịp trong dầm CAD
+        public int Stt;                   // số thứ tự sắp xếp trong tầng (dầm liên tục liền nhau)
+        public int Span;                  // thứ tự nhịp trong dầm CAD
         public int Seg = -1;              // dầm / vách: thứ tự đoạn CAD sinh ra part này (một đoạn có thể bị chia nhiều part tại chỗ dầm phụ chạm vào); -1 = bản cũ (part i ↔ đoạn i)
         public bool Reversed;             // sàn: thứ tự đỉnh bị đảo so với CAD
         public List<Pt3> Pts = new List<Pt3>(); // hình học lần đồng bộ cuối (m)
@@ -50,7 +51,7 @@ namespace CadToEtabs.Core
         /// <summary>Tải phân bố đều đã đọc trước khi xoá (để khôi phục khi Undo).</summary>
         public List<KeyValuePair<string, double>> Loads = new List<KeyValuePair<string, double>>();
 
-        public Part CloneKeepingName() => new Part { Kind = Kind, EtabsName = EtabsName, Section = Section, Angle = Angle, Reversed = Reversed, Pts = Pts.ToList(), Def = Def, Seg = Seg, CadName = CadName, Stt = Stt };
+        public Part CloneKeepingName() => new Part { Kind = Kind, EtabsName = EtabsName, Section = Section, Angle = Angle, Reversed = Reversed, Pts = Pts.ToList(), Def = Def, Seg = Seg, CadName = CadName, Stt = Stt, Span = Span };
     }
 
     /// <summary>Liên kết một đối tượng CAD (theo Handle) với các đối tượng ETABS đã sinh ra.</summary>
@@ -72,7 +73,7 @@ namespace CadToEtabs.Core
                 string.Join("~", Uri.EscapeDataString(p.EtabsName), Uri.EscapeDataString(p.Section), F(p.Angle), p.Reversed ? "1" : "0",
                     string.Join("/", p.Pts.Select(q => F(q.X) + ":" + F(q.Y) + ":" + F(q.Z))),
                     string.Join("&", p.Loads.Select(l => Uri.EscapeDataString(l.Key) + "=" + F(l.Value))),
-                    p.Def == null ? "" : p.Def.ToText(), p.Seg.ToString(CultureInfo.InvariantCulture), Uri.EscapeDataString(p.CadName ?? ""), p.Stt.ToString(CultureInfo.InvariantCulture))));
+                    p.Def == null ? "" : p.Def.ToText(), p.Seg.ToString(CultureInfo.InvariantCulture), Uri.EscapeDataString(p.CadName ?? ""), p.Stt.ToString(CultureInfo.InvariantCulture), p.Span.ToString(CultureInfo.InvariantCulture))));
             return string.Join("|", Uri.EscapeDataString(Handle), Kind, Ctx.ToText(), Uri.EscapeDataString(KeepSection), parts);
         }
 
@@ -94,6 +95,7 @@ namespace CadToEtabs.Core
                     if (a.Length > 7 && a[7].Length > 0) p.Seg = int.Parse(a[7], CultureInfo.InvariantCulture);
                     if (a.Length > 8) p.CadName = Uri.UnescapeDataString(a[8]);
                     if (a.Length > 9 && a[9].Length > 0) p.Stt = int.Parse(a[9], CultureInfo.InvariantCulture);
+                    if (a.Length > 10 && a[10].Length > 0) p.Span = int.Parse(a[10], CultureInfo.InvariantCulture);
                     l.Parts.Add(p);
                 }
             return l;

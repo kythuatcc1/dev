@@ -11,7 +11,8 @@ namespace CadToEtabs.Core
         public string Key = "";        // khoá nội bộ (Handle CAD + chỉ số part)
         public Pt2 A, B;
         public string Name = "";       // kết quả: tên dầm CAD
-        public int Stt;                // kết quả: số thứ tự nhịp trong dầm (1, 2, ...)
+        public int Stt;                // kết quả: số thứ tự sắp xếp trong tầng (dầm liên tục liền nhau, dầm gần nhau liền số)
+        public int Span;               // kết quả: thứ tự nhịp trong dầm (1, 2, ...)
         public bool Direct;            // true: có text đặt ngay cạnh; false: lấy theo nhịp liền kề cùng phương
     }
 
@@ -75,7 +76,8 @@ namespace CadToEtabs.Core
             }
             foreach (var kv in claim) { kv.Key.Name = Clean(kv.Value.t.Text); kv.Key.Direct = true; res.Direct++; }
 
-            // 2. chuỗi nhịp cùng phương nối nhau (dầm liên tục)
+            // 2. chuỗi nhịp cùng phương nối nhau (dầm liên tục: ETABS chia đoạn tại nút cột / dầm phụ)
+            var runs = new List<List<NamedBeam>>();
             foreach (var chain in Chains(beams, nodeTol))
             {
                 if (propagate)
@@ -89,16 +91,29 @@ namespace CadToEtabs.Core
                             chain[i].Name = chain[j].Name; res.Propagated++;
                         }
                 }
-                // STT: đánh số theo từng tên dọc chuỗi
-                var count = new Dictionary<string, int>();
+                // mỗi đoạn liền nhau cùng tên trong chuỗi = một dầm; nhịp đánh 1..n
+                List<NamedBeam> cur = null;
                 foreach (var b in chain)
                 {
-                    if (string.IsNullOrEmpty(b.Name)) continue;
-                    count.TryGetValue(b.Name, out var c); b.Stt = c + 1; count[b.Name] = c + 1;
+                    if (string.IsNullOrEmpty(b.Name)) { cur = null; continue; }
+                    if (cur == null || cur[0].Name != b.Name) { cur = new List<NamedBeam>(); runs.Add(cur); }
+                    cur.Add(b); b.Span = cur.Count;
                 }
             }
+            // 3. STT toàn tầng: dầm ngang (theo X) trước, xếp theo trục Y rồi X; dầm dọc sau, theo trục X rồi Y
+            int stt = 0;
+            foreach (var run in runs.OrderBy(r => RunKey(r).group).ThenBy(r => RunKey(r).axis).ThenBy(r => RunKey(r).start))
+                foreach (var b in run) b.Stt = ++stt;
             res.Unnamed = beams.Where(b => string.IsNullOrEmpty(b.Name)).ToList();
             return res;
+        }
+
+        static (int group, double axis, double start) RunKey(List<NamedBeam> run)
+        {
+            var (a, b) = Oriented(run[0].A, run[0].B);
+            double dx = b.X - a.X, dy = b.Y - a.Y;
+            bool horiz = Math.Abs(dx) >= Math.Abs(dy);
+            return horiz ? (0, Math.Round(a.Y, 3), a.X) : (1, Math.Round(a.X, 3), a.Y);
         }
 
         /// <summary>Bỏ ký tự điều khiển / xuống dòng của MTEXT; giữ nguyên tên như trên bản vẽ.</summary>
@@ -155,7 +170,7 @@ namespace CadToEtabs.Core
         public static string GroupName(string cadName) => GroupPrefix + cadName.Trim();
 
         // ---------- bảng CSV (Excel) ----------
-        public static readonly string[] CsvHeader = { "Story", "Label", "UniqueName", "TenDamCAD", "STT", "Section", "L_m" };
+        public static readonly string[] CsvHeader = { "Story", "Label", "UniqueName", "TenDamCAD", "STT", "Nhip", "Section", "L_m" };
 
         public static string CsvLine(IEnumerable<string> cells) =>
             string.Join(",", cells.Select(c => (c ?? "").IndexOfAny(new[] { ',', '"', '\n' }) >= 0 ? "\"" + c.Replace("\"", "\"\"") + "\"" : c ?? ""));

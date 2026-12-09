@@ -16,6 +16,7 @@ public class BeamNameTests
         var bs = new List<NamedBeam> { B("a#0", 0, 0, 6000, 0), B("b#0", 12000, 0, 6000, 0), B("c#0", 12000, 0, 18000, 0) };
         var r = BeamNamer.Assign(bs, new[] { T("D1 (220x500)", 9000, 400) }, 1000);
         Assert.All(bs, b => Assert.Equal("D1 (220x500)", b.Name));
+        Assert.Equal(new[] { 1, 2, 3 }, bs.Select(b => b.Span).ToArray());
         Assert.Equal(new[] { 1, 2, 3 }, bs.Select(b => b.Stt).ToArray());
         Assert.Equal(1, r.Direct); Assert.Equal(2, r.Propagated);
     }
@@ -33,7 +34,7 @@ public class BeamNameTests
     {
         var bs = new List<NamedBeam> { B("v#0", 0, 0, 0, 5000), B("v#1", 0, 5000, 0, 9000) };
         BeamNamer.Assign(bs, new[] { T("D5", -350, 7000, 270) }, 1000);
-        Assert.Equal("D5", bs[0].Name); Assert.Equal(1, bs[0].Stt); Assert.Equal(2, bs[1].Stt);   // đứng: STT theo Y tăng
+        Assert.Equal("D5", bs[0].Name); Assert.Equal(1, bs[0].Span); Assert.Equal(2, bs[1].Span);   // đứng: nhịp theo Y tăng
     }
 
     [Fact]
@@ -42,7 +43,8 @@ public class BeamNameTests
         var bs = new List<NamedBeam> { B("1#0", 0, 0, 5000, 0), B("2#0", 5000, 0, 10000, 0), B("3#0", 10000, 0, 15000, 0), B("4#0", 15000, 0, 20000, 0) };
         BeamNamer.Assign(bs, new[] { T("D1", 2500, 300), T("D2", 17500, 300) }, 1000);
         Assert.Equal(new[] { "D1", "D1", "D2", "D2" }, bs.Select(b => b.Name).ToArray());
-        Assert.Equal(new[] { 1, 2, 1, 2 }, bs.Select(b => b.Stt).ToArray());
+        Assert.Equal(new[] { 1, 2, 1, 2 }, bs.Select(b => b.Span).ToArray());
+        Assert.Equal(new[] { 1, 2, 3, 4 }, bs.Select(b => b.Stt).ToArray());
     }
 
     [Fact]
@@ -66,7 +68,7 @@ public class BeamNameTests
         BeamNamer.Assign(bs, new[] { T("D1", 3000, 350) }, 1000);
         Assert.Equal(2, BeamNaming.ApplyToLinks(st, bs));
         st = LinkStore.FromText(st.ToText());                                    // lưu DWG
-        Assert.Equal("D1", st.ByHandle["E2"].Parts[0].CadName); Assert.Equal(2, st.ByHandle["E2"].Parts[0].Stt);
+        Assert.Equal("D1", st.ByHandle["E2"].Parts[0].CadName); Assert.Equal(2, st.ByHandle["E2"].Parts[0].Stt); Assert.Equal(2, st.ByHandle["E2"].Parts[0].Span);
 
         Assert.Equal(2, BeamNaming.PushGroups(g, st, null, null));
         Assert.Equal(2, g.Groups["CAD-D1"].Count);
@@ -81,5 +83,19 @@ public class BeamNameTests
         csv = csv.Select(r => BeamNamer.ParseCsvLine(BeamNamer.CsvLine(r))).ToList();
         Assert.Equal(2, BeamNaming.ImportRows(g, st, csv, null));
         Assert.Contains(st.ByHandle.Values.SelectMany(l => l.Parts), p => p.CadName == "D9, nhịp biên" && p.Stt == 7);
+    }
+
+    [Fact]
+    public void STT_toan_tang_dam_lien_tuc_lien_nhau_va_dam_gan_nhau_lien_so()
+    {
+        // trục Y=0: D1 2 nhịp; trục Y=6000: D2 2 nhịp (cùng tên D1 lặp lại ở trục khác vẫn tách riêng); dầm dọc X=0: D3
+        var bs = new List<NamedBeam>
+        {
+            B("y6a", 0, 6000, 5000, 6000), B("y0b", 5000, 0, 10000, 0), B("x0", 0, 0, 0, 6000),
+            B("y6b", 5000, 6000, 10000, 6000), B("y0a", 0, 0, 5000, 0),
+        };
+        BeamNamer.Assign(bs, new[] { T("D1", 2500, 300), T("D1", 2500, 6300), T("D3", -300, 3000, 90) }, 1000);
+        var order = bs.OrderBy(b => b.Stt).Select(b => b.Key + ":" + b.Name + "/" + b.Span).ToArray();
+        Assert.Equal(new[] { "y0a:D1/1", "y0b:D1/2", "y6a:D1/1", "y6b:D1/2", "x0:D3/1" }, order);
     }
 }

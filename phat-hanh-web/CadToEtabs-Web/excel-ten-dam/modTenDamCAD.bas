@@ -9,6 +9,10 @@ Attribute VB_Name = "modTenDamCAD"
 '   - 'Etabs data' cot U (ten CAD), V (STT) theo M|N (Story|Label)
 '   - 'ETABS API' bang nho F:I (Story, Label, Ten dam CAD, STT)
 '   - 'TenDam' cot D theo cot B (Unique name) hoac A|C (Tang|Nhan)
+'  STT = so thu tu sap xep trong tang: cac nhip cua 1 dam lien tuc (ETABS chia doan
+'  tai nut cot / dam phu) lien so nhau, dam gan nhau gan so nhau. Sau khi nap, khoi
+'  M:V 'Etabs data' duoc sap theo Tang + STT -> 'loc sl' ra dung thu tu do.
+'  (Lay lai du lieu tu ETABS lam mat thu tu -> bam 'Sap xep theo STT'.)
 '==========================================================================
 Option Explicit
 
@@ -166,15 +170,73 @@ Private Sub NapTuTep(ByVal f As String, ByVal nguon As String)
     End If
     Application.ScreenUpdating = True
 
-    ' keo lai cong thuc 'loc sl' neu file co macro do
-    On Error Resume Next
-    Application.Run "EtabsApi_LocSoLieu"
-    On Error GoTo 0
+    ' sap 'Etabs data' theo Tang + STT, keo lai cong thuc 'loc sl'
+    Dim sx As Long: sx = SapXepED()
 
     MsgBox "Da nap " & n & " ten dam tu " & nguon & ":" & vbCrLf & _
            "- 'Etabs data' (cot U, V): " & ghiED & " dong" & IIf(chuaCo > 0, ", con " & chuaCo & " dong chua co ten", "") & vbCrLf & _
            "- 'ETABS API' bang nho: " & ghiAPI & " dong" & vbCrLf & _
-           "- 'TenDam': " & ghiTD & " dong", vbInformation
+           "- 'TenDam': " & ghiTD & " dong" & IIf(sx > 0, vbCrLf & "- Da sap " & sx & " dong 'Etabs data' theo Tang + STT", ""), vbInformation
+End Sub
+
+'---------------------------------------------------------------- sap xep theo STT
+Public Sub TenDamCAD_SapXep()
+    Dim n As Long: n = SapXepED()
+    If n < 0 Then MsgBox "Khong thay sheet '" & SH_ED & "' hoac chua co du lieu.", vbExclamation: Exit Sub
+    MsgBox "Da sap " & n & " dong 'Etabs data' (M:V) theo Tang + STT." & vbCrLf & _
+           "Dong chua co STT nam cuoi tang.", vbInformation
+End Sub
+
+' Sap khoi M:V (Story, Label, ..., Ten CAD, STT) theo: thu tu tang nhu dang co, STT tang dan,
+' dong chua co STT xuong cuoi tang (giu thu tu cu). Noi luc A:J khong doi (tra theo ten dam).
+' Sau do chay EtabsApi_LocSoLieu (neu co) de 'loc sl' theo dung thu tu. Tra ve so dong, -1 neu khong co.
+Private Function SapXepED() As Long
+    Dim ws As Worksheet
+    On Error Resume Next: Set ws = ThisWorkbook.Worksheets(SH_ED): On Error GoTo 0
+    SapXepED = -1
+    If ws Is Nothing Then Exit Function
+    Dim n As Long
+    Do While Len(ws.Cells(4 + n, 13).Value) > 0 Or Len(ws.Cells(4 + n, 14).Value) > 0: n = n + 1: Loop
+    If n = 0 Then Exit Function
+    Dim v As Variant: v = ws.Range("M4").Resize(n, 10).Value
+    Dim tang As Object: Set tang = CreateObject("Scripting.Dictionary"): tang.CompareMode = vbTextCompare
+    Dim k() As String, idx() As Long, i As Long, j As Long, st As Double
+    ReDim k(1 To n): ReDim idx(1 To n)
+    For i = 1 To n
+        If Not tang.Exists(CStr(v(i, 1))) Then tang(CStr(v(i, 1))) = tang.Count
+        st = Val(CStr(v(i, 10))): If st <= 0 Then st = 999999
+        k(i) = Format(tang(CStr(v(i, 1))), "0000") & Format(st, "000000") & Format(i, "000000")
+        idx(i) = i
+    Next
+    QSort k, idx, 1, n
+    Dim o() As Variant: ReDim o(1 To n, 1 To 10)
+    For i = 1 To n
+        For j = 1 To 10: o(i, j) = v(idx(i), j): Next
+    Next
+    Application.ScreenUpdating = False
+    ws.Range("N4").Resize(n, 2).NumberFormat = "@"
+    ws.Range("M4").Resize(n, 10).Value = o
+    Application.ScreenUpdating = True
+    On Error Resume Next
+    Application.Run "EtabsApi_LocSoLieu"
+    On Error GoTo 0
+    SapXepED = n
+End Function
+
+Private Sub QSort(k() As String, idx() As Long, ByVal lo As Long, ByVal hi As Long)
+    Dim i As Long, j As Long, p As String, t As String, ti As Long
+    i = lo: j = hi: p = k((lo + hi) \ 2)
+    Do While i <= j
+        Do While k(i) < p: i = i + 1: Loop
+        Do While k(j) > p: j = j - 1: Loop
+        If i <= j Then
+            t = k(i): k(i) = k(j): k(j) = t
+            ti = idx(i): idx(i) = idx(j): idx(j) = ti
+            i = i + 1: j = j - 1
+        End If
+    Loop
+    If lo < j Then QSort k, idx, lo, j
+    If i < hi Then QSort k, idx, i, hi
 End Sub
 
 '---------------------------------------------------------------- nut bam
@@ -195,5 +257,8 @@ Public Sub TenDamCAD_TaoNut()
     End With
     With ws.Buttons.Add(x, y + 28, 190, 24)
         .Caption = "Ten dam CAD: nap file CSV": .OnAction = "TenDamCAD_NapCSV"
+    End With
+    With ws.Buttons.Add(x, y + 56, 190, 24)
+        .Caption = "Sap xep theo STT": .OnAction = "TenDamCAD_SapXep"
     End With
 End Sub
