@@ -114,78 +114,113 @@ namespace CC1 {
   # ------------------------------------------------------------ doan C# theo mau .NET cua Autodesk
   $code = @'
 using System;
+using System.Collections.Generic;
+using System.Reflection;
 using CC1AcSm;
+// Goi API AcSm qua reflection tren cac interface cua interop (khong phu thuoc kieu tra ve/kieu tham so
+// cu the cua tung ham: interop tra ve IAcSmSubset, IAcSmSheet... tuy ham).
 public static class Cc1SheetSet {
   public static Action<string> Log;
-  static void SetProp(IAcSmPersist owner, string key, string val, int flag) {
-    AcSmCustomPropertyBag bag;
-    if (owner.GetTypeName() == "AcSmSheet") bag = ((AcSmSheet)owner).GetCustomPropertyBag();
-    else bag = ((AcSmSheetSet)owner).GetCustomPropertyBag();
-    AcSmCustomPropertyValue pv = new AcSmCustomPropertyValue();
-    pv.InitNew(owner);
-    pv.SetFlags((PropertyFlags)flag);
-    pv.SetValue(val);
-    bag.SetProperty(key, pv);
+  static List<Type> ifaces;
+  static object C(object o, string m, params object[] a) {
+    if (o == null) throw new Exception("Doi tuong rong khi goi " + m);
+    if (ifaces == null) {
+      ifaces = new List<Type>();
+      foreach (Type t in typeof(AcSmSheetSetMgr).Assembly.GetTypes())
+        if (t.IsInterface && t.Name.StartsWith("IAcSm") && !t.Name.Contains("_Internal")) ifaces.Add(t);
+      foreach (Type t in typeof(AcSmSheetSetMgr).Assembly.GetTypes())
+        if (t.IsInterface && !ifaces.Contains(t)) ifaces.Add(t);
+    }
+    Exception last = null;
+    foreach (Type t in ifaces) {
+      foreach (MethodInfo mi in t.GetMethods()) {
+        if (mi.Name != m) continue;
+        ParameterInfo[] ps = mi.GetParameters();
+        if (ps.Length != a.Length) continue;
+        if (!t.IsInstanceOfType(o)) break;
+        object[] args = new object[a.Length];
+        for (int i = 0; i < a.Length; i++) {
+          Type pt = ps[i].ParameterType;
+          object v = a[i];
+          if (v != null && pt.IsEnum && !(v is Enum)) v = Enum.ToObject(pt, v);
+          else if (v is IConvertible && pt.IsPrimitive && pt != v.GetType()) v = Convert.ChangeType(v, pt);
+          args[i] = v;
+        }
+        try { return mi.Invoke(o, args); }
+        catch (TargetInvocationException e) { throw e.InnerException ?? e; }
+        catch (ArgumentException e) { last = e; }
+      }
+    }
+    throw new Exception("Khong goi duoc " + m + (last != null ? ": " + last.Message : " (khong tim thay ham)"));
+  }
+  static void SetProp(object owner, string key, string val, int flag) {
+    object bag = C(owner, "GetCustomPropertyBag");
+    object pv = new AcSmCustomPropertyValue();
+    C(pv, "InitNew", owner);
+    C(pv, "SetFlags", flag);
+    C(pv, "SetValue", val);
+    C(bag, "SetProperty", key, pv);
   }
   public static bool Build(string dst, string name, string desc, string[] pk, string[] pv,
                            string[] subset, string[] subsetDesc, string[] dwg, string[] layout,
                            string[] number, string[] title, string[] sdesc, string[] skey, string[] sval) {
     string step = "AcSmSheetSetMgr";
-    AcSmSheetSetMgr mgr = null; AcSmDatabase db = null; bool ok = false;
+    object mgr = null, db = null; bool ok = false;
     try {
       mgr = new AcSmSheetSetMgr();
       step = "CreateDatabase";
-      db = mgr.CreateDatabase(dst, "", true);
+      db = C(mgr, "CreateDatabase", dst, "", true);
       step = "LockDb";
-      db.LockDb(db);
+      C(db, "LockDb", db);
       step = "GetSheetSet";
-      AcSmSheetSet ss = db.GetSheetSet();
-      ss.SetName(name);
-      ss.SetDesc(desc);
+      object ss = C(db, "GetSheetSet");
+      step = "SetName/SetDesc";
+      C(ss, "SetName", name);
+      C(ss, "SetDesc", desc);
       Log("  Sheet Set: " + name);
       for (int i = 0; i < pk.Length; i++) {
         try { SetProp(ss, pk[i], pv[i], 1); Log("  thuoc tinh du an [" + pk[i] + "] = " + pv[i]); }
         catch (Exception e) { Log("  CANH BAO: thuoc tinh du an [" + pk[i] + "]: " + e.Message); }
       }
       // khai bao truoc cac thuoc tinh cua tung to (flag 2) o cap sheet set
-      var keys = new System.Collections.Generic.List<string>();
+      List<string> keys = new List<string>();
       foreach (string k in skey) foreach (string k1 in k.Split('|')) if (k1 != "" && !keys.Contains(k1)) keys.Add(k1);
       foreach (string k in keys) {
         try { SetProp(ss, k, "", 2); } catch (Exception e) { Log("  CANH BAO: khai bao thuoc tinh to [" + k + "]: " + e.Message); }
       }
-      var subs = new System.Collections.Generic.Dictionary<string, AcSmSubset>();
+      Dictionary<string, object> subs = new Dictionary<string, object>();
       for (int i = 0; i < dwg.Length; i++) {
         step = "CreateSubset [" + subset[i] + "]";
-        AcSmSubset sub;
+        object sub;
         if (!subs.TryGetValue(subset[i], out sub)) {
-          sub = ss.CreateSubset(subset[i], subsetDesc[i]);
+          sub = C(ss, "CreateSubset", subset[i], subsetDesc[i]);
           subs[subset[i]] = sub;
           Log("  Subset [" + subset[i] + "]");
         }
         step = "Layout [" + layout[i] + "]";
-        AcSmAcDbLayoutReference r = new AcSmAcDbLayoutReference();
-        r.InitNew(sub);
-        r.SetFileName(dwg[i]);
-        r.SetName(layout[i]);
+        object r = new AcSmAcDbLayoutReference();
+        C(r, "InitNew", sub);
+        C(r, "SetFileName", dwg[i]);
+        C(r, "SetName", layout[i]);
         step = "ImportSheet [" + layout[i] + "]";
-        AcSmSheet sh;
+        object sh;
         try {
-          sh = sub.ImportSheet(r);
+          sh = C(sub, "ImportSheet", r);
           step = "InsertComponent [" + layout[i] + "]";
-          sub.InsertComponent(sh, null);
+          C(sub, "InsertComponent", sh, null);
         } catch (Exception e) {
           // du phong: tao to moi roi gan layout co san
           Log("  ImportSheet loi (" + e.Message + ") -> AddNewSheet + SetLayout");
           step = "AddNewSheet [" + layout[i] + "]";
-          sh = sub.AddNewSheet(layout[i], sdesc[i]);
-          sub.InsertComponent(sh, null);
+          sh = C(sub, "AddNewSheet", layout[i], sdesc[i]);
+          C(sub, "InsertComponent", sh, null);
           step = "SetLayout [" + layout[i] + "]";
-          sh.SetLayout(r);
+          C(sh, "SetLayout", r);
         }
         step = "SetNumber/SetTitle [" + layout[i] + "]";
-        sh.SetNumber(number[i]);
-        sh.SetTitle(title[i]);
-        try { sh.SetDesc(sdesc[i]); } catch (Exception e) { Log("  CANH BAO: SetDesc: " + e.Message); }
+        C(sh, "SetNumber", number[i]);
+        C(sh, "SetTitle", title[i]);
+        try { C(sh, "SetDesc", sdesc[i]); } catch (Exception e) { Log("  CANH BAO: SetDesc: " + e.Message); }
         string[] ks = skey[i].Split('|'), vs = sval[i].Split('|');
         for (int j = 0; j < ks.Length; j++) {
           if (ks[j] == "") continue;
@@ -199,8 +234,8 @@ public static class Cc1SheetSet {
       Log("  LOI o buoc [" + step + "]: " + e.GetType().Name + ": " + e.Message);
     } finally {
       if (db != null) {
-        try { db.UnlockDb(db, ok); } catch (Exception e) { Log("  (UnlockDb: " + e.Message + ")"); }
-        try { mgr.Close(db); } catch (Exception e) { Log("  (Close: " + e.Message + ")"); }
+        try { C(db, "UnlockDb", db, ok); } catch (Exception e) { Log("  (UnlockDb: " + e.Message + ")"); }
+        try { C(mgr, "Close", db); } catch (Exception e) { Log("  (Close: " + e.Message + ")"); }
       }
     }
     return ok;
