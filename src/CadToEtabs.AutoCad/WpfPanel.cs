@@ -44,7 +44,7 @@ namespace CadToEtabs.AutoCad
 
         readonly ComboBox _story = Combo(false), _matCol = Combo(false), _matWall = Combo(false), _matBeam = Combo(false), _spring = Combo(false), _mode = Combo(false);
         readonly ComboBox _lyCol = Combo(true), _lyBeam = Combo(true), _lyWall = Combo(true), _lySlab = Combo(true), _lySpring = Combo(true);
-        readonly TextBox _elev = Tx("", true), _height = Tx("3"), _unit = Tx("0.001"), _snap = Tx("1"), _colB = Tx("400"), _colH = Tx("400"), _wall = Tx("200"),
+        readonly TextBox _elev = Tx("", true), _height = Tx("3"), _unit = Tx("0.001"), _snap = Tx("1"), _nameDist = Tx("1000"), _colB = Tx("400"), _colH = Tx("400"), _wall = Tx("200"),
             _beamB = Tx("300"), _beamH = Tx("600"), _slab = Tx("150"), _pat = Tx("BW"), _val = Tx("3"), _loadH = Tx("1"), _fac = Tx("1");
         readonly CheckBox _fromCad = new CheckBox { Content = "Lấy kích thước cột từ hình CAD", IsChecked = true, Margin = new Thickness(0, 6, 0, 0) };
         readonly CheckBox _auto = new CheckBox { Content = "Tự cập nhật ETABS khi sửa / di chuyển / xoá trong CAD", IsChecked = true },
@@ -185,6 +185,9 @@ namespace CadToEtabs.AutoCad
             sp.Children.Add(Card(Head("Đồng bộ thủ công"), B("⇄ Đồng bộ 2 chiều", "CE_DONGBO", "#1F6FB5"), B("CAD → ETABS", "CE_DAY", "#1D4ED8"),
                 B("ETABS → CAD (sửa hình đã liên kết)", "CE_LAY", "#0F766E"), B("Nhập đối tượng có sẵn của tầng từ ETABS", "CE_NHAP", "#4B5563"),
                 B("Xoá liên kết các đối tượng đã chọn", "CE_XOALK", "#9CA3AF")));
+            sp.Children.Add(Card(Head("Tên dầm theo bản vẽ CAD"), Labeled("Text cách trục dầm tối đa (mm)", _nameDist),
+                B("Chọn text tên dầm → gán + đưa vào ETABS", "CE_TENDAM", "#0F172A"), B("Xuất Excel (CSV)", "CE_XUATTEN", "#4B5563"),
+                B("Nạp lại từ Excel", "CE_NHAPTEN", "#4B5563"), B("Đưa lại tên vào ETABS", "CE_TENDAM_ETABS", "#4B5563")));
             return sp;
         }
 
@@ -244,7 +247,7 @@ namespace CadToEtabs.AutoCad
             bool C(CheckBox c) => c.IsChecked == true;
             var s = new BuildSettings
             {
-                CadUnitToM = PanelCommon.D(_unit.Text, "1 đơn vị CAD = m"), SnapTolMm = PanelCommon.D(_snap.Text, "Gộp điểm"), Story = _story.Text, StoryElevation = PanelCommon.DOrNaN(_elev.Text),
+                CadUnitToM = PanelCommon.D(_unit.Text, "1 đơn vị CAD = m"), SnapTolMm = PanelCommon.D(_snap.Text, "Gộp điểm"), BeamNameMaxDistMm = PanelCommon.D(_nameDist.Text, "Khoảng cách text tên dầm"), Story = _story.Text, StoryElevation = PanelCommon.DOrNaN(_elev.Text),
                 StoryHeight = PanelCommon.D(_height.Text, "Cao tầng H"),
                 ConcreteColumn = _matCol.Text, ConcreteWall = _matWall.Text, ConcreteBeamSlab = _matBeam.Text,
                 ColumnB = PanelCommon.D(_colB.Text, "Cột b"), ColumnH = PanelCommon.D(_colH.Text, "Cột h"), WallT = PanelCommon.D(_wall.Text, "Vách dày"),
@@ -271,7 +274,7 @@ namespace CadToEtabs.AutoCad
                     if (!string.IsNullOrEmpty(v)) { c.Items.Add(v); c.SelectedIndex = 0; }
             }
             finally { _loading = false; }
-            _unit.Text = N(s.CadUnitToM); _snap.Text = N(s.SnapTolMm); _height.Text = N(s.StoryHeight); _colB.Text = N(s.ColumnB); _colH.Text = N(s.ColumnH); _wall.Text = N(s.WallT);
+            _unit.Text = N(s.CadUnitToM); _snap.Text = N(s.SnapTolMm); _nameDist.Text = N(s.BeamNameMaxDistMm); _height.Text = N(s.StoryHeight); _colB.Text = N(s.ColumnB); _colH.Text = N(s.ColumnH); _wall.Text = N(s.WallT);
             _beamB.Text = N(s.BeamB); _beamH.Text = N(s.BeamH); _slab.Text = N(s.SlabT); _pat.Text = s.LoadPattern; _mode.SelectedIndex = (int)s.LoadMode;
             _val.Text = N(s.LoadValue); _loadH.Text = N(s.LoadHeight); _fac.Text = N(s.LoadFactor);
             _fromCad.IsChecked = s.ColumnSizeFromCad; _auto.IsChecked = s.AutoPush; _del.IsChecked = s.DeleteInEtabs; _new.IsChecked = s.AutoNew;

@@ -42,6 +42,9 @@ namespace CadToEtabs.Core
         /// <summary>Gộp các điểm cách nhau dưới giá trị này (mm) về một điểm, kể cả điểm đã có trong ETABS (khử sai số số thập phân).</summary>
         public double SnapTolMm = 1;
 
+        /// <summary>Text tên dầm phải nằm cách trục dầm không quá giá trị này (mm, theo kích thước thật) mới được nhận.</summary>
+        public double BeamNameMaxDistMm = 1000;
+
         /// <summary>Sai số hình học khi so khớp dầm ETABS với đường CAD (m).</summary>
         public double MatchTolerance = 0.01;
 

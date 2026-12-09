@@ -61,3 +61,9 @@ Sau mỗi lệnh CAD, plugin so hình học các đối tượng đã liên kế
 
 ## Bản chỉ có giao diện WebView2
 `dotnet build src/CadToEtabs.AutoCad -c Release -p:WebOnly=true` → `CadToEtabsWeb.dll` (không có bảng WPF / WinForms). Bản đóng gói sẵn: `phat-hanh-web/CadToEtabs-Web.zip`.
+
+## Tên dầm theo bản vẽ CAD → ETABS → Excel thép dầm
+
+- `CE_TENDAM`: chọn text tên dầm đặt song song cạnh dầm → gán tên + STT nhịp cho dầm đã liên kết, đưa vào ETABS (group `CAD-<tên>`).
+- `CE_TENDAM_ETABS`: đưa lại tên vào ETABS. `CE_XUATTEN` / `CE_NHAPTEN`: xuất / nạp bảng CSV (Story, Label, UniqueName, TenDamCAD, STT) để gán nhanh trong Excel.
+- Excel kiểm tra thép dầm: xem `excel-ten-dam/` (module VBA `modTenDamCAD.bas`, script `etabs_tendam.py`).

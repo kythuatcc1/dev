@@ -143,6 +143,151 @@ namespace CadToEtabs.AutoCad
             });
         }
 
+        // ---------- tên dầm theo bản vẽ CAD ----------
+        static Func<Link, bool> StoryFilter(LinkStore store, string story)
+        {
+            if (string.IsNullOrEmpty(story) || !store.ByHandle.Values.Any(l => l.Kind == PartKind.Beam && l.Ctx.Story == story)) return null;
+            return l => l.Ctx.Story == story;
+        }
+
+        static BeamLabelText ReadText(Entity ent)
+        {
+            string txt; double ang; Autodesk.AutoCAD.Geometry.Point3d pos;
+            switch (ent)
+            {
+                case DBText t: txt = t.TextString; ang = t.Rotation; pos = t.Position; break;
+                case MText m: txt = m.Text; ang = m.Rotation; pos = m.Location; break;
+                default: return null;
+            }
+            try { var ex = ent.GeometricExtents; pos = new Autodesk.AutoCAD.Geometry.Point3d((ex.MinPoint.X + ex.MaxPoint.X) / 2, (ex.MinPoint.Y + ex.MaxPoint.Y) / 2, 0); } catch { }
+            return new BeamLabelText { Text = txt, AngleRad = ang, Center = new Pt2(pos.X, pos.Y), Id = ent.Handle.ToString() };
+        }
+
+        /// <summary>Chọn các text tên dầm (đặt song song cạnh dầm) → gán tên cho dầm ETABS đã liên kết → đưa vào ETABS (group CAD-tên).</summary>
+        [CommandMethod("CE_TENDAM")]
+        public void TenDam()
+        {
+            Guard(() =>
+            {
+                var doc = Application.DocumentManager.MdiActiveDocument; var ed = doc.Editor; var db = doc.Database;
+                var s = _panel.Read(false);
+                var store = LinkStorage.Load(db);
+                var filter = StoryFilter(store, s.Story);
+                var beams = BeamNaming.FromLinks(store, filter);
+                if (beams.Count == 0) { Report("Chưa có dầm nào liên kết với ETABS. Nhập dầm từ ETABS (CE_NHAP) hoặc dựng dầm trước."); return; }
+
+                var opts = new PromptSelectionOptions { MessageForAdding = "\nChọn các text tên dầm (quét cả mặt bằng được, chỉ lấy TEXT/MTEXT): " };
+                var res = ed.GetSelection(opts, new SelectionFilter(new[] { new TypedValue((int)DxfCode.Start, "TEXT,MTEXT") }));
+                if (res.Status != PromptStatus.OK) return;
+                var texts = new List<BeamLabelText>();
+                using (var tr = db.TransactionManager.StartTransaction())
+                {
+                    foreach (var id in res.Value.GetObjectIds()) { var t = ReadText((Entity)tr.GetObject(id, OpenMode.ForRead)); if (t != null) texts.Add(t); }
+                    tr.Commit();
+                }
+                double k = s.CadUnitToM > 0 ? s.CadUnitToM : 0.001;
+                var r = BeamNamer.Assign(beams, texts, s.BeamNameMaxDistMm / 1000 / k, 10, Math.Max(1e-3, s.SnapTolMm / 1000) / k);
+                BeamNaming.ApplyToLinks(store, beams);
+                using (doc.LockDocument()) LinkStorage.Save(db, store);
+
+                var msg = new List<string>
+                {
+                    $"Tên dầm: {beams.Count - r.Unnamed.Count}/{beams.Count} nhịp đã có tên ({r.Direct} nhịp có text cạnh, {r.Propagated} nhịp theo dầm liên tục).",
+                };
+                if (r.Unmatched.Count > 0) msg.Add($"{r.Unmatched.Count} text không gán được (không song song / quá {s.BeamNameMaxDistMm:0} mm / trùng nhịp): " + string.Join(", ", r.Unmatched.Take(15).Select(t => BeamNamer.Clean(t.Text))));
+                if (r.Ambiguous.Count > 0) msg.Add($"{r.Ambiguous.Count} text nằm cách đều 2 dầm, kiểm tra lại: " + string.Join(", ", r.Ambiguous.Take(10).Select(a => BeamNamer.Clean(a.text.Text))));
+                try
+                {
+                    var g = Gateway(); g.Connect();
+                    var gm = new List<string>();
+                    int n = BeamNaming.PushGroups(g, store, filter, gm); g.Refresh();
+                    msg.Add($"Đã đưa tên vào ETABS: {n} thanh trong các group \"{BeamNamer.GroupPrefix}<tên>\"."); msg.AddRange(gm.Take(5));
+                }
+                catch (Exception ex) { msg.Add("Chưa đưa sang ETABS (" + ex.Message + "). Mở ETABS rồi chạy CE_TENDAM_ETABS."); }
+                if (r.Unnamed.Count > 0)
+                {
+                    msg.Add($"{r.Unnamed.Count} nhịp chưa có tên: đã chọn sẵn trên bản vẽ để xem.");
+                    var ids = new List<ObjectId>();
+                    foreach (var h in r.Unnamed.Select(b => b.Key.Substring(0, b.Key.LastIndexOf('#'))).Distinct())
+                        if (long.TryParse(h, System.Globalization.NumberStyles.HexNumber, null, out var hv) && db.TryGetObjectId(new Handle(hv), out var oid) && !oid.IsErased) ids.Add(oid);
+                    try { ed.SetImpliedSelection(ids.ToArray()); } catch { }
+                }
+                Report(string.Join("\n", msg));
+            });
+        }
+
+        /// <summary>Đưa tên dầm CAD (đã gán) vào ETABS: mỗi thanh nằm trong group "CAD-&lt;tên&gt;".</summary>
+        [CommandMethod("CE_TENDAM_ETABS")]
+        public void TenDamEtabs()
+        {
+            Guard(() =>
+            {
+                var doc = Application.DocumentManager.MdiActiveDocument;
+                var store = LinkStorage.Load(doc.Database);
+                var g = Gateway(); g.Connect(); var msgs = new List<string>();
+                int n = BeamNaming.PushGroups(g, store, null, msgs); g.Refresh();
+                Report($"Đã đưa tên dầm CAD vào ETABS: {n} thanh (group \"{BeamNamer.GroupPrefix}<tên>\")." + (msgs.Count > 0 ? "\n" + string.Join("\n", msgs.Take(10)) : ""));
+            });
+        }
+
+        static string NameCsvPath(Document doc)
+        {
+            var dwg = doc.Database.Filename; string dir, name;
+            if (!string.IsNullOrEmpty(dwg) && File.Exists(dwg)) { dir = Path.GetDirectoryName(dwg); name = Path.GetFileNameWithoutExtension(dwg); }
+            else { dir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments); name = "BanVe"; }
+            return Path.Combine(dir, name + "_TenDam.csv");
+        }
+
+        /// <summary>Xuất bảng tên dầm (Story, Label, UniqueName, TenDamCAD, STT...) ra CSV mở bằng Excel.</summary>
+        [CommandMethod("CE_XUATTEN")]
+        public void XuatTen()
+        {
+            Guard(() =>
+            {
+                var doc = Application.DocumentManager.MdiActiveDocument;
+                var store = LinkStorage.Load(doc.Database);
+                IEtabsGateway g = null;
+                try { var gw = Gateway(); gw.Connect(); g = gw; } catch (Exception ex) { Msg("Không nối được ETABS, cột Label sẽ trống: " + ex.Message); }
+                var rows = BeamNaming.ExportRows(g, store);
+                if (rows.Count == 0) { Report("Chưa có dầm nào liên kết với ETABS."); return; }
+                var path = NameCsvPath(doc);
+                var lines = new List<string> { BeamNamer.CsvLine(BeamNamer.CsvHeader) };
+                lines.AddRange(rows.Select(BeamNamer.CsvLine));
+                try { File.WriteAllLines(path, lines, new System.Text.UTF8Encoding(true)); }
+                catch (IOException) { path = Path.Combine(Path.GetTempPath(), Path.GetFileName(path)); File.WriteAllLines(path, lines, new System.Text.UTF8Encoding(true)); }
+                Report($"Đã xuất {rows.Count} dầm: {path}\nSửa cột TenDamCAD / STT rồi lưu (CSV UTF-8), chạy CE_NHAPTEN để nạp lại.");
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true }); } catch { }
+            });
+        }
+
+        /// <summary>Nạp lại bảng tên dầm đã sửa trong Excel, rồi đưa sang ETABS.</summary>
+        [CommandMethod("CE_NHAPTEN")]
+        public void NhapTen()
+        {
+            Guard(() =>
+            {
+                var doc = Application.DocumentManager.MdiActiveDocument; var ed = doc.Editor;
+                var po = new PromptOpenFileOptions("Chọn file CSV tên dầm") { Filter = "CSV (*.csv)|*.csv|Tất cả (*.*)|*.*", InitialFileName = NameCsvPath(doc) };
+                var pr = ed.GetFileNameForOpen(po);
+                if (pr.Status != PromptStatus.OK) return;
+                var bytes = File.ReadAllBytes(pr.StringResult);
+                string text;
+                try { text = new System.Text.UTF8Encoding(false, true).GetString(bytes); }
+                catch { text = System.Text.Encoding.Default.GetString(bytes); }   // Excel lưu CSV thường (ANSI)
+                text = text.TrimStart('\uFEFF');
+                var rows = text.Replace("\r", "").Split('\n').Where(l => l.Trim().Length > 0).Select(l => (IList<string>)BeamNamer.ParseCsvLine(l)).ToList();
+                var store = LinkStorage.Load(doc.Database);
+                IEtabsGateway g = null;
+                try { var gw = Gateway(); gw.Connect(); g = gw; } catch { }
+                var msgs = new List<string>();
+                int n = BeamNaming.ImportRows(g, store, rows, msgs);
+                using (doc.LockDocument()) LinkStorage.Save(doc.Database, store);
+                if (g != null) { int m = BeamNaming.PushGroups(g, store, null, msgs); g.Refresh(); msgs.Insert(0, $"Đã đưa vào ETABS: {m} thanh."); }
+                else msgs.Insert(0, "Chưa nối ETABS: mở ETABS rồi chạy CE_TENDAM_ETABS.");
+                Report($"Đã nạp tên cho {n} nhịp dầm từ {Path.GetFileName(pr.StringResult)}.\n" + string.Join("\n", msgs.Take(10)));
+            });
+        }
+
         /// <summary>Nhập các đối tượng ETABS của tầng đang chọn mà bản vẽ chưa có.</summary>
         [CommandMethod("CE_NHAP")]
         public void Nhap()

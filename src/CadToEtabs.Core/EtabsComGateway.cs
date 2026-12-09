@@ -201,6 +201,42 @@ namespace CadToEtabs.Core
             return info;
         }
 
+        public bool TryGetFrameLabel(string frame, out string label, out string story)
+        {
+            label = story = "";
+            try
+            {
+                var a = new object[] { frame, "", "" };
+                Call(M("FrameObj"), "GetLabelFromName", a, 1, 2);
+                label = Convert.ToString(a[1]) ?? ""; story = Convert.ToString(a[2]) ?? "";
+                return label.Length > 0;
+            }
+            catch (Exception ex) { Log("GetLabelFromName lỗi: " + ex.Message); return false; }
+        }
+
+        public IList<string> GetFrameGroups(string frame)
+        {
+            try
+            {
+                var a = new object[] { frame, 0, new string[0] };
+                Call(M("FrameObj"), "GetGroupAssign", a, 1, 2);
+                return (a[2] as string[]) ?? new string[0];
+            }
+            catch (Exception ex) { Log("GetGroupAssign lỗi: " + ex.Message); return new string[0]; }
+        }
+
+        readonly HashSet<string> _groupsMade = new HashSet<string>();
+        public void SetFrameGroup(string frame, string group, bool remove)
+        {
+            if (!remove && _groupsMade.Add(group))
+            {
+                var names = NameList(M("GroupDef"), "GetNameList");
+                if (!names.Contains(group)) Call(M("GroupDef"), "SetGroup", new object[] { group });   // các tham số tuỳ chọn để mặc định
+            }
+            // ItemType 0 = Object
+            Call(M("FrameObj"), "SetGroupAssign", new object[] { frame, group, remove, 0 });
+        }
+
         public FrameInfo GetFrame(string name)
         {
             try { return ReadFrame(name, null); } catch { return null; }

@@ -24,6 +24,13 @@ public class FakeGateway : IEtabsGateway
     public List<(IList<Pt3> pts, string sec)> Areas => AreasByName.Values.Select(a => ((IList<Pt3>)a.Pts, a.Section)).ToList();
     public List<(Pt3 p, string spring)> Springs => SpringOf.Select(s => (Points[s.Key], s.Value)).ToList();
 
+    public Dictionary<string, HashSet<string>> Groups = new();
+    public bool TryGetFrameLabel(string f, out string label, out string story)
+    { label = FramesByName.ContainsKey(f) ? "B" + f : ""; story = "L18"; return label.Length > 0; }
+    public IList<string> GetFrameGroups(string f) => Groups.Where(g => g.Value.Contains(f)).Select(g => g.Key).ToList();
+    public void SetFrameGroup(string f, string g, bool remove)
+    { if (!Groups.TryGetValue(g, out var s)) Groups[g] = s = new HashSet<string>(); if (remove) s.Remove(f); else s.Add(f); }
+
     public string Connect() => "fake.edb";
     public IList<string> GetMaterials() => new[] { "4000Psi" };
     public IList<string> GetStories() => Stories.Keys.ToList();

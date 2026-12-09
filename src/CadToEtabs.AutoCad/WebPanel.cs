@@ -178,7 +178,7 @@ namespace CadToEtabs.AutoCad
             double D(string k, string f) => PanelCommon.D(V(k), f);
             var s = new BuildSettings
             {
-                CadUnitToM = D("unit", "1 đơn vị CAD = m"), SnapTolMm = D("snap", "Gộp điểm"), Story = V("story"), StoryElevation = PanelCommon.DOrNaN(V("elev")), StoryHeight = D("height", "Cao tầng H"),
+                CadUnitToM = D("unit", "1 đơn vị CAD = m"), SnapTolMm = D("snap", "Gộp điểm"), BeamNameMaxDistMm = V("nameDist") == "" ? 1000 : D("nameDist", "Khoảng cách text tên dầm"), Story = V("story"), StoryElevation = PanelCommon.DOrNaN(V("elev")), StoryHeight = D("height", "Cao tầng H"),
                 ConcreteColumn = V("matCol"), ConcreteWall = V("matWall"), ConcreteBeamSlab = V("matBeam"),
                 ColumnB = D("colB", "Cột b"), ColumnH = D("colH", "Cột h"), WallT = D("wall", "Vách dày"), BeamB = D("beamB", "Dầm b"), BeamH = D("beamH", "Dầm h"), SlabT = D("slab", "Sàn dày"),
                 ColumnSizeFromCad = B("fromCad"), PointSpring = V("spring"),
@@ -197,7 +197,7 @@ namespace CadToEtabs.AutoCad
             string N(double d) => d.ToString(CultureInfo.InvariantCulture); string F(bool b) => b ? "1" : "0";
             var d = new Dictionary<string, string>
             {
-                ["unit"] = N(s.CadUnitToM), ["snap"] = N(s.SnapTolMm), ["story"] = s.Story ?? "", ["elev"] = double.IsNaN(s.StoryElevation) ? "" : N(s.StoryElevation), ["height"] = N(s.StoryHeight),
+                ["unit"] = N(s.CadUnitToM), ["snap"] = N(s.SnapTolMm), ["nameDist"] = N(s.BeamNameMaxDistMm), ["story"] = s.Story ?? "", ["elev"] = double.IsNaN(s.StoryElevation) ? "" : N(s.StoryElevation), ["height"] = N(s.StoryHeight),
                 ["matCol"] = s.ConcreteColumn ?? "", ["matWall"] = s.ConcreteWall ?? "", ["matBeam"] = s.ConcreteBeamSlab ?? "", ["spring"] = s.PointSpring ?? "",
                 ["colB"] = N(s.ColumnB), ["colH"] = N(s.ColumnH), ["wall"] = N(s.WallT), ["beamB"] = N(s.BeamB), ["beamH"] = N(s.BeamH), ["slab"] = N(s.SlabT),
                 ["fromCad"] = F(s.ColumnSizeFromCad), ["pat"] = s.LoadPattern ?? "", ["mode"] = new[] { "Add", "Replace", "Delete" }[(int)s.LoadMode],

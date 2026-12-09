@@ -88,7 +88,7 @@ input[readonly]{background:#F4F6F8}
   <button class="tile" onclick="openD('load')"><div class="ico" style="background:#B45309"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M5 6h14M8 6v6m4-6v6m4-6v6M12 20l-4-5h8z" fill="#fff" fill-opacity=".25"/></svg></div><div class="nm">Tải</div><div class="sm" id="sm-load"></div></button>
   <button class="tile" onclick="openD('sync')"><div class="ico" style="background:#1F6FB5"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg></div><div class="nm">Đồng bộ</div><div class="sm" id="sm-sync"></div></button>
   <button class="tile" onclick="openD('gen')"><div class="ico" style="background:#6B7785"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></div><div class="nm">Chung</div><div class="sm" id="sm-gen"></div></button>
-  <button class="tile" onclick="openD('log')"><div class="ico" style="background:#0F172A"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M5 6h14M5 12h14M5 18h9"/></svg></div><div class="nm">Hoạt động</div><div class="sm" id="sm-log">chưa có</div></button>
+  <button class="tile" onclick="openD('name')"><div class="ico" style="background:#0F172A"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2"><path d="M4 16h16"/><path d="M6 11V6h3m-3 2.5h2.5M11 6v5m0-5l3 5m0-5v5M17 6v5"/></svg></div><div class="nm">Tên dầm</div><div class="sm" id="sm-name">CAD ↔ ETABS</div></button>
  </div>
 
  <button class="strip" onclick="openD('log')" style="margin-top:8px"><b id="stT">–</b><span id="stM">Chưa có hoạt động.</span></button></div>
@@ -145,6 +145,12 @@ input[readonly]{background:#F4F6F8}
     <div><label>Gộp điểm lệch ≤ ... mm (khử sai số thập phân)</label><input type="text" data-k="snap"></div>
     <button class="btn" onclick="cmd('CE_NOIDAM')">Kiểm tra nối dầm trong ETABS</button>
    </div>
+   <div class="pane" id="p-name">
+    <p class="hint">Copy tên dầm (TEXT/MTEXT) đặt song song, sát cạnh dầm trên bản vẽ. Phần mềm gán tên cho nhịp gần nhất và các nhịp cùng phương nối tiếp (dầm liên tục), đánh STT nhịp, rồi đưa vào ETABS thành group <b>CAD-&lt;tên&gt;</b>.</p>
+    <div><label>Text cách trục dầm tối đa (mm)</label><input type="text" data-k="nameDist"></div>
+    <div class="row"><button class="btn" onclick="cmd('CE_XUATTEN')">Xuất Excel (CSV)</button><button class="btn" onclick="cmd('CE_NHAPTEN')">Nạp lại từ Excel</button></div>
+    <button class="btn" onclick="cmd('CE_TENDAM_ETABS')">Đưa lại tên vào ETABS</button>
+   </div>
    <div class="pane" id="p-log"><div id="log"></div><div id="hb"></div></div>
   </div>
   <div class="df" id="dF"></div>
@@ -174,12 +180,13 @@ const D={
  load:{t:'Tải phân bố lên dầm',c:'#B45309',go:['Chọn dầm & gán tải','CE_TAI']},
  sync:{t:'Đồng bộ 2 chiều',c:'#1F6FB5',go:['⇄ Đồng bộ ngay','CE_DONGBO']},
  gen:{t:'Thiết lập chung',c:'#6B7785'},
+ name:{t:'Tên dầm theo bản vẽ CAD',c:'#0F172A',go:['Chọn text tên dầm','CE_TENDAM']},
  log:{t:'Hoạt động',c:'#0F172A'}
 };
 function openD(k){const d=D[k];
  QA('.pane').forEach(p=>p.classList.toggle('on',p.id==='p-'+k));
  Q('#dT').textContent=d.t;Q('#dIco').style.background=d.c;
- Q('#dIco').innerHTML=Q('.tile[onclick="openD(\''+k+'\')"] .ico').innerHTML;
+ const ti=Q('.tile[onclick="openD(\''+k+'\')"] .ico');Q('#dIco').innerHTML=ti?ti.innerHTML:'';
  const f=Q('#dF');f.innerHTML='';
  if(d.go){const b=document.createElement('button');b.className='go';b.style.background=d.c;b.textContent=d.go[0];b.onclick=()=>cmd(d.go[1]);f.appendChild(b);f.style.display='flex'}else f.style.display='none';
  if(['col','wall','beam','slab','spring'].includes(k))send('layers');
@@ -193,7 +200,7 @@ const logs=[];
 function now(){return new Date().toTimeString().slice(0,8)}
 function addLog(t){if(!t)return;if(logs.length&&logs[0].t===t)return;logs.unshift({h:now(),t});if(logs.length>8)logs.pop();
  const L=Q('#log');L.innerHTML='';logs.forEach(x=>{const r=document.createElement('div');r.className='act-row';const a=document.createElement('span');a.className='t';a.textContent=x.h;const b=document.createElement('span');b.textContent=x.t;r.append(a,b);L.appendChild(r)});
- Q('#stT').textContent=logs[0].h;Q('#stM').textContent=logs[0].t;Q('#sm-log').textContent=logs.length+' mục'}
+ Q('#stT').textContent=logs[0].h;Q('#stM').textContent=logs[0].t}
 
 /* ---- tóm tắt ---- */
 function step(n){for(let i=1;i<=4;i++){Q('#s'+i).classList.toggle('on',i<=n);if(i<4)Q('#b'+i).classList.toggle('on',i<n)}}

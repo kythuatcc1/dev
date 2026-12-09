@@ -62,6 +62,13 @@ namespace CadToEtabs.Core
         void DeleteFrame(string name);
         void DeleteArea(string name);
 
+        // --- tên dầm theo CAD ---
+        /// <summary>Nhãn (Label, vd. B12) và tầng của thanh, như trong bảng ETABS.</summary>
+        bool TryGetFrameLabel(string frame, out string label, out string story);
+        IList<string> GetFrameGroups(string frame);
+        /// <summary>Thêm (remove=false) / bỏ (remove=true) thanh khỏi group; tự tạo group nếu chưa có.</summary>
+        void SetFrameGroup(string frame, string group, bool remove);
+
         void Refresh();
     }
 }
