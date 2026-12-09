@@ -30,7 +30,7 @@ test('job gộp sinh LISP đủ trường', () => {
 });
 test('job khung nhúng chữ MText', () => {
   const j = jobFrame({ log: 'a', done: 'b', out: 'c', fields: [{ id: 'X', x: 1, y: 2, tol: 1.5, text: '\\pxqc;AB' }] });
-  assert.match(j, /\("X" 1 2 1\.5 "\\\\pxqc;AB"\)/);
+  assert.match(j, /\("X" 1 2 1\.5 "\\\\pxqc;AB" ""\)/);
 });
 
 test('planSheets đánh số tờ liên tục theo nguồn và layout', () => {
