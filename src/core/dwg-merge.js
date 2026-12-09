@@ -59,7 +59,7 @@ function jobIndex({ log, done, index }) {
   return jobHeader([`(setq *gop-log* ${lispStr(fwd(log))} *gop-done* ${lispStr(fwd(done))} *gop-index* ${lispStr(fwd(index))})`]);
 }
 function jobFrame({ log, done, out, fields }) {
-  const fl = fields.map((f) => `(${lispStr(f.id)} ${f.x} ${f.y} ${f.tol || 1.5} ${lispStr(f.text)} ${lispStr(f.find || '')})`).join(' ');
+  const fl = fields.map((f) => `(${lispStr(f.id)} ${f.x} ${f.y} ${f.tol || 1.5} ${lispStr(f.text)} ${lispStr(uEsc(f.find || ''))})`).join(' ');
   return jobHeader([
     `(setq *gop-log* ${lispStr(fwd(log))} *gop-done* ${lispStr(fwd(done))} *gop-out* ${lispStr(fwd(out))})`,
     `(setq *gop-fields* '(${fl}))`,
@@ -254,7 +254,7 @@ async function exportDwgSet(o) {
   const info = o.info || {};
   const dstFile = path.join(o.outDir, `${safeFile(info.DuAn || 'DuAn')}.dst`);
   const props = ['DuAn', 'GoiThau', 'ChuDauTu', 'NhaThau', 'LoaiHoSo'].map((key) => ({ key, value: info[key] || '' }));
-  const ss = await buildSheetSet({ dst: dstFile, workDir: dir, name: info.DuAn || 'Bien phap thi cong', desc: info.GoiThau || '', props, sheets });
+  const ss = await buildSheetSet({ acadDir: path.dirname(o.acCore), dst: dstFile, workDir: dir, name: info.DuAn || 'Bien phap thi cong', desc: info.GoiThau || '', props, sheets });
   logs.push(`--- sheetset (${ss.ok ? 'OK' : 'LOI'}) ---\n${ss.log}`);
   const logText = logs.join('\n');
   fs.writeFileSync(path.join(o.outDir, 'nhat-ky-xuat-dwg.txt'), logText);

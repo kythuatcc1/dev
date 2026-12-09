@@ -1,13 +1,60 @@
 {
-  "ghiChu": "Vị trí (mm, toạ độ model của khung A3) và mẫu chữ của các ô thông tin dự án trong CC1_XREF_KHUNG_A3.dwg. <<Khoá>> được thay bằng giá trị trong form dự án. Nếu khung đổi bố cục thì sửa x,y ở đây.",
+  "ghiChu": "Vị trí (toạ độ model của file khung) và mẫu chữ các ô thông tin dự án. Cùng id có thể có nhiều dòng cho nhiều mẫu khung: dòng nào khớp vị trí trước thì dùng. <<Khoá>> thay bằng giá trị form. Chữ trong khung mới dùng font VNI nên mẫu chữ ép font Arial (Unicode).",
   "fields": [
-    { "id": "DuAnGoiThau", "x": 195.599, "y": 34.341, "tol": 1.5, "find": "DỰ ÁN",
-      "template": "\\pxsm1.5,qc;{\\fArial|b1|i0|c0|p34;DỰ ÁN: <<DuAn>>\\PGÓI THẦU: <<GoiThau>>}" },
-    { "id": "ChuDauTu", "x": 50.4337, "y": 18.6344, "tol": 1.5,
-      "template": "\\pxqc;{\\C0;<<ChuDauTu>>}" },
-    { "id": "NhaThau", "x": 125.434, "y": 18.6344, "tol": 1.5, "find": "TỔNG CÔNG TY",
-      "template": "\\pxqc;<<NhaThau>>" },
-    { "id": "LoaiHoSo", "x": 27.5481, "y": 27.1429, "tol": 1.5, "find": "DỰ THẦU",
-      "template": "<<LoaiHoSo>>" }
+    {
+      "id": "DuAnGoiThau",
+      "x": 195.599,
+      "y": 34.341,
+      "tol": 1.5,
+      "find": "DỰ ÁN",
+      "template": "\\pxsm1.5,qc;{\\fArial|b1|i0|c0|p34;DỰ ÁN: <<DuAn>>\\PGÓI THẦU: <<GoiThau>>}"
+    },
+    {
+      "id": "ChuDauTu",
+      "x": 50.4337,
+      "y": 18.6344,
+      "tol": 1.5,
+      "template": "\\pxqc;{\\C0;<<ChuDauTu>>}"
+    },
+    {
+      "id": "NhaThau",
+      "x": 125.434,
+      "y": 18.6344,
+      "tol": 1.5,
+      "find": "TỔNG CÔNG TY",
+      "template": "\\pxqc;<<NhaThau>>"
+    },
+    {
+      "id": "LoaiHoSo",
+      "x": 27.5481,
+      "y": 27.1429,
+      "tol": 1.5,
+      "find": "DỰ THẦU",
+      "template": "<<LoaiHoSo>>"
+    },
+    {
+      "id": "DuAnGoiThau",
+      "khung": "mới (TÊN DỰ ÁN)",
+      "x": 428.022,
+      "y": 69.6847,
+      "tol": 1.5,
+      "template": "\\pxqc;{\\fArial|b1|i0|c0|p34;<<DuAn>>\\P{\\H0.7x;GÓI THẦU: <<GoiThau>>}}"
+    },
+    {
+      "id": "ChuDauTu",
+      "khung": "mới (CHỦ ĐẦU TƯ)",
+      "x": 130.0,
+      "y": 33.2593,
+      "tol": 1.5,
+      "template": "\\pxqc;{\\fArial|b1|i0|c0|p34;<<ChuDauTu>>}"
+    },
+    {
+      "id": "LoaiHoSo",
+      "khung": "mới (BẢN VẼ DỰ THẦU)",
+      "x": 38.6061,
+      "y": 63.6312,
+      "tol": 1.5,
+      "template": "\\pxi3.6344;{\\W0.8;\\fArial|b1|i0|c0|p34;BẢN VẼ <<LoaiHoSo>>}"
+    }
   ]
 }

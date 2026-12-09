@@ -355,6 +355,15 @@
 
 (defun gop-clip (s n) (if (and s (> (strlen s) n)) (strcat (substr s 1 n) "...") (if s s "")))
 
+(defun gop-apply-field (en f / hit)
+  (setq hit (vl-remove-if '(lambda (q) (= 3 (car q))) (entget en)))
+  (setq hit (subst (cons 1 (nth 4 f)) (assoc 1 hit) hit))
+  (setq *gop-used* (cons en *gop-used*))
+  (if (entmod hit)
+    (progn (setq *gop-found* (cons (car f) *gop-found*))
+      (gop-log (strcat "Da sua truong " (car f) " tai " (rtos (nth 1 f) 2 1) "," (rtos (nth 2 f) 2 1))) T)
+    (progn (gop-log (strcat "entmod LOI truong " (car f))) nil)))
+
 (defun gop-frame ( / ss i e hit p ok)
   (setq *error* gop-err)
   (gop-init)
@@ -372,30 +381,33 @@
                        " layer=" (cdr (assoc 8 e))
                        " chu=[" (gop-clip (cdr (assoc 1 e)) 70) "]"))
       (setq i (1+ i))))
-  (setq ok T)
-  (foreach f *gop-fields*   ;; (id x y tol text)
-    (setq hit nil i 0)
-    (if ss
-      (while (and (< i (sslength ss)) (not hit))
-        (setq e (entget (ssname ss i)) p (cdr (assoc 10 e)))
-        (if (and (gop-near (car p) (nth 1 f) (nth 3 f)) (gop-near (cadr p) (nth 2 f) (nth 3 f)))
-          (setq hit e))
-        (setq i (1+ i))))
-    ;; khong thay theo vi tri -> tim theo noi dung (phan tu thu 6 cua truong)
-    (if (and (not hit) ss (nth 5 f) (/= (nth 5 f) ""))
+;; Truong: (id x y tol text find). Cung id co the co nhieu dong (nhieu mau khung): dong nao khop truoc thi dung.
+  (setq ok T *gop-found* nil *gop-used* nil)
+  (foreach f *gop-fields*
+    (if (and ss (not (member (car f) *gop-found*)))
       (progn
-        (setq i 0)
+        (setq hit nil i 0)
         (while (and (< i (sslength ss)) (not hit))
-          (setq e (entget (ssname ss i)))
-          (if (vl-string-search (nth 5 f) (cdr (assoc 1 e))) (setq hit e))
+          (setq e (ssname ss i) p (cdr (assoc 10 (entget e))))
+          (if (and (not (member e *gop-used*)) (gop-near (car p) (nth 1 f) (nth 3 f)) (gop-near (cadr p) (nth 2 f) (nth 3 f)))
+            (setq hit e))
           (setq i (1+ i)))
-        (if hit (gop-log (strcat "Truong " (car f) " tim theo noi dung [" (nth 5 f) "]")))))
-    (if hit
+        (if hit (if (not (gop-apply-field hit f)) (setq ok nil))))))
+  ;; khong thay theo vi tri -> tim theo noi dung
+  (foreach f *gop-fields*
+    (if (and ss (not (member (car f) *gop-found*)) (nth 5 f) (/= (nth 5 f) ""))
       (progn
-        (setq hit (vl-remove-if '(lambda (q) (= 3 (car q))) hit))
-        (setq hit (subst (cons 1 (nth 4 f)) (assoc 1 hit) hit))
-        (if (entmod hit) (gop-log (strcat "Da sua truong " (car f))) (progn (gop-log (strcat "entmod LOI truong " (car f))) (setq ok nil))))
-      (gop-log (strcat "CANH BAO: khung A3 khong co o thong tin [" (car f) "] - khong dien duoc (xem danh sach MTEXT o tren de chinh config/frame-a3.fields.json)"))))
+        (setq hit nil i 0)
+        (while (and (< i (sslength ss)) (not hit))
+          (setq e (ssname ss i))
+          (if (and (not (member e *gop-used*)) (vl-string-search (nth 5 f) (cdr (assoc 1 (entget e))))) (setq hit e))
+          (setq i (1+ i)))
+        (if hit (progn (gop-log (strcat "Truong " (car f) " tim theo noi dung")) (if (not (gop-apply-field hit f)) (setq ok nil)))))))
+  (setq p nil)
+  (foreach f *gop-fields*
+    (if (and (not (member (car f) *gop-found*)) (not (member (car f) p)))
+      (progn (setq p (cons (car f) p))
+        (gop-log (strcat "CANH BAO: khung A3 khong co o thong tin [" (car f) "] - khong dien duoc (xem danh sach MTEXT o tren de chinh config/frame-a3.fields.json)")))))
   (command "_.SAVEAS" "2018" *gop-out*)
   (if (findfile *gop-out*) (gop-done ok) (gop-done nil)))
 

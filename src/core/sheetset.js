@@ -20,7 +20,7 @@ function buildSheetSet(o) {
   const cfgFile = path.join(o.workDir, 'sheetset.json');
   const logFile = path.join(o.workDir, 'sheetset.log');
   const ps1 = path.join(o.workDir, 'tao-sheetset.ps1');
-  fs.writeFileSync(cfgFile, '\ufeff' + JSON.stringify({ dst: o.dst, log: logFile, name: o.name, desc: o.desc || '', props: o.props, sheets: o.sheets }));
+  fs.writeFileSync(cfgFile, '\ufeff' + JSON.stringify({ acadDir: o.acadDir || '', dst: o.dst, log: logFile, name: o.name, desc: o.desc || '', props: o.props, sheets: o.sheets }));
   fs.copyFileSync(PS_FILE, ps1);
   fs.writeFileSync(logFile, '');
   return new Promise((resolve) => {
