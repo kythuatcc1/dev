@@ -1,13 +1,13 @@
 {
   "ghiChu": "Vị trí (mm, toạ độ model của khung A3) và mẫu chữ của các ô thông tin dự án trong CC1_XREF_KHUNG_A3.dwg. <<Khoá>> được thay bằng giá trị trong form dự án. Nếu khung đổi bố cục thì sửa x,y ở đây.",
   "fields": [
-    { "id": "DuAnGoiThau", "x": 195.599, "y": 34.341, "tol": 1.5,
+    { "id": "DuAnGoiThau", "x": 195.599, "y": 34.341, "tol": 1.5, "find": "DỰ ÁN",
       "template": "\\pxsm1.5,qc;{\\fArial|b1|i0|c0|p34;DỰ ÁN: <<DuAn>>\\PGÓI THẦU: <<GoiThau>>}" },
     { "id": "ChuDauTu", "x": 50.4337, "y": 18.6344, "tol": 1.5,
       "template": "\\pxqc;{\\C0;<<ChuDauTu>>}" },
-    { "id": "NhaThau", "x": 125.434, "y": 18.6344, "tol": 1.5,
+    { "id": "NhaThau", "x": 125.434, "y": 18.6344, "tol": 1.5, "find": "TỔNG CÔNG TY",
       "template": "\\pxqc;<<NhaThau>>" },
-    { "id": "LoaiHoSo", "x": 27.5481, "y": 27.1429, "tol": 1.5,
+    { "id": "LoaiHoSo", "x": 27.5481, "y": 27.1429, "tol": 1.5, "find": "DỰ THẦU",
       "template": "<<LoaiHoSo>>" }
   ]
 }

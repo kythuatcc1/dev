@@ -353,6 +353,8 @@
 ;; ---------------------------------------------------------------- sua chu trong khung A3
 (defun gop-near (v w tol) (< (abs (- v w)) tol))
 
+(defun gop-clip (s n) (if (and s (> (strlen s) n)) (strcat (substr s 1 n) "...") (if s s "")))
+
 (defun gop-frame ( / ss i e hit p ok)
   (setq *error* gop-err)
   (gop-init)
@@ -367,7 +369,8 @@
                        " rongthat=" (vl-princ-to-string (cdr (assoc 42 e)))
                        " neo=" (vl-princ-to-string (cdr (assoc 71 e)))
                        " style=" (vl-princ-to-string (cdr (assoc 7 e)))
-                       " layer=" (cdr (assoc 8 e))))
+                       " layer=" (cdr (assoc 8 e))
+                       " chu=[" (gop-clip (cdr (assoc 1 e)) 70) "]"))
       (setq i (1+ i))))
   (setq ok T)
   (foreach f *gop-fields*   ;; (id x y tol text)
@@ -378,12 +381,21 @@
         (if (and (gop-near (car p) (nth 1 f) (nth 3 f)) (gop-near (cadr p) (nth 2 f) (nth 3 f)))
           (setq hit e))
         (setq i (1+ i))))
+    ;; khong thay theo vi tri -> tim theo noi dung (phan tu thu 6 cua truong)
+    (if (and (not hit) ss (nth 5 f) (/= (nth 5 f) ""))
+      (progn
+        (setq i 0)
+        (while (and (< i (sslength ss)) (not hit))
+          (setq e (entget (ssname ss i)))
+          (if (vl-string-search (nth 5 f) (cdr (assoc 1 e))) (setq hit e))
+          (setq i (1+ i)))
+        (if hit (gop-log (strcat "Truong " (car f) " tim theo noi dung [" (nth 5 f) "]")))))
     (if hit
       (progn
         (setq hit (vl-remove-if '(lambda (q) (= 3 (car q))) hit))
         (setq hit (subst (cons 1 (nth 4 f)) (assoc 1 hit) hit))
         (if (entmod hit) (gop-log (strcat "Da sua truong " (car f))) (progn (gop-log (strcat "entmod LOI truong " (car f))) (setq ok nil))))
-      (progn (gop-log (strcat "KHONG TIM THAY truong " (car f))) (setq ok nil))))
+      (gop-log (strcat "CANH BAO: khung A3 khong co o thong tin [" (car f) "] - khong dien duoc (xem danh sach MTEXT o tren de chinh config/frame-a3.fields.json)"))))
   (command "_.SAVEAS" "2018" *gop-out*)
   (if (findfile *gop-out*) (gop-done ok) (gop-done nil)))
 

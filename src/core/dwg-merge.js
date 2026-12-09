@@ -59,7 +59,7 @@ function jobIndex({ log, done, index }) {
   return jobHeader([`(setq *gop-log* ${lispStr(fwd(log))} *gop-done* ${lispStr(fwd(done))} *gop-index* ${lispStr(fwd(index))})`]);
 }
 function jobFrame({ log, done, out, fields }) {
-  const fl = fields.map((f) => `(${lispStr(f.id)} ${f.x} ${f.y} ${f.tol || 1.5} ${lispStr(f.text)})`).join(' ');
+  const fl = fields.map((f) => `(${lispStr(f.id)} ${f.x} ${f.y} ${f.tol || 1.5} ${lispStr(f.text)} ${lispStr(f.find || '')})`).join(' ');
   return jobHeader([
     `(setq *gop-log* ${lispStr(fwd(log))} *gop-done* ${lispStr(fwd(done))} *gop-out* ${lispStr(fwd(out))})`,
     `(setq *gop-fields* '(${fl}))`,
