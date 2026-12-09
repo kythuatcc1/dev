@@ -14,12 +14,19 @@ Quy trình (plugin AutoCAD `CadToEtabs` / `CadToEtabsWeb` + file Excel trong nh�
    Chạy lại riêng: `CE_TENDAM_ETABS`.
    - Gán nhanh bằng Excel: `CE_XUATTEN` → `<bản vẽ>_TenDam.csv` (Story, Label, UniqueName, TenDamCAD, STT, Nhip, Section, L_m),
      sửa cột TenDamCAD / STT, lưu **CSV UTF-8**, rồi `CE_NHAPTEN` để nạp lại (tự đưa sang ETABS).
-3. **Excel kiểm tra thép dầm**: import `modTenDamCAD.bas` (Alt+F11 → File → Import), chạy `TenDamCAD_TaoNut` một lần để có 3 nút:
-   - *Lấy từ ETABS*: đọc group `CAD-*` trực tiếp (cần `etabs_bridge.py` và `etabs_tendam.py` cạnh file Excel, Python + comtypes).
-   - *Nạp file CSV*: đọc file từ `CE_XUATTEN`.
-   Ghi vào sheet có sẵn: `Etabs data` cột U (tên CAD) / V (STT) theo Story|Label, bảng nhớ `ETABS API` F:I, hoặc `TenDam` cột D.
-   Sau đó tự **sắp khối M:V của `Etabs data` theo Tầng + STT** (dòng chưa có STT xuống cuối tầng; nội lực A:J không đổi)
-   và chạy `EtabsApi_LocSoLieu` (nếu file có) → `loc sl` ra theo thứ tự dầm liên tục.
-   - *Sắp xếp theo STT*: bấm lại sau mỗi lần *Lấy dữ liệu* từ ETABS (lệnh đó ghi lại M:V theo thứ tự ETABS).
+3. **Excel kiểm tra thép dầm** (file `Thep_dam_..._API.xlsm`): kéo thả file `.xlsm` lên `VaFile_TenDam.vbs`
+   → tạo `<tên>_CAD.xlsm` (file gốc không sửa), import `modTenDamCAD.bas`, copy `etabs_tendam.py` sang cạnh file,
+   tạo nút ở sheet `ETABS API` (cột K) và mở rộng vùng công thức `loc sl`.
+   (Cần bật Trust access to the VBA project object model. Làm tay: Alt+F11 → Import `modTenDamCAD.bas` → chạy `TenDamCAD_TaoNut`.)
+   - **Ten dam CAD: ETABS, khong duoc thi CSV**: ưu tiên CAD → ETABS → Excel (đọc group `CAD-*` qua `etabs_tendam.py` +
+     `etabs_bridge.py`); không có Python / ETABS chưa mở / chưa có group thì hỏi chuyển sang CAD → Excel: file
+     `<bản vẽ>_TenDam.csv` (từ `CE_XUATTEN`) mới nhất cạnh file Excel, hoặc chọn file khác.
+   - **Lay ETABS + ten dam CAD (tat ca)**: chạy *Lấy dữ liệu ETABS (API)* rồi lấy tên như trên.
+   - Khớp dầm theo Story|Label (`Etabs data` M|N), không có thì theo Unique Name (cột O). Ghi tên vào U, STT vào V
+     và bảng nhớ `ETABS API` F:I; sắp M:V theo Tầng + STT rồi chạy `EtabsApi_LocSoLieu` → `loc sl` theo thứ tự dầm liên tục.
+   - Sheet `thep doc` / `thep dai` / `Kt xoan`: ô B14 = `Cad` để lấy tên dầm CAD (cột Y `loc sl`).
+   - **Sua vung cong thuc 'loc sl'**: công thức mảng gốc chỉ tra `Etabs data` A4:J10000 (nội lực) và M4:U1000;
+     nội lực dài hơn 10000 dòng thì dầm phía sau ra 0. Nút này (và mỗi lần nạp tên) mở rộng theo số dòng thật (J1, T1).
+   - Mỗi lần *Lấy dữ liệu* từ ETABS, M:V ghi lại theo thứ tự ETABS → bấm *Sap xep theo STT* (nút *tat ca* tự làm).
 
 Chưa thử với AutoCAD / ETABS / Excel thật. `tests/test_tendam.py` chạy với ETABS giả (`pytest`).

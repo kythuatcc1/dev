@@ -1,10 +1,11 @@
 Attribute VB_Name = "modTenDamCAD"
 '==========================================================================
 ' TEN DAM THEO BAN VE CAD -> FILE KIEM TRA THEP DAM
-'  Nguon ten dam (khoa Story|Label va UniqueName):
+'  Nut chinh TenDamCAD_LayTen: uu tien CAD -> ETABS -> Excel, khong duoc thi CAD -> Excel
 '   1) Truc tiep tu ETABS: group "CAD-<ten>" do plugin AutoCAD (lenh CE_TENDAM) tao
 '      -> can Python + comtypes + etabs_bridge.py + etabs_tendam.py canh file Excel
-'   2) File CSV xuat tu AutoCAD (lenh CE_XUATTEN)
+'   2) File CSV xuat tu AutoCAD (lenh CE_XUATTEN), tu tim <ban ve>_TenDam.csv moi nhat canh file Excel
+'  Khop dam: Story|Label (M|N), khong co thi Unique Name (cot O)
 '  Ghi vao (sheet nao co thi ghi):
 '   - 'Etabs data' cot U (ten CAD), V (STT) theo M|N (Story|Label)
 '   - 'ETABS API' bang nho F:I (Story, Label, Ten dam CAD, STT)
@@ -19,13 +20,51 @@ Option Explicit
 Private Const SH_ED As String = "Etabs data"
 Private Const SH_API As String = "ETABS API"
 Private Const SH_TD As String = "TenDam"
+Private Const SH_LOC As String = "loc sl"
 Private Const MAP_R0 As Long = 12
 Private Const MAP_N As Long = 3000
 
 Public Sub TenDamCAD_LayTuETABS()
+    Dim lyDo As String, f As String
+    f = CsvTuETABS(lyDo)
+    If f = "" Then MsgBox "Khong doc duoc tu ETABS:" & vbCrLf & lyDo, vbExclamation: Exit Sub
+    NapTuTep f, "ETABS"
+End Sub
+
+' Uu tien CAD -> ETABS -> Excel; khong duoc (khong co Python/ETABS, chua co group CAD-) thi CAD -> Excel (CSV)
+Public Sub TenDamCAD_LayTen()
+    Dim lyDo As String, f As String
+    f = CsvTuETABS(lyDo)
+    If f <> "" Then
+        If NapTuTep(f, "ETABS (group CAD-)", True) > 0 Then Exit Sub
+        lyDo = "ETABS chua co group 'CAD-<ten dam>' (chua chay CE_TENDAM trong AutoCAD khi dang noi ETABS)."
+    End If
+    Dim csv As String: csv = CsvMoiNhat()
+    Dim hoi As String
+    hoi = "Khong lay duoc ten dam tu ETABS:" & vbCrLf & lyDo & vbCrLf & vbCrLf & _
+          "Chuyen sang lay tu file CSV cua AutoCAD (lenh CE_XUATTEN)?"
+    If csv <> "" Then hoi = hoi & vbCrLf & vbCrLf & "File moi nhat canh file Excel:" & vbCrLf & csv & vbCrLf & _
+                              "(Yes = dung file nay, No = chon file khac)"
+    Dim tl As VbMsgBoxResult
+    tl = MsgBox(hoi, IIf(csv <> "", vbYesNoCancel, vbOKCancel) Or vbQuestion, "Ten dam CAD")
+    If tl = vbCancel Then Exit Sub
+    If tl = vbYes Then NapTuTep csv, "file " & Mid(csv, InStrRev(csv, "\") + 1): Exit Sub
+    TenDamCAD_NapCSV
+End Sub
+
+' Lay du lieu ETABS (API) roi lay ten dam CAD + sap xep
+Public Sub TenDamCAD_CapNhatTatCa()
+    On Error Resume Next
+    Application.Run "EtabsApi_LayDuLieu"
+    If Err.Number <> 0 Then MsgBox "Khong chay duoc EtabsApi_LayDuLieu: " & Err.Description, vbExclamation: Exit Sub
+    On Error GoTo 0
+    TenDamCAD_LayTen
+End Sub
+
+Private Function CsvTuETABS(ByRef lyDo As String) As String
     Dim script As String: script = ThisWorkbook.Path & "\etabs_tendam.py"
-    If Dir(script) = "" Then MsgBox "Khong thay etabs_tendam.py canh file Excel:" & vbCrLf & script, vbCritical: Exit Sub
-    If Dir(ThisWorkbook.Path & "\etabs_bridge.py") = "" Then MsgBox "Khong thay etabs_bridge.py canh file Excel.", vbCritical: Exit Sub
+    If Dir(script) = "" Then lyDo = "Khong thay etabs_tendam.py canh file Excel (" & script & ")": Exit Function
+    If Dir(ThisWorkbook.Path & "\etabs_bridge.py") = "" Then lyDo = "Khong thay etabs_bridge.py canh file Excel.": Exit Function
     Dim py As String: py = "py -3"
     On Error Resume Next
     If Len(Trim(CStr(ThisWorkbook.Worksheets(SH_API).Range("C3").Value))) > 0 Then py = Trim(CStr(ThisWorkbook.Worksheets(SH_API).Range("C3").Value))
@@ -39,13 +78,33 @@ Public Sub TenDamCAD_LayTuETABS()
     Dim rc As Long: rc = CreateObject("WScript.Shell").Run(cmd, 0, True)
     Application.StatusBar = False
     If rc <> 0 Or Dir(f) = "" Then
-        MsgBox "Khong doc duoc tu ETABS:" & vbCrLf & DocUtf8(lg), vbExclamation: Exit Sub
+        lyDo = Trim(DocUtf8(lg))
+        If Len(lyDo) = 0 Then lyDo = "Khong chay duoc Python (o C3 sheet '" & SH_API & "') hoac chua mo ETABS."
+        Exit Function
     End If
-    NapTuTep f, "ETABS"
-End Sub
+    CsvTuETABS = f
+End Function
+
+' file *_TenDam.csv moi nhat canh file Excel
+Private Function CsvMoiNhat() As String
+    Dim fso As Object: Set fso = CreateObject("Scripting.FileSystemObject")
+    Dim fi As Object, best As Object
+    On Error Resume Next
+    For Each fi In fso.GetFolder(ThisWorkbook.Path).Files
+        If LCase(fi.Name) Like "*_tendam.csv" Then
+            If best Is Nothing Then
+                Set best = fi
+            ElseIf fi.DateLastModified > best.DateLastModified Then
+                Set best = fi
+            End If
+        End If
+    Next
+    If Not best Is Nothing Then CsvMoiNhat = best.Path
+End Function
 
 Public Sub TenDamCAD_NapCSV()
     Dim f As Variant
+    On Error Resume Next: ChDir ThisWorkbook.Path: On Error GoTo 0
     f = Application.GetOpenFilename("CSV ten dam (*.csv),*.csv", , "Chon file CSV xuat tu AutoCAD (CE_XUATTEN)")
     If VarType(f) = vbBoolean Then Exit Sub
     NapTuTep CStr(f), "file " & Mid(f, InStrRev(f, "\") + 1)
@@ -88,7 +147,7 @@ Private Function TachDong(ByVal s As String) As Variant
     TachDong = res
 End Function
 
-Private Sub NapTuTep(ByVal f As String, ByVal nguon As String)
+Private Function NapTuTep(ByVal f As String, ByVal nguon As String, Optional ByVal imLangNeuTrong As Boolean = False) As Long
     Dim s As String: s = Replace(DocUtf8(f), vbCr, "")
     If Left(s, 1) = ChrW(&HFEFF) Then s = Mid(s, 2)
     Dim ds() As String: ds = Split(s, vbLf)
@@ -102,25 +161,29 @@ Private Sub NapTuTep(ByVal f As String, ByVal nguon As String)
             If UBound(c) >= 3 Then
                 If LCase(Trim(c(2))) <> "uniquename" And Len(Trim(c(3))) > 0 Then
                     Dim v As Variant: v = Array(Trim(c(3)), IIf(UBound(c) >= 4, Trim(c(4)), ""))
-                    If Len(Trim(c(1))) > 0 Then byLab(Trim(c(0)) & "|" & Trim(c(1))) = v
+                    If Len(Trim(c(0))) > 0 And Len(Trim(c(1))) > 0 Then byLab(Trim(c(0)) & "|" & Trim(c(1))) = v
                     If Len(Trim(c(2))) > 0 Then byUni(Trim(c(2))) = v
                     n = n + 1
                 End If
             End If
         End If
     Next
-    If n = 0 Then MsgBox "Khong co ten dam nao trong " & nguon & ".", vbExclamation: Exit Sub
+    If n = 0 Then
+        If Not imLangNeuTrong Then MsgBox "Khong co ten dam nao trong " & nguon & ".", vbExclamation
+        Exit Function
+    End If
 
     Application.ScreenUpdating = False
     Dim ghiED As Long, ghiAPI As Long, ghiTD As Long, chuaCo As Long
     Dim ws As Worksheet, r As Long, k As String
 
-    ' 1) 'Etabs data' M|N -> U,V
+    ' 1) 'Etabs data' M|N (Story|Label) -> U,V; khong khop thi theo O (Unique Name)
     Set ws = Nothing: On Error Resume Next: Set ws = ThisWorkbook.Worksheets(SH_ED): On Error GoTo 0
     If Not ws Is Nothing Then
         r = 4
         Do While Len(ws.Cells(r, 13).Value) > 0 Or Len(ws.Cells(r, 14).Value) > 0
             k = CStr(ws.Cells(r, 13).Value) & "|" & CStr(ws.Cells(r, 14).Value)
+            If Not byLab.Exists(k) And byUni.Exists(CStr(ws.Cells(r, 15).Value)) Then byLab(k) = byUni(CStr(ws.Cells(r, 15).Value))
             If byLab.Exists(k) Then
                 ws.Cells(r, 21).Value = byLab(k)(0): ws.Cells(r, 22).Value = byLab(k)(1): ghiED = ghiED + 1
             ElseIf Len(CStr(ws.Cells(r, 21).Value)) = 0 Then
@@ -142,6 +205,7 @@ Private Sub NapTuTep(ByVal f As String, ByVal nguon As String)
         Next
         Dim key As Variant, p() As String
         For Each key In byLab.Keys
+            If Left(CStr(key), 1) = "|" Or Right(CStr(key), 1) = "|" Then GoTo tiep   ' CSV khong co Story/Label
             If viTri.Exists(key) Then
                 r = viTri(key)
             Else
@@ -153,6 +217,7 @@ Private Sub NapTuTep(ByVal f As String, ByVal nguon As String)
             End If
             ws.Cells(r, 8).Value = byLab(key)(0): ws.Cells(r, 9).Value = byLab(key)(1)
             ghiAPI = ghiAPI + 1
+tiep:
         Next
     End If
 
@@ -177,7 +242,8 @@ Private Sub NapTuTep(ByVal f As String, ByVal nguon As String)
            "- 'Etabs data' (cot U, V): " & ghiED & " dong" & IIf(chuaCo > 0, ", con " & chuaCo & " dong chua co ten", "") & vbCrLf & _
            "- 'ETABS API' bang nho: " & ghiAPI & " dong" & vbCrLf & _
            "- 'TenDam': " & ghiTD & " dong" & IIf(sx > 0, vbCrLf & "- Da sap " & sx & " dong 'Etabs data' theo Tang + STT", ""), vbInformation
-End Sub
+    NapTuTep = n
+End Function
 
 '---------------------------------------------------------------- sap xep theo STT
 Public Sub TenDamCAD_SapXep()
@@ -217,10 +283,65 @@ Private Function SapXepED() As Long
     ws.Range("N4").Resize(n, 2).NumberFormat = "@"
     ws.Range("M4").Resize(n, 10).Value = o
     Application.ScreenUpdating = True
+    SuaVung False
     On Error Resume Next
     Application.Run "EtabsApi_LocSoLieu"
     On Error GoTo 0
     SapXepED = n
+End Function
+
+'---------------------------------------------------------------- vung cong thuc 'loc sl'
+' Cong thuc mang dong 4 'loc sl' chi tra 'Etabs data'!A4:J10000 (noi luc) va M4:U1000 (tiet dien);
+' noi luc dai hon (vd 29544 dong) -> dam phia sau ra 0. Mo rong theo so dong that (J1, T1).
+Public Sub TenDamCAD_SuaVungCongThuc()
+    Dim s As String: s = SuaVung(True)
+    If Len(s) > 0 Then MsgBox s, vbInformation
+End Sub
+
+Private Function SuaVung(ByVal chay As Boolean) As String
+    Dim ed As Worksheet, ws As Worksheet
+    On Error Resume Next
+    Set ed = ThisWorkbook.Worksheets(SH_ED): Set ws = ThisWorkbook.Worksheets(SH_LOC)
+    On Error GoTo 0
+    If ed Is Nothing Or ws Is Nothing Then Exit Function
+    Dim nF As Long, nA As Long
+    nF = Val(ed.Cells(1, "J").Value): If nF <= 0 Then nF = ed.Cells(ed.Rows.Count, 1).End(xlUp).Row - 3
+    nA = Val(ed.Cells(1, "T").Value): If nA <= 0 Then nA = ed.Cells(ed.Rows.Count, 13).End(xlUp).Row - 3
+    Dim bF As Long, bA As Long
+    bF = Application.WorksheetFunction.Max(10000, -Int(-(nF + 3) / 10000) * 10000)
+    bA = Application.WorksheetFunction.Max(1000, -Int(-(nA + 3) / 1000) * 1000)
+    Dim rF As Object, rA As Object
+    Set rF = CreateObject("VBScript.RegExp"): rF.Global = True: rF.IgnoreCase = True
+    rF.Pattern = "('Etabs data'!\$[A-J]\$4:\$[A-J]\$)(\d+)"
+    Set rA = CreateObject("VBScript.RegExp"): rA.Global = True: rA.IgnoreCase = True
+    rA.Pattern = "('Etabs data'!\$[M-V]\$4:\$[M-V]\$)(\d+)"
+    Dim c As Range, f As String, g As String, sua As Long
+    Application.ScreenUpdating = False
+    For Each c In ws.Range("A4:Z4").Cells
+        If c.HasFormula Then
+            If c.HasArray Then f = c.FormulaArray Else f = c.Formula
+            ' "$1" + dau ngan ChrW(1) de so dong moi khong dinh vao so nhom ($110000)
+            g = Replace(rA.Replace(rF.Replace(f, "$1" & ChrW(1) & bF), "$1" & ChrW(1) & bA), ChrW(1), "")
+            If g <> f Then
+                On Error Resume Next
+                If c.HasArray Then c.FormulaArray = g Else c.Formula = g
+                If Err.Number = 0 Then sua = sua + 1
+                Err.Clear
+                On Error GoTo 0
+            End If
+        End If
+    Next
+    Application.ScreenUpdating = True
+    If sua > 0 Then
+        SuaVung = "Da mo rong " & sua & " cong thuc dong 4 'loc sl': noi luc den dong " & bF & ", tiet dien den dong " & bA & "."
+        If chay Then
+            On Error Resume Next
+            Application.Run "EtabsApi_LocSoLieu"
+            On Error GoTo 0
+        End If
+    Else
+        SuaVung = "Vung cong thuc 'loc sl' da du (noi luc " & nF & " dong, tiet dien " & nA & " dong)."
+    End If
 End Function
 
 Private Sub QSort(k() As String, idx() As Long, ByVal lo As Long, ByVal hi As Long)
@@ -239,6 +360,14 @@ Private Sub QSort(k() As String, idx() As Long, ByVal lo As Long, ByVal hi As Lo
     If i < hi Then QSort k, idx, i, hi
 End Sub
 
+'---------------------------------------------------------------- cai dat (VaFile_TenDam.vbs goi)
+Public Function TenDamCAD_CaiDat() As String
+    TenDamCAD_TaoNut
+    Application.StatusBar = "Dang mo rong vung cong thuc 'loc sl'..."
+    TenDamCAD_CaiDat = SuaVung(True)
+    Application.StatusBar = False
+End Function
+
 '---------------------------------------------------------------- nut bam
 Public Sub TenDamCAD_TaoNut()
     Dim ws As Worksheet
@@ -252,13 +381,16 @@ Public Sub TenDamCAD_TaoNut()
     For Each b In ws.Buttons
         If b.OnAction Like "*TenDamCAD_*" Then b.Delete
     Next
-    With ws.Buttons.Add(x, y, 190, 24)
-        .Caption = "Ten dam CAD: lay tu ETABS": .OnAction = "TenDamCAD_LayTuETABS"
-    End With
-    With ws.Buttons.Add(x, y + 28, 190, 24)
-        .Caption = "Ten dam CAD: nap file CSV": .OnAction = "TenDamCAD_NapCSV"
-    End With
-    With ws.Buttons.Add(x, y + 56, 190, 24)
-        .Caption = "Sap xep theo STT": .OnAction = "TenDamCAD_SapXep"
-    End With
+    Dim nut As Variant, i As Long
+    For Each nut In Array( _
+        Array("Lay ETABS + ten dam CAD (tat ca)", "TenDamCAD_CapNhatTatCa"), _
+        Array("Ten dam CAD: ETABS, khong duoc thi CSV", "TenDamCAD_LayTen"), _
+        Array("Ten dam CAD: nap file CSV", "TenDamCAD_NapCSV"), _
+        Array("Sap xep theo STT", "TenDamCAD_SapXep"), _
+        Array("Sua vung cong thuc 'loc sl'", "TenDamCAD_SuaVungCongThuc"))
+        With ws.Buttons.Add(x, y + i * 28, 230, 24)
+            .Caption = nut(0): .OnAction = nut(1)
+        End With
+        i = i + 1
+    Next
 End Sub
