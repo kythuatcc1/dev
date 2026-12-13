@@ -33,6 +33,54 @@ public class GridModel
     }
     public int NodeCount => Nodes().Count();
 
+    /// <summary>Doan giang ngang (toa do the gioi, tam nut den tam nut).</summary>
+    public IEnumerable<(Pt A, Pt B)> LedgerSegments()
+    {
+        for (int j = 0; j < Ny; j++) for (int i = 0; i + 1 < Nx; i++) if (LedX[i, j]) yield return (World(i, j), World(i + 1, j));
+        for (int i = 0; i < Nx; i++) for (int j = 0; j + 1 < Ny; j++) if (LedY[i, j]) yield return (World(i, j), World(i, j + 1));
+    }
+
+    /// <summary>Chuoi gon de luu vao ban ve (XRecord): goc|xs|ys|nut|giangX|giangY.</summary>
+    public string Serialize()
+    {
+        var ci = System.Globalization.CultureInfo.InvariantCulture;
+        string Bits(bool[,] a) { var sb = new System.Text.StringBuilder(); for (int i = 0; i < a.GetLength(0); i++) for (int j = 0; j < a.GetLength(1); j++) sb.Append(a[i, j] ? '1' : '0'); return sb.ToString(); }
+        return string.Join("|", AngleDeg.ToString("R", ci), string.Join(",", Xs.Select(x => x.ToString("0.###", ci))), string.Join(",", Ys.Select(x => x.ToString("0.###", ci))), Bits(Node), Bits(LedX), Bits(LedY));
+    }
+
+    public static GridModel Deserialize(string s)
+    {
+        var ci = System.Globalization.CultureInfo.InvariantCulture;
+        var p = s.Split('|');
+        double[] Arr(string t) => t.Length == 0 ? Array.Empty<double>() : t.Split(',').Select(x => double.Parse(x, ci)).ToArray();
+        var g = new GridModel(double.Parse(p[0], ci), Arr(p[1]), Arr(p[2]));
+        void Fill(bool[,] a, string bits) { int k = 0; for (int i = 0; i < a.GetLength(0); i++) for (int j = 0; j < a.GetLength(1); j++) a[i, j] = k < bits.Length && bits[k++] == '1'; }
+        Fill(g.Node, p[3]); Fill(g.LedX, p[4]); Fill(g.LedY, p[5]);
+        return g;
+    }
+
+    /// <summary>Dat lai giang ngang theo nut: giang co khi 2 nut ke nhau deu co va chieu dai nhip co trong thu vien.</summary>
+    public void RebuildLedgers(IEnumerable<int> ledgerLengths)
+    {
+        var lens = ledgerLengths.ToHashSet();
+        bool Ok(double L) => lens.Contains((int)Math.Round(L));
+        for (int i = 0; i + 1 < Nx; i++) for (int j = 0; j < Ny; j++) LedX[i, j] = Node[i, j] && Node[i + 1, j] && Ok(BayX(i));
+        for (int i = 0; i < Nx; i++) for (int j = 0; j + 1 < Ny; j++) LedY[i, j] = Node[i, j] && Node[i, j + 1] && Ok(BayY(j));
+    }
+
+    /// <summary>Nut gan diem the gioi nhat (trong pham vi tol); null neu khong co.</summary>
+    public (int I, int J)? Nearest(Pt world, double tol, bool onlyExisting)
+    {
+        var q = world.Rotate(-AngleDeg); (int, int)? best = null; double bd = tol;
+        for (int i = 0; i < Nx; i++) for (int j = 0; j < Ny; j++)
+        {
+            if (onlyExisting && !Node[i, j]) continue;
+            double d = Math.Sqrt((Xs[i] - q.X) * (Xs[i] - q.X) + (Ys[j] - q.Y) * (Ys[j] - q.Y));
+            if (d <= bd) { bd = d; best = (i, j); }
+        }
+        return best;
+    }
+
     /// <summary>So giang ngang tren mat bang theo chieu dai (mm, lam tron).</summary>
     public SortedDictionary<int, int> LedgerCounts()
     {

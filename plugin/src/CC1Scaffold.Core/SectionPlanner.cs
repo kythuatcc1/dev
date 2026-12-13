@@ -16,7 +16,10 @@ public record SectionOptions
     public double PlyThickness { get; init; } = 18;
     public double Overhang { get; init; } = 300;           // van/xa go nhon ra ngoai cay chong ngoai cung
     public double PreferredBaseExt { get; init; } = 200;    // e1: cao cot tu de jack
-    public double PreferredHeadIns { get; init; } = 275;    // e2: do cam dau jack vao cot
+    public double PreferredHeadIns { get; init; } = 275;
+    public double MaxTopExt { get; init; } = 650;          // doan dau jack tu giang tren cung toi da (uu tien khi chon cot)    // e2: do cam dau jack vao cot
+    public bool Notes { get; init; } = true;                // ghi chu co duong dan ben phai
+    public bool HeightDim { get; init; } = true;            // kich thuoc cao do day van
 }
 
 /// <summary>Cau hinh chieu cao dung chung cho toan he (dung cho mat cat va thong ke).</summary>
@@ -64,6 +67,9 @@ public static class VerticalSolver
                 double e2 = e1 - delta;
                 if (e2 < HeadInsMin - 1e-6 || e2 > HeadInsMax + 1e-6) continue;
                 double score = Math.Abs(e1 - o.PreferredBaseExt) + Math.Abs(e2 - o.PreferredHeadIns);
+                // doan dau tu giang tren cung: a = head + 500 - noff - e2 (noff: tam nut dau tien tren chan cot)
+                double aTop = headHeight + 500 - (o.Wedge ? 200 : 250) - e2;
+                if (aTop > o.MaxTopExt) score += 10000 + (aTop - o.MaxTopExt);
                 if (score < bestScore) { bestScore = score; bestS = S; bestE1 = e1; bestE2 = e2; }
             }
         }
@@ -203,15 +209,17 @@ public static class SectionPlanner
         r.Rects.Add(new Rect(a, yTop, bnd, yBt, LSlab, "be tong san"));
         // ghi chu co duong dan, xep tu tren xuong, cach nhau 200
         double lx = bnd + 250, ly = yBt + 100;
+        if (o.Notes) {
         void Note(string t, double ty) { r.Labels.Add(new Label(lx + 20, ty - 40, t, LDim)); r.Lines.Add(new Seg(bnd - 100, ty, lx, ty, LDim)); }
         Note($"San BT {o.SlabThickness:0}", yTop + o.SlabThickness / 2 + 150);
         Note($"Van {o.PlyThickness:0}", yTop + 40); r.Lines.Add(new Seg(bnd - 100, ySoffit + o.PlyThickness / 2, bnd - 100, yTop + 40, LDim));
         Note(secTxt, yHp + o.SecondaryH / 2 - 120);
         Note(mainTxt, yp + o.PrimaryH / 2 - 300);
+        }
         r.Lines.Add(new Seg(a - 500, 0, bnd + 500, 0, LGnd));
         // ---- kich thuoc ----
         for (int i = 0; i + 1 < postT.Count; i++) r.Dims.Add(new DimSpec(postT[i], 0, postT[i + 1], 0, -350, false, LDim));
-        r.Dims.Add(new DimSpec(bnd, 0, bnd, ySoffit, 2600, true, LDim));
+        if (o.HeightDim) r.Dims.Add(new DimSpec(bnd, 0, bnd, ySoffit, 2600, true, LDim));
         r.Labels.Add(new Label(x0, ySoffit + o.PlyThickness + o.SlabThickness + 120,
             (o.Wedge ? "Giao nem" : "Ringlock") + $" | cot {string.Join('+', cfg.Posts)} | jack chan {cfg.BaseExt:0} | dau jack cam {cfg.HeadInsert:0}", LDim));
         return r;

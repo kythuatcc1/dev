@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Tao bo cai CC1Scaffold-Setup.exe (khong can quyen admin, cai vao %APPDATA%\Autodesk\ApplicationPlugins).
+# Tao bo cai CC1BPTC-Setup.exe (khong can quyen admin, cai vao %APPDATA%\Autodesk\ApplicationPlugins).
 set -euo pipefail
 cd "$(dirname "$0")"
 ./build-bundle.sh
-rm -f dist/CC1Scaffold.bundle/Contents/*/*.xml
+rm -f dist/CC1BPTC.bundle/Contents/*/*.xml
 python3 - <<'P'
 import zipfile,os
-root='dist/CC1Scaffold.bundle'
+root='dist/CC1BPTC.bundle'
 with zipfile.ZipFile('installer/CC1Setup/payload.zip','w',zipfile.ZIP_DEFLATED) as z:
     for d,_,fs in os.walk(root):
         for f in fs:
@@ -14,6 +14,6 @@ with zipfile.ZipFile('installer/CC1Setup/payload.zip','w',zipfile.ZIP_DEFLATED) 
 P
 rm -rf installer/CC1Setup/obj installer/CC1Setup/bin
 dotnet publish installer/CC1Setup -c Release -r win-x64 -p:SelfContained=${SELF_CONTAINED:-false} -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=${SELF_CONTAINED:-false} -p:IncludeNativeLibrariesForSelfExtract=true -o dist/installer -v q
-cp dist/installer/CC1Scaffold-Setup.exe dist/CC1Scaffold-Setup.exe
+cp dist/installer/CC1BPTC-Setup.exe dist/CC1BPTC-Setup.exe
 rm -rf dist/installer
-ls -la dist/CC1Scaffold-Setup.exe
+ls -la dist/CC1BPTC-Setup.exe

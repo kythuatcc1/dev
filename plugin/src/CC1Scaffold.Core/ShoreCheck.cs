@@ -35,17 +35,17 @@ public static class ShoreCheck
         return 332 / (lb * lb * (51 - lb));
     }
 
-    public static CheckResult Run(GridModel g, ScaffoldSystem sys, SectionOptions so, CheckSpec spec, double slabT, IReadOnlyList<BeamZone>? beams = null)
+    /// <summary>Suc chiu tai cua mot cay chong tai cao do day van cho truoc (dung chung cho san va dam).</summary>
+    public record Capacity(VerticalConfig Config, double PlateTop, double Step, double TopStep, double A, double Eta, double L0,
+                           double Lambda, double LambdaBar, double Phi, double NFormula, double NAllow, TubeSpec Tube, string? Error);
+
+    public static Capacity CapacityAt(ScaffoldSystem sys, SectionOptions so, CheckSpec spec)
     {
-        var r = new CheckResult { LambdaMaxUsed = spec.LambdaMax };
-        var L = spec.Loads; bool wedge = sys == ScaffoldSystem.Wedge;
-        var tube = wedge ? spec.Wedge : spec.Ringlock; r.Tube = tube;
-        so = so with { Wedge = wedge, SlabThickness = slabT };
+        bool wedge = sys == ScaffoldSystem.Wedge; var tube = wedge ? spec.Wedge : spec.Ringlock;
+        so = so with { Wedge = wedge };
         double plateTop = so.SoffitHeight - so.PrimaryH - so.SecondaryH;
         var cfg = VerticalSolver.Solve(plateTop, so, out var err, wedge ? 551 : VerticalSolver.HeadHeight);
-        if (err != null) { r.Warnings.Add(err); return r; }
-
-        // ---- chieu dai tinh toan ----
+        if (err != null) return new Capacity(cfg, plateTop, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, tube, err);
         double nodeY0 = cfg.BaseExt + (wedge ? 200 : 250);
         var lv = cfg.LedgerNodes.Select(k => nodeY0 + 500 * k).ToList();
         double step = 0; for (int k = 0; k + 1 < lv.Count; k++) step = Math.Max(step, lv[k + 1] - lv[k]);
@@ -53,10 +53,23 @@ public static class ShoreCheck
         double a = plateTop - lv[^1];
         double eta = step >= 1499 ? spec.Eta15 : spec.Eta10;
         double l0 = Math.Max(eta * step, topStep + 2 * spec.K * a);
-        double A = tube.A, i = tube.R, lam = l0 / i, lamBar = lam * Math.Sqrt(tube.F / tube.E);
+        double lam = l0 / tube.R, lamBar = lam * Math.Sqrt(tube.F / tube.E);
         double phi = Phi(lamBar, tube.F, tube.E);
-        double nForm = phi * tube.F * A * spec.GammaC / 1000;              // kN
+        double nForm = phi * tube.F * tube.A * spec.GammaC / 1000;
         double nAllow = tube.AllowableCatalog > 0 ? Math.Min(nForm, tube.AllowableCatalog) : nForm;
+        return new Capacity(cfg, plateTop, step, topStep, a, eta, l0, lam, lamBar, phi, nForm, nAllow, tube, null);
+    }
+
+    public static CheckResult Run(GridModel g, ScaffoldSystem sys, SectionOptions so, CheckSpec spec, double slabT, IReadOnlyList<BeamZone>? beams = null)
+    {
+        var r = new CheckResult { LambdaMaxUsed = spec.LambdaMax };
+        var L = spec.Loads; bool wedge = sys == ScaffoldSystem.Wedge;
+        so = so with { Wedge = wedge, SlabThickness = slabT };
+        var cap = CapacityAt(sys, so, spec);
+        var tube = cap.Tube; r.Tube = tube;
+        if (cap.Error != null) { r.Warnings.Add(cap.Error); return r; }
+        var cfg = cap.Config; double plateTop = cap.PlateTop, step = cap.Step, topStep = cap.TopStep, a = cap.A, eta = cap.Eta, l0 = cap.L0;
+        double A = tube.A, i = tube.R, lam = cap.Lambda, lamBar = cap.LambdaBar, phi = cap.Phi, nForm = cap.NFormula, nAllow = cap.NAllow;
         r.L0 = l0; r.Lambda = lam; r.LambdaBar = lamBar; r.Phi = phi; r.NFormula = nForm; r.NAllow = nAllow; r.A = A; r.R = i; r.TopExt = a; r.Step = step; r.TopStep = topStep;
 
         // ---- tai tren 1 m2 (tru phan be tong) ----

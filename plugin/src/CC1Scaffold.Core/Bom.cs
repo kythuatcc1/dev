@@ -16,6 +16,7 @@ public static class BomCalculator
         public int BraceEveryLine { get; init; } = 3;
         public double Overhang { get; init; } = 300;
         public bool PrimaryAlongX { get; init; } = true;   // xa go chinh chay theo truc X cua luoi
+        public SortedDictionary<int, int>? BracesOverride { get; init; }   // so nhip co giang cheo moi tang (theo khoi)
     }
 
     public record Result(List<BomLine> Lines, VerticalConfig? Config, List<string> Warnings, int BraceTiers, double FormArea);
@@ -56,7 +57,7 @@ public static class BomCalculator
             lines.Add(new(G1, code, $"Giang ngang {(wedge ? "giao nem" : "Ringlock")} {kv.Key / 1000.0:0.0#} m", "thanh", kv.Value * levels, $"{kv.Value} x {levels} tang"));
         }
         // ---- giang cheo ----
-        var braces = CountBraces(g, o.BraceEveryBay, o.BraceEveryLine);
+        var braces = o.BracesOverride ?? CountBraces(g, o.BraceEveryBay, o.BraceEveryLine);
         if (tiers == 0 && braces.Count > 0) warn.Add("Khong co tang giang nao cach nhau 1500 mm nen khong dat giang cheo (block cheo trong thu vien cao 1500).");
         if (wedge)
         {

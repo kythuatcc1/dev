@@ -5,7 +5,9 @@ using System.Windows.Forms;
 
 static class Program
 {
-    static string Target => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Autodesk", "ApplicationPlugins", "CC1Scaffold.bundle");
+    static string Plugins => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Autodesk", "ApplicationPlugins");
+    static string Target => Path.Combine(Plugins, "CC1BPTC.bundle");
+    static string OldTarget => Path.Combine(Plugins, "CC1Scaffold.bundle");   // ban 0.2: go bo khi cai 0.3
 
     [STAThread]
     static void Main(string[] args)
@@ -41,6 +43,7 @@ static class Program
     {
         try
         {
+            if (Directory.Exists(OldTarget)) Directory.Delete(OldTarget, true);
             if (Directory.Exists(Target)) Directory.Delete(Target, true);
             Directory.CreateDirectory(Target);
             using var z = new ZipArchive(Payload(), ZipArchiveMode.Read);
@@ -76,12 +79,12 @@ class SetupForm : Form
 
     public SetupForm()
     {
-        Text = "CC1 Scaffold - Bộ cài đặt"; ClientSize = new System.Drawing.Size(480, 270); StartPosition = FormStartPosition.CenterScreen;
+        Text = "CC1 BPTC - Bộ cài đặt"; ClientSize = new System.Drawing.Size(480, 270); StartPosition = FormStartPosition.CenterScreen;
         FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false; Font = new System.Drawing.Font("Segoe UI", 9.5f);
-        Controls.Add(new Label { Text = "CC1 Scaffold", Left = 20, Top = 15, Width = 440, Height = 30, Font = new System.Drawing.Font("Segoe UI", 16f, System.Drawing.FontStyle.Bold) });
-        Controls.Add(new Label { Text = "Bố trí giàn giáo Ringlock, vẽ mặt cắt, thống kê cho AutoCAD 2025 - 2027" + (Program.Version() != "" ? "   (phiên bản " + Program.Version() + ")" : ""), Left = 20, Top = 45, Width = 440, Height = 22 });
+        Controls.Add(new Label { Text = "CC1 BPTC", Left = 20, Top = 15, Width = 440, Height = 30, Font = new System.Drawing.Font("Segoe UI", 16f, System.Drawing.FontStyle.Bold) });
+        Controls.Add(new Label { Text = "Biện pháp giáo chống sàn, dầm Ringlock / giáo nêm cho AutoCAD 2025 - 2027" + (Program.Version() != "" ? "   (phiên bản " + Program.Version() + ")" : ""), Left = 20, Top = 45, Width = 440, Height = 22 });
         Controls.AddRange(new Control[] { info, status, install, remove, close });
-        install.Click += (_, _) => { var r = Program.Install(); Refresh2(r == "OK" ? "Đã cài đặt xong. Khởi động lại AutoCAD, rồi gõ CC1BANG." : r, r == "OK"); };
+        install.Click += (_, _) => { var r = Program.Install(); Refresh2(r == "OK" ? "Đã cài đặt xong (bản 0.2 cũ đã được gỡ). Khởi động lại AutoCAD, rồi gõ CC1BPTC." : r, r == "OK"); };
         remove.Click += (_, _) => { var r = Program.Uninstall(); Refresh2(r == "OK" ? "Đã gỡ cài đặt." : r, r == "OK"); };
         close.Click += (_, _) => Close();
         Refresh2("", true);
@@ -91,7 +94,7 @@ class SetupForm : Form
     {
         install.Text = Program.IsInstalled ? "Cài đặt lại / Cập nhật" : "Cài đặt";
         remove.Enabled = Program.IsInstalled;
-        info.Text = "Thư mục cài đặt:\r\n" + Program.TargetPath + "\r\n\r\nKhông cần quyền quản trị. Đóng AutoCAD trước khi cài.";
+        info.Text = "Thư mục cài đặt:\r\n" + Program.TargetPath + "\r\n\r\nKhông cần quyền quản trị. Đóng AutoCAD trước khi cài. Bản 0.2 (CC1Scaffold) sẽ được gỡ.";
         status.ForeColor = ok ? System.Drawing.Color.DarkGreen : System.Drawing.Color.Firebrick; status.Text = msg;
     }
 }

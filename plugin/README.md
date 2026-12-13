@@ -1,4 +1,42 @@
-# CC1 Scaffold - plugin AutoCAD (Giai đoạn 2)
+# CC1 BPTC - plugin AutoCAD biện pháp giáo chống (bản 0.3)
+
+Bản 0.3 làm lại cách làm việc theo từng phân hệ, giống trình tự phần mềm trong video tham khảo: **vẽ mặt bằng kết cấu chuẩn hoá → rải giáo sàn / dầm theo zone → sửa ô → mặt cắt, thống kê, kiểm tra**. Giữ nguyên thư viện block CC1 (`library/CC1_Library.dxf`) và layer, màu CC1. Phần tính (rải lưới, chọn cột/jack, kiểm tra chịu lực, thống kê) vẫn dùng chung `CC1Scaffold.Core`.
+
+## Cài đặt
+1. Đóng AutoCAD, chạy `dist/CC1BPTC-Setup.exe`, bấm **Cài đặt** (không cần quyền quản trị). Bộ cài tự gỡ bản 0.2 (`CC1Scaffold.bundle`).
+2. Mở AutoCAD 2025 / 2026 / 2027, chọn "Always load" nếu được hỏi, gõ `CC1BPTC` để mở bảng lệnh.
+
+## Trình tự làm việc
+| Phân hệ (thẻ trên bảng) | Lệnh | Việc làm |
+|---|---|---|
+| Kết cấu | `CC1SAN` | Ô sàn: nhập dày sàn, rồi chọn cách lấy ô: điểm trong / quét vùng / đa giác / 2 góc / chọn polyline có sẵn. Ô nằm trên layer `!CC1 KC SAN D<dày>` |
+| | `CC1DAM` | Dầm: nhập kích thước (vd 300x700), vẽ 2 điểm hoặc chọn line/polyline/hình chữ nhật có sẵn. Layer `!CC1 KC DAM` |
+| | `CC1ZONE` | Zone: tên + chiều cao tầng H. Đáy ván = H − dày sàn (hoặc − cao dầm) |
+| Ringlock / Giáo nêm | `CC1RLSAN`, `CC1NEMSAN` | Rải giáo sàn cho các ô chọn: lưới theo cạnh dài, cách mép 450 (tự chỉnh 400–650 để không phải bỏ giằng), khối giằng chéo A×B ô, chừa lối đi, xà gồ chính/phụ |
+| | `CC1RLDAM`, `CC1NEMDAM` | Rải giáo dầm: 2 hàng đối xứng tim dầm (Ringlock 600, nêm 800), bước dọc 1200, cách đầu dầm 200 |
+| | `CC1SUAO` | Sửa ô đã rải: bấm vào nút để thêm/bớt cây chống, giằng và xà gồ tự vẽ lại |
+| | `CC1XOAGIAO` | Xoá giáo của ô/dầm chọn |
+| Xà gồ - ván | (bảng) | Kích thước xà gồ chính/phụ, bước, dày ván, đua |
+| Mặt cắt - KL | `CC1MATCAT` | Cắt qua 2 điểm bất kỳ: mỗi ô/dầm bị cắt tự chọn cột, jack theo đáy ván riêng, ghi nhóm A, B, C…, kèm bảng chú thích vật tư |
+| | `CC1THONGKE` | Thống kê theo zone + tổng, xuất Excel (.xlsx, có sheet kiểm tra) và CSV, tuỳ chọn chèn bảng vào bản vẽ |
+| | `CC1KIEMTRA` | Thuyết minh kiểm tra cây chống từng ô/dầm ra file .txt |
+| | `CC1DIMCOT`, `CC1DIMBUOC`, `CC1GHICHU`, `CC1XEM` | Đo cây chống tới mép kết cấu, đo bước, ghi chú có mũi tên, xem thông tin ô |
+
+Nhãn trên mỗi ô ghi hệ giáo, bước, cao độ đáy ván, tổ hợp cột và N/[N] (đỏ nếu không đạt). Cây chống của 2 ô/dầm gần nhau dưới 200 mm được cảnh báo (thường ở góc cột).
+
+## Khác bản 0.2
+- 0.2 là các lệnh rời (`CC1BANG`, `CC1MB`, `CC1MC`, `CC1KL`, `CC1KT`) làm trên một polyline. 0.3 làm theo bản vẽ kết cấu: ô sàn, dầm, zone lưu trong bản vẽ, rải giáo cho cả tầng, sửa từng ô, mặt cắt và thống kê đọc lại từ bản vẽ.
+- Thêm: giáo dầm, zone theo chiều cao tầng, khối giằng chéo A×B, sửa ô, mặt cắt qua nhiều ô/dầm với cao độ khác nhau, thống kê theo zone ra Excel.
+- Bảng lệnh mới 5 thẻ thay cho bảng HTML của 0.2.
+- Chưa có: hình 3D.
+
+## Ảnh mẫu
+`samples/v03_mat_bang.png`, `samples/v03_mat_cat_1-1.png`, `samples/v03_mat_cat_2-2.png`, `samples/v03_thong_ke.xlsx` (sinh bằng `dotnet run --project src/CC1Scaffold.Cli -- bptc demo.json` rồi `python3 samples/render_bptc.py ../library/CC1_Library.dxf demo.json samples`).
+
+---
+
+# Bản 0.2 (lưu lại để tham khảo)
+
 
 ## Cài đặt
 1. Chép thư mục `dist/CC1Scaffold.bundle` vào `%APPDATA%\Autodesk\ApplicationPlugins\`.
