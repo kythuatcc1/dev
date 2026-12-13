@@ -1,0 +1,85 @@
+Z1 O san D200       Ringlock  soffit  3500 posts  35 cot 2000+1000  N  22.0/ 47.3   46% DAT 
+Z1 O san D200       Ringlock  soffit  3500 posts  35 cot 2000+1000  N  22.0/ 47.3   46% DAT 
+Z2 O san D200       Giao nem  soffit  4000 posts  49 cot 2500+1000  N  14.9/ 21.0   71% DAT 
+Z2 O san D200       Giao nem  soffit  4000 posts  49 cot 2500+1000  N  14.9/ 21.0   71% DAT 
+Z1 Dam 300x700      Ringlock  soffit  3000 posts  14 cot 2500       N   6.2/ 47.3   13% DAT 
+Z2 Dam 300x700      Giao nem  soffit  3500 posts  14 cot 2000+1000  N   6.3/ 29.7   21% DAT 
+Z1 Dam 300x700      Ringlock  soffit  3000 posts  14 cot 2500       N   6.2/ 47.3   13% DAT 
+Z2 Dam 300x700      Giao nem  soffit  3500 posts  14 cot 2000+1000  N   6.3/ 29.7   21% DAT 
+Z1 Dam 300x700      Ringlock  soffit  3000 posts  14 cot 2500       N   6.2/ 47.3   13% DAT 
+Z2 Dam 300x700      Giao nem  soffit  3500 posts  14 cot 2000+1000  N   6.3/ 29.7   21% DAT 
+Z1 Dam 300x600      Ringlock  soffit  3100 posts  12 cot 2500       N   5.6/ 47.3   12% DAT 
+Z1 Dam 300x600      Ringlock  soffit  3100 posts  12 cot 2500       N   5.6/ 47.3   12% DAT 
+Z1 Dam 300x600      Ringlock  soffit  3100 posts  12 cot 2500       N   5.6/ 47.3   12% DAT 
+Z1 Dam 300x600      Ringlock  soffit  3100 posts  12 cot 2500       N   5.6/ 47.3   12% DAT 
+Z2 Dam 300x600      Giao nem  soffit  3600 posts  12 cot 2000+1000  N   5.7/ 29.6   19% DAT 
+Z2 Dam 300x600      Giao nem  soffit  3600 posts  12 cot 2000+1000  N   5.7/ 29.6   19% DAT 
+! 16 cap cay chong cua 2 o/dam khac nhau gan nhau duoi 200 mm (vd tai 400,300) (thuong o goc cot, noi 2 dam gap nhau): dung CC1SUAO bo bot 1 cay, hoac tang khoang cach mep o san.
+== Z1
+  RL_E_BASEJACK_A         160 cai   Kich chan Ringlock
+  RL_E_POST_1000           70 cay   Cot dung Ringlock 1.0 m
+  RL_E_POST_2000           70 cay   Cot dung Ringlock 2.0 m
+  RL_E_POST_2500           90 cay   Cot dung Ringlock 2.5 m
+  RL_E_HEADJACK_A         160 cai   Kich dau U Ringlock
+  RL_E_LEDGER_0600        189 thanh Giang ngang Ringlock 0.6 m
+  RL_E_LEDGER_0900         48 thanh Giang ngang Ringlock 0.9 m
+  RL_E_LEDGER_1200        432 thanh Giang ngang Ringlock 1.2 m
+  RL_E_BRACE_1200          38 thanh Giang cheo Ringlock 1.2 x 1.5 m
+  RL_E_BRACE_600           26 thanh Giang cheo Ringlock 0.6 x 1.5 m
+  RL_E_BRACE_900            6 thanh Giang cheo Ringlock 0.9 x 1.5 m
+  VAN                   74.52 m2    Van khuon day 18
+  VAN                   72.03 m2    Van khuon day 18 (day + 2 thanh dam)
+  XG_CHINH                123 m     Xa go chinh 50x100
+  XG_PHU                248.4 m     Xa go phu 50x100 a300
+  XG_PHU                 90.2 m     Xa go phu 50x100 doc dam
+== Z2
+  NEM_E_BASEJACK          164 cai   Chan kich (kich chan) giao nem
+  NEM_COT_1000            164 cay   Cot giao nem 1.0 m
+  NEM_COT_2000             66 cay   Cot giao nem 2.0 m
+  NEM_COT_2500             98 cay   Cot giao nem 2.5 m
+  NEM_E_UHEAD_500         164 cai   Kich dau U giao nem
+  NEM_LEDGER_1200         276 thanh Giang ngang giao nem 1.2 m
+  NEM_LEDGER_800          477 thanh Giang ngang giao nem 0.8 m
+  KHOA_XOAY               252 cai   Khoa xoay giang cheo
+  ONG_D49                 261 m     Ong thep D49 giang cheo (cat theo nhip, +150 moi dau)
+  VAN                    75.6 m2    Van khuon day 18
+  VAN                   54.63 m2    Van khuon day 18 (day + 2 thanh dam)
+  XG_CHINH              144.2 m     Xa go chinh 50x100
+  XG_PHU                  252 m     Xa go phu 50x100 a300
+  XG_PHU                   67 m     Xa go phu 50x100 doc dam
+== TONG
+  NEM_E_BASEJACK          164 cai   Chan kich (kich chan) giao nem
+  RL_E_BASEJACK_A         160 cai   Kich chan Ringlock
+  NEM_COT_1000            164 cay   Cot giao nem 1.0 m
+  NEM_COT_2000             66 cay   Cot giao nem 2.0 m
+  NEM_COT_2500             98 cay   Cot giao nem 2.5 m
+  RL_E_POST_1000           70 cay   Cot dung Ringlock 1.0 m
+  RL_E_POST_2000           70 cay   Cot dung Ringlock 2.0 m
+  RL_E_POST_2500           90 cay   Cot dung Ringlock 2.5 m
+  NEM_E_UHEAD_500         164 cai   Kich dau U giao nem
+  RL_E_HEADJACK_A         160 cai   Kich dau U Ringlock
+  NEM_LEDGER_1200         276 thanh Giang ngang giao nem 1.2 m
+  NEM_LEDGER_800          477 thanh Giang ngang giao nem 0.8 m
+  RL_E_LEDGER_0600        189 thanh Giang ngang Ringlock 0.6 m
+  RL_E_LEDGER_0900         48 thanh Giang ngang Ringlock 0.9 m
+  RL_E_LEDGER_1200        432 thanh Giang ngang Ringlock 1.2 m
+  KHOA_XOAY               252 cai   Khoa xoay giang cheo
+  ONG_D49                 261 m     Ong thep D49 giang cheo (cat theo nhip, +150 moi dau)
+  RL_E_BRACE_1200          38 thanh Giang cheo Ringlock 1.2 x 1.5 m
+  RL_E_BRACE_600           26 thanh Giang cheo Ringlock 0.6 x 1.5 m
+  RL_E_BRACE_900            6 thanh Giang cheo Ringlock 0.9 x 1.5 m
+  VAN                  150.12 m2    Van khuon day 18
+  VAN                  126.66 m2    Van khuon day 18 (day + 2 thanh dam)
+  XG_CHINH              267.2 m     Xa go chinh 50x100
+  XG_PHU                500.4 m     Xa go phu 50x100 a300
+  XG_PHU                157.2 m     Xa go phu 50x100 doc dam
+  cut: A: Dam 300x600 (Ringlock, Z1) - day van +3100; 2 cay chong, cot 2500, jack chan 125, dau jack cam 289
+  cut: B: O san D200 (Ringlock, Z1) - day van +3500; 7 cay chong, cot 2000+1000, jack chan 50, dau jack cam 314
+  cut: C: Dam 300x600 (Ringlock, Z1) - day van +3100; 2 cay chong, cot 2500, jack chan 125, dau jack cam 289
+  cut: D: O san D200 (Giao nem, Z2) - day van +4000; 7 cay chong, cot 2500+1000, jack chan 50, dau jack cam 301
+  cut: E: Dam 300x600 (Giao nem, Z2) - day van +3600; 2 cay chong, cot 2000+1000, jack chan 125, dau jack cam 276
+  cut: A: Dam 300x700 (Ringlock, Z1) - day van +3000; 2 cay chong, cot 2500, jack chan 50, dau jack cam 314
+  cut: B: O san D200 (Ringlock, Z1) - day van +3500; 5 cay chong, cot 2000+1000, jack chan 50, dau jack cam 314
+  cut: C: Dam 300x700 (Ringlock, Z1) - day van +3000; 2 cay chong, cot 2500, jack chan 50, dau jack cam 314
+  cut: D: O san D200 (Ringlock, Z1) - day van +3500; 5 cay chong, cot 2000+1000, jack chan 50, dau jack cam 314
+  cut: E: Dam 300x700 (Ringlock, Z1) - day van +3000; 2 cay chong, cot 2500, jack chan 50, dau jack cam 314
