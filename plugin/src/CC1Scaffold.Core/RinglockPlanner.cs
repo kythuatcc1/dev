@@ -14,8 +14,9 @@ public record PlanOptions
     public EndMode EndMode { get; init; } = EndMode.Auto;
     public StartMode StartMode { get; init; } = StartMode.Corner;
     public Pt? StartPoint { get; init; }                       // toa do the gioi (dung khi StartMode = Point)
-    public string LayerNode { get; init; } = "!CC1 RL COT";
-    public string LayerLedger { get; init; } = "!CC1 RL NGANG";
+    public ScaffoldSystem System { get; init; } = ScaffoldSystem.Ringlock;
+    public string LayerNode { get; init; } = CC1Layers.Current.Shoring.Name;
+    public string LayerLedger { get; init; } = CC1Layers.Current.VatTu.Name;
 }
 
 public class PlanResult
@@ -32,6 +33,7 @@ public class PlanResult
     public List<(int I, int J)> Cells { get; } = new();        // cac o tu giac khep kin (4 chan + 4 giang)
     public int DroppedNodes { get; set; }
     public List<(Pt A, Pt B)> LedgerSegments { get; } = new();  // toa do the gioi, tam nut den tam nut
+    public GridModel? Grid { get; set; }                        // luoi da rai (dung cho thong ke, kiem tra, kich thuoc)
     internal void Put(Placement p) { Placements.Add(p); Bom[p.Block] = Bom.GetValueOrDefault(p.Block) + 1; }
 }
 
@@ -47,13 +49,20 @@ public class PlanResult
 /// </summary>
 public static class RinglockPlanner
 {
-    static readonly HashSet<int> Supported = new() { 600, 900, 1200 };
     const double Off = 42;
+    /// <summary>Giang ngang co block mat bang trong thu vien CC1.</summary>
+    public static int[] Ledgers(ScaffoldSystem s) => s == ScaffoldSystem.Wedge ? new[] { 1200, 800 } : new[] { 1200, 900, 600 };
+    public static string NodeBlock(ScaffoldSystem s) => s == ScaffoldSystem.Wedge ? "NEM_P_NODE" : "RL_P_ROSETTE";
+    // NEM_P_LEDGER_0800 trong thu vien co diem chen lech xa hinh ve: tam nut trai nam o (-656871.12, -1071683.20)
+    static readonly Pt Nem800Node = new(-656871.1221164183, -1071683.198856598);
 
     public static PlanResult Plan(IReadOnlyList<Pt> boundary, IReadOnlyList<IReadOnlyList<Pt>> exclusions, PlanOptions o)
     {
-        foreach (var p in o.AllowedPitches.Concat(new[] { o.TypicalX ?? 600, o.TypicalY ?? 600 }))
-            if (!Supported.Contains(p)) throw new ArgumentException($"Thu vien chi co giang ngang 600/900/1200, khong co {p}.");
+        var sup = Ledgers(o.System);
+        foreach (var p in o.AllowedPitches.Concat(new[] { o.TypicalX ?? sup.Min(), o.TypicalY ?? sup.Min() }))
+            if (!sup.Contains(p)) throw new ArgumentException($"Thu vien {(o.System == ScaffoldSystem.Wedge ? "giao nem" : "Ringlock")} chi co giang ngang {string.Join('/', sup)}, khong co {p}.");
+        using var unit = PitchPlanner.UseUnit(PitchPlanner.Gcd(o.AllowedPitches));
+        o = o with { MinGap = Math.Max(o.MinGap, sup.Min()) };
         var res = new PlanResult();
         if (boundary.Count < 3) { res.Warnings.Add("Bien it hon 3 diem."); return res; }
 
@@ -131,21 +140,35 @@ public static class RinglockPlanner
         {
             var w = new Pt(x, y).Rotate(o.AngleDeg); res.Put(new Placement(block, w.X, w.Y, rot + o.AngleDeg, layer));
         }
-        foreach (var (i, j) in keepN.OrderBy(t => t.Item1).ThenBy(t => t.Item2)) { res.Nodes++; Put("RL_P_ROSETTE", xs[i], ys[j], 0, o.LayerNode); }
+        bool wedge = o.System == ScaffoldSystem.Wedge;
+        // giao nem: block giang co tam nut trai tai (0,0) (1200) hoac Nem800Node (800) -> diem chen = nut - R(goc)*tam
+        void PutNem(int L, double x, double y, double rot)
+        {
+            if (L == 1200) { Put("NEM_P_LEDGER_1200", x, y, rot, o.LayerLedger); return; }
+            var c = Nem800Node.Rotate(rot); Put("NEM_P_LEDGER_0800", x - c.X, y - c.Y, rot, o.LayerLedger);
+        }
+        foreach (var (i, j) in keepN.OrderBy(t => t.Item1).ThenBy(t => t.Item2)) { res.Nodes++; Put(NodeBlock(o.System), xs[i], ys[j], 0, o.LayerNode); }
         foreach (var (i, j) in keepX.OrderBy(t => t.Item2).ThenBy(t => t.Item1))        // giang theo X
         {
             res.LedgerSegments.Add((new Pt(xs[i], ys[j]).Rotate(o.AngleDeg), new Pt(xs[i + 1], ys[j]).Rotate(o.AngleDeg)));
             int L = (int)Math.Round(ax.Bays[i].Length);
-            if (L == 1200) Put("RL_P_LEDGER_1200", xs[i] + Off, ys[j], 0, o.LayerLedger);
+            if (wedge) PutNem(L, xs[i], ys[j], 0);
+            else if (L == 1200) Put("RL_P_LEDGER_1200", xs[i] + Off, ys[j], 0, o.LayerLedger);
             else Put($"RL_P_LEDGER_{L:D4}", xs[i] + Off, ys[j], 90, o.LayerLedger);
         }
         foreach (var (i, j) in keepY.OrderBy(t => t.Item1).ThenBy(t => t.Item2))        // giang theo Y
         {
             res.LedgerSegments.Add((new Pt(xs[i], ys[j]).Rotate(o.AngleDeg), new Pt(xs[i], ys[j + 1]).Rotate(o.AngleDeg)));
             int L = (int)Math.Round(ay.Bays[j].Length);
-            if (L == 1200) Put("RL_P_LEDGER_1200", xs[i], ys[j] + L - Off, 270, o.LayerLedger);
+            if (wedge) PutNem(L, xs[i], ys[j], 90);
+            else if (L == 1200) Put("RL_P_LEDGER_1200", xs[i], ys[j] + L - Off, 270, o.LayerLedger);
             else Put($"RL_P_LEDGER_{L:D4}", xs[i], ys[j] + L - Off, 0, o.LayerLedger);
         }
+        var g = new GridModel(o.AngleDeg, xs, ys);
+        foreach (var n in keepN) g.Node[n.Item1, n.Item2] = true;
+        foreach (var e in keepX) g.LedX[e.Item1, e.Item2] = true;
+        foreach (var e in keepY) g.LedY[e.Item1, e.Item2] = true;
+        res.Grid = g;
         return res;
     }
 }

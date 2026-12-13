@@ -33,6 +33,15 @@ namespace CC1Scaffold.Acad
             var doc = AcApp.DocumentManager.MdiActiveDocument; var ed = doc.Editor; var db = doc.Database;
             try
             {
+                // 0) he giao
+                var pkh = new PromptKeywordOptions($"\nHe giao [Ringlock/Nem] <{(Settings.Wedge ? "Nem" : "Ringlock")}>: ", "Ringlock Nem") { AllowNone = true };
+                var pkhr = ed.GetKeywords(pkh);
+                if (pkhr.Status == PromptStatus.Cancel) return;
+                bool wedge = pkhr.Status == PromptStatus.OK ? pkhr.StringResult == "Nem" : Settings.Wedge;
+                Settings.Wedge = wedge;
+                var sys = wedge ? ScaffoldSystem.Wedge : ScaffoldSystem.Ringlock;
+                string defP = wedge ? "1200,800" : "1200,900,600";
+
                 // 1) bien
                 var peo = new PromptEntityOptions("\nChon polyline kin la bien vung can chong: ");
                 peo.SetRejectMessage("\nPhai la polyline.");
@@ -72,10 +81,10 @@ namespace CC1Scaffold.Acad
                 double angle = pdr.Status == PromptStatus.OK ? pdr.Value : defAngle;
 
                 // 4) buoc cot cho phep
-                var pso2 = new PromptStringOptions("\nCac buoc cot cho phep, buoc lon nhat la buoc dien hinh (600/900/1200) <1200,900,600>: ") { AllowSpaces = true };
+                var pso2 = new PromptStringOptions($"\nCac buoc cot cho phep, buoc lon nhat la buoc dien hinh ({(wedge ? "800/1200" : "600/900/1200")}) <{defP}>: ") { AllowSpaces = true };
                 var psr2 = ed.GetString(pso2);
                 if (psr2.Status == PromptStatus.Cancel) return;
-                var pitchText = string.IsNullOrWhiteSpace(psr2.StringResult) ? "1200,900,600" : psr2.StringResult;
+                var pitchText = string.IsNullOrWhiteSpace(psr2.StringResult) ? defP : psr2.StringResult;
                 var allowed = PitchPlanner.Parse(pitchText).Distinct().ToArray();
 
                 // 5) khoang cach cay chong dau/cuoi den mep
@@ -113,7 +122,13 @@ namespace CC1Scaffold.Acad
                     start = StartMode.Point; startPt = new Pt(ppr.Value.X, ppr.Value.Y);
                 }
 
-                var opt = new PlanOptions { AngleDeg = angle, AllowedPitches = allowed, EdgeOffset = edge, ColumnClearance = colClear, EndMode = mode, StartMode = start, StartPoint = startPt };
+                // 8) ve them kich thuoc, xa go chinh
+                var pkv = new PromptKeywordOptions("\nVe them [Kichthuoc/Xago/Ca2/Khong] <Ca2> (kich thuoc buoc cot; xa go chinh net khuat): ", "Kichthuoc Xago Ca2 Khong") { AllowNone = true };
+                var pkvr = ed.GetKeywords(pkv);
+                if (pkvr.Status == PromptStatus.Cancel) return;
+                string extra = pkvr.Status == PromptStatus.OK ? pkvr.StringResult : "Ca2";
+
+                var opt = new PlanOptions { System = sys, AngleDeg = angle, AllowedPitches = allowed, EdgeOffset = edge, ColumnClearance = colClear, EndMode = mode, StartMode = start, StartPoint = startPt };
                 var res = RinglockPlanner.Plan(boundary, exclusions, opt);
                 if (res.Placements.Count == 0) { ed.WriteMessage("\nKhong rai duoc cau kien nao."); return; }
 
@@ -121,8 +136,8 @@ namespace CC1Scaffold.Acad
                 using var lk = doc.LockDocument();
                 var missing = Library.EnsureBlocks(db, res.Placements.Select(p => p.Block).Distinct());
                 if (missing.Count > 0) { ed.WriteMessage("\nThieu block trong thu vien: " + string.Join(", ", missing)); return; }
-                Library.EnsureLayer(db, opt.LayerNode, 1);
-                Library.EnsureLayer(db, opt.LayerLedger, 7);
+                Library.EnsureLayer(db, opt.LayerNode);
+                Library.EnsureLayer(db, opt.LayerLedger);
 
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
@@ -136,6 +151,8 @@ namespace CC1Scaffold.Acad
                     }
                     tr.Commit();
                 }
+                if (res.Grid != null && (extra == "Kichthuoc" || extra == "Ca2")) PlanDraw.Dimensions(db, res.Grid);
+                if (res.Grid != null && (extra == "Xago" || extra == "Ca2")) PlanDraw.PrimaryJoists(db, res.Grid, Cc1Config.Current.FormOverhang, !Settings.PrimaryPerpendicular);
 
                 foreach (var inf in res.Info) ed.WriteMessage("\n" + inf);
                 foreach (var w in res.Warnings) ed.WriteMessage("\n! " + w);
@@ -164,8 +181,8 @@ namespace CC1Scaffold.Acad
 
                 var so = Settings.ToSectionOptions();
 
-                // tim cac nut (RL_P_ROSETTE) nam tren duong cat (sai so 30 mm)
-                var tpos = new List<double>();
+                // tim cac nut (RL_P_ROSETTE / NEM_P_NODE) nam tren duong cat (sai so 250 mm) va tam cac giang mat bang
+                var tpos = new List<double>(); int nemCount = 0, rlCount = 0; var ledMid = new List<double>();
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
                     var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
@@ -173,10 +190,18 @@ namespace CC1Scaffold.Acad
                     foreach (ObjectId id in ms)
                     {
                         if (tr.GetObject(id, OpenMode.ForRead) is not BlockReference br) continue;
-                        if (!(br.Name.Equals("RL_P_ROSETTE", StringComparison.OrdinalIgnoreCase) || br.Name.Equals("NEM_P_NODE", StringComparison.OrdinalIgnoreCase) || br.Name.Equals("NEM_P_POST", StringComparison.OrdinalIgnoreCase))) continue;
+                        string bn = br.Name.ToUpperInvariant();
+                        if (bn.StartsWith("RL_P_LEDGER_") || bn.StartsWith("NEM_P_LEDGER_"))
+                        {
+                            var c = PlanReader.Center(br);
+                            double ldx = c.X - p1.Value.X, ldy = c.Y - p1.Value.Y;
+                            if (Math.Abs(-ldx * d.Y + ldy * d.X) <= 150) ledMid.Add(ldx * d.X + ldy * d.Y);
+                            continue;
+                        }
+                        if (!(bn == "RL_P_ROSETTE" || bn == "NEM_P_NODE" || bn == "NEM_P_POST")) continue;
                         double dx = br.Position.X - p1.Value.X, dy = br.Position.Y - p1.Value.Y;
                         double along = dx * d.X + dy * d.Y, perp = Math.Abs(-dx * d.Y + dy * d.X);
-                        if (perp <= 250 && along >= -250 && along <= len + 250) tpos.Add(Math.Round(along));
+                        if (perp <= 250 && along >= -250 && along <= len + 250) { tpos.Add(Math.Round(along)); if (bn[0] == 'N') nemCount++; else rlCount++; }
                     }
                     tr.Commit();
                 }
@@ -185,8 +210,16 @@ namespace CC1Scaffold.Acad
                 foreach (var x in tpos) if (uniq.Count == 0 || x - uniq[^1] > 100) uniq.Add(x);
                 if (uniq.Count == 0) { ed.WriteMessage("\nDuong cat khong di qua cay chong nao (khong thay block RL_P_ROSETTE cach duong cat <= 250 mm). Hay ve mat bang bang CC1MB truoc, roi keo duong cat qua hang cay chong."); return; }
                 ed.WriteMessage($"\nTim thay {uniq.Count} cay chong tren duong cat, khoang cach: {string.Join(", ", uniq.Zip(uniq.Skip(1), (a, b) => (b - a).ToString("0")))}");
+                bool wedgeSec = nemCount > rlCount;
+                so = so with { Wedge = wedgeSec };
                 var ledger = new List<bool>();
-                for (int i = 0; i + 1 < uniq.Count; i++) { double g = uniq[i + 1] - uniq[i]; ledger.Add(g > 550 && g < 1250); }
+                for (int i = 0; i + 1 < uniq.Count; i++)
+                {   // co giang khi co block giang mat bang o giua nhip; ban ve cu khong co block giang thi xet theo chieu dai
+                    double g = uniq[i + 1] - uniq[i], mid = (uniq[i] + uniq[i + 1]) / 2;
+                    bool byLen = wedgeSec ? (Math.Abs(g - 800) < 20 || Math.Abs(g - 1200) < 20) : (Math.Abs(g - 600) < 20 || Math.Abs(g - 900) < 20 || Math.Abs(g - 1200) < 20);
+                    ledger.Add(ledMid.Count == 0 ? byLen : byLen && ledMid.Any(m => Math.Abs(m - mid) <= 150));
+                }
+                ed.WriteMessage($"\nHe: {(wedgeSec ? "giao nem" : "Ringlock")}.");
 
                 var org = ed.GetPoint("\nDiem dat mat cat (goc trai tren nen): ");
                 if (org.Status != PromptStatus.OK) return;
@@ -232,7 +265,7 @@ namespace CC1Scaffold.Acad
                 var dest = ed.GetPoint("\nDiem dat vung sao chep (goc trai duoi): "); if (dest.Status != PromptStatus.OK) return;
                 var disp = Matrix3d.Displacement(new Vector3d(dest.Value.X - x0, dest.Value.Y - y0, 0));
                 using var lk = doc.LockDocument();
-                Library.EnsureLayer(db, "!CC1 MC VUNG", 3);
+                Library.EnsureLayer(db, CC1Layers.Current.NetManh.Name);
                 using var tr = db.TransactionManager.StartTransaction();
                 var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
                 var ms = (BlockTableRecord)tr.GetObject(bt[BlockTableRecord.ModelSpace], OpenMode.ForWrite);
@@ -251,8 +284,8 @@ namespace CC1Scaffold.Acad
                 fr.AddVertexAt(1, new Point2d(dest.Value.X + w, dest.Value.Y), 0, 0, 0);
                 fr.AddVertexAt(2, new Point2d(dest.Value.X + w, dest.Value.Y + h), 0, 0, 0);
                 fr.AddVertexAt(3, new Point2d(dest.Value.X, dest.Value.Y + h), 0, 0, 0);
-                fr.Closed = true; fr.Layer = "!CC1 MC VUNG"; ms.AppendEntity(fr); tr.AddNewlyCreatedDBObject(fr, true);
-                var tx = new DBText { Position = new Point3d(dest.Value.X, dest.Value.Y - 220, 0), Height = 120, Layer = "!CC1 MC VUNG", TextString = $"Vung mat cat {w:0} x {h:0} mm" };
+                fr.Closed = true; fr.Layer = CC1Layers.Current.NetManh.Name; ms.AppendEntity(fr); tr.AddNewlyCreatedDBObject(fr, true);
+                var tx = new DBText { Position = new Point3d(dest.Value.X, dest.Value.Y - 220, 0), Height = 120, Layer = CC1Layers.Current.NetManh.Name, TextString = $"Vung mat cat {w:0} x {h:0} mm" };
                 ms.AppendEntity(tx); tr.AddNewlyCreatedDBObject(tx, true);
                 tr.Commit();
                 ed.WriteMessage($"\nDa sao chep {n} doi tuong, vung {w:0} x {h:0} mm. Dung UNDO de huy.\n");
@@ -306,8 +339,8 @@ namespace CC1Scaffold.Acad
                 using var lk = doc.LockDocument();
                 var miss = Library.EnsureBlocks(db, res.Placements.Select(p => p.Block).Distinct());
                 if (miss.Count > 0) { ed.WriteMessage("\nThieu block: " + string.Join(", ", miss)); return; }
-                foreach (var l in res.Placements.Select(p => p.Layer).Concat(res.Rects.Select(r => r.Layer)).Concat(res.Lines.Select(r => r.Layer)).Concat(res.Dims.Select(r => r.Layer)).Distinct())
-                    Library.EnsureLayer(db, l, 7);
+                foreach (var l in res.Placements.Select(p => p.Layer).Concat(res.Rects.Select(r => r.Layer)).Concat(res.Lines.Select(r => r.Layer)).Concat(res.Dims.Select(r => r.Layer)).Append(CC1Layers.Current.Hatch.Name).Append(CC1Layers.Current.NetManh.Name).Distinct())
+                    Library.EnsureLayer(db, l);
                 using (var tr = db.TransactionManager.StartTransaction())
                 {
                     var bt = (BlockTable)tr.GetObject(db.BlockTableId, OpenMode.ForRead);
@@ -323,6 +356,14 @@ namespace CC1Scaffold.Acad
                         pl.AddVertexAt(2, new Point2d(ox + r.X1, oy + r.Y1), 0, 0, 0);
                         pl.AddVertexAt(3, new Point2d(ox + r.X0, oy + r.Y1), 0, 0, 0);
                         pl.Closed = true; pl.Layer = r.Layer; Add(pl);
+                        if (r.Kind == "be tong san")
+                            try
+                            {
+                                var h = new Hatch { Layer = CC1Layers.Current.Hatch.Name }; Add(h);
+                                h.SetHatchPattern(HatchPatternType.PreDefined, "AR-CONC"); h.PatternScale = 1;
+                                h.Associative = false; h.AppendLoop(HatchLoopTypes.Outermost, new ObjectIdCollection { pl.ObjectId }); h.EvaluateHatch(true);
+                            }
+                            catch { /* thieu mau hatch: bo qua */ }
                     }
                     foreach (var l in res.Lines)
                         Add(new Line(new Point3d(ox + l.X0, oy + l.Y0, 0), new Point3d(ox + l.X1, oy + l.Y1, 0)) { Layer = l.Layer });
@@ -335,7 +376,7 @@ namespace CC1Scaffold.Acad
                         rd.Layer = dm.Layer; Add(rd);
                     }
                     if (title != null)
-                        Add(new DBText { Position = new Point3d(ox, oy - 750, 0), TextString = title, Height = 160, Layer = "!CC1 MC KICHTHUOC" });
+                        Add(new DBText { Position = new Point3d(ox, oy - 750, 0), TextString = title, Height = 160, Layer = CC1Layers.Current.NetManh.Name });
                     foreach (var lb in res.Labels)
                         Add(new DBText { Position = new Point3d(ox + lb.X, oy + lb.Y, 0), TextString = lb.Text, Height = 100, Layer = lb.Layer });
                     tr.Commit();

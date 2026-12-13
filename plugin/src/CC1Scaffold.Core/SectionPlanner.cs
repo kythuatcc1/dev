@@ -27,7 +27,7 @@ public record VerticalConfig(List<int> Posts, double BaseExt, double HeadInsert,
 }
 
 public record Rect(double X0, double Y0, double X1, double Y1, string Layer, string Kind);
-public record Seg(double X0, double Y0, double X1, double Y1, string Layer);
+public record Seg(double X0, double Y0, double X1, double Y1, string Layer, string Kind = "");
 public record Label(double X, double Y, string Text, string Layer);
 public record DimSpec(double X0, double Y0, double X1, double Y1, double Offset, bool Vertical, string Layer);
 
@@ -89,7 +89,8 @@ public static class VerticalSolver
 
 public static class SectionPlanner
 {
-    const string LCol = "!CC1 MC COT", LLed = "!CC1 MC NGANG", LJack = "!CC1 MC JACK", LBrace = "!CC1 MC CHEO", LForm = "!CC1 MC COPPHA", LSlab = "!CC1 MC BETONG", LGnd = "!CC1 MC NEN", LDim = "!CC1 MC KICHTHUOC";
+    static string LCol => CC1Layers.Current.VatTu.Name; static string LLed => LCol; static string LJack => LCol; static string LBrace => LCol; static string LForm => LCol;
+    static string LSlab => CC1Layers.Current.NetThay.Name; static string LGnd => LSlab; static string LDim => CC1Layers.Current.NetManh.Name;
     public const double SetBraceOffset = 113;   // RL_E_BRACE_SET (cheo 1200) lech 113 so voi 900/600
 
     public static string? RingBrace(int L) => L switch { 600 => "RL_E_BRACE_600", 900 => "RL_E_BRACE_900", 1200 => "RL_E_BRACE_SET", _ => null };
@@ -166,7 +167,7 @@ public static class SectionPlanner
                     if (o.Wedge)
                     {
                         double ya = Ny(k0) + 25, yb = Ny(k1) + 25, xl = postT[i] + 25, xr = postT[i + 1] - 25;
-                        r.Lines.Add(mirror ? new Seg(xl, ya, xr, yb, LBrace) : new Seg(xr, ya, xl, yb, LBrace));
+                        r.Lines.Add(mirror ? new Seg(xl, ya, xr, yb, LBrace, "cheo") : new Seg(xr, ya, xl, yb, LBrace, "cheo"));
                         r.Bom["NEM_BRACE_" + L] = r.Bom.GetValueOrDefault("NEM_BRACE_" + L) + 1;
                     }
                     else

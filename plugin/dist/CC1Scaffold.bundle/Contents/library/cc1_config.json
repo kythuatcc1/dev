@@ -1,0 +1,75 @@
+{
+  "Layers": {
+    "VatTu": {
+      "Name": "!CC1 VAT TU - 20",
+      "Color": 20
+    },
+    "Shoring": {
+      "Name": "!CC1 SHORING",
+      "Color": 20
+    },
+    "NetThay": {
+      "Name": "!CC1 NET THAY",
+      "Color": 2
+    },
+    "NetKhuat": {
+      "Name": "!CC1 NET KHUAT",
+      "Color": 5
+    },
+    "NetManh": {
+      "Name": "!CC1 NET MANH",
+      "Color": 250
+    },
+    "Truc": {
+      "Name": "!CC1 TRUC",
+      "Color": 250
+    },
+    "Hatch": {
+      "Name": "!CC1 HATCH",
+      "Color": 9
+    },
+    "KiemTra": {
+      "Name": "!CC1 KIEM TRA",
+      "Color": 3
+    }
+  },
+  "Check": {
+    "Ringlock": {
+      "Name": "Ringlock D48.3x3.2 Q345",
+      "D": 48.3,
+      "T": 3.2,
+      "F": 300,
+      "E": 206000,
+      "AllowableCatalog": 0
+    },
+    "Wedge": {
+      "Name": "Giao nem D49x2.0 Q235",
+      "D": 49,
+      "T": 2,
+      "F": 210,
+      "E": 206000,
+      "AllowableCatalog": 0
+    },
+    "GammaC": 0.9,
+    "Eta15": 1.2,
+    "Eta10": 1.6,
+    "K": 0.7,
+    "MaxTopExtension": 650,
+    "LambdaMax": 150,
+    "Loads": {
+      "ConcreteGamma": 25,
+      "ConcreteFactor": 1.2,
+      "Formwork": 0.4,
+      "FormworkFactor": 1.1,
+      "LivePeople": 2.5,
+      "LivePour": 4,
+      "LiveFactor": 1.3,
+      "ScaffoldSelf": 0.15,
+      "ScaffoldFactor": 1.1,
+      "EdgeTributary": 300
+    }
+  },
+  "BraceEveryBay": 3,
+  "BraceEveryLine": 3,
+  "FormOverhang": 300
+}

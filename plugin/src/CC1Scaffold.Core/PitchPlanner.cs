@@ -11,7 +11,12 @@ public record AxisPlan(List<Bay> Bays, double Start, double Remainder, string No
 
 public static class PitchPlanner
 {
-    public const int Unit = 300; // tat ca buoc deu la boi cua 300 mm
+    // Don vi luoi buoc: Ringlock 300 (600/900/1200), giao nem 400 (800/1200). Dat bang UseUnit() trong pham vi mot lan rai.
+    [ThreadStatic] static int _unit;
+    public static int Unit => _unit == 0 ? 300 : _unit;
+    public static IDisposable UseUnit(int unit) { int old = _unit; _unit = unit; return new Restore(() => _unit = old); }
+    sealed class Restore : IDisposable { readonly Action _a; public Restore(Action a) => _a = a; public void Dispose() => _a(); }
+    public static int Gcd(IEnumerable<int> xs) { int g = 0; foreach (var x in xs) { int a = g, b = x; while (b != 0) (a, b) = (b, a % b); g = a; } return g; }
 
     /// <summary>
     /// Chia chieu dai <paramref name="width"/> thanh cac buoc cot lay tu <paramref name="allowed"/>,
@@ -192,7 +197,7 @@ public static class PitchPlanner
             if (endsAtPoint) { sb = Enumerable.Reverse(sb).ToList(); }
             else if (start == StartMode.Center) sb = Symmetric(sb, typical);
             bays.AddRange(sb);
-            if (sg.Remainder > Geo.Eps) { rem += sg.Remainder; if (to < hi - Geo.Eps && sg.Remainder >= 600) bays.Add(new Bay(sg.Remainder, false)); }   // giu dung vi tri cac hang cay chong phia sau
+            if (sg.Remainder > Geo.Eps) { rem += sg.Remainder; if (to < hi - Geo.Eps && sg.Remainder >= 2 * Unit) bays.Add(new Bay(sg.Remainder, false)); }   // giu dung vi tri cac hang cay chong phia sau
             desc.Add(sg.Note);
         }
         foreach (var z in zs)

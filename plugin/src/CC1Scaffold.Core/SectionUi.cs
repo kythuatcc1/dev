@@ -110,7 +110,7 @@ public static class SectionSvg
             sb.Append($"<rect x='{F(X(q.X0))}' y='{F(Y(q.Y1))}' width='{F(q.X1 - q.X0)}' height='{F(q.Y1 - q.Y0)}' fill='{fill}' stroke='#222' stroke-width='4'/>");
         }
         foreach (var l in r.Lines)
-            sb.Append($"<line x1='{F(X(l.X0))}' y1='{F(Y(l.Y0))}' x2='{F(X(l.X1))}' y2='{F(Y(l.Y1))}' stroke='{(l.Layer.EndsWith("CHEO") ? "#f2b632" : "#888")}' stroke-width='{(l.Layer.EndsWith("CHEO") ? 14 : 10)}'/>");
+            sb.Append($"<line x1='{F(X(l.X0))}' y1='{F(Y(l.Y0))}' x2='{F(X(l.X1))}' y2='{F(Y(l.Y1))}' stroke='{(l.Kind == "cheo" ? "#f2b632" : "#888")}' stroke-width='{(l.Kind == "cheo" ? 14 : 10)}'/>");
         foreach (var p in r.Placements)
         {
             if (p.Block.StartsWith("RL_E_POST_") && int.TryParse(p.Block[10..], out var ph))

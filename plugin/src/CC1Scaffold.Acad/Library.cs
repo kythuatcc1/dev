@@ -78,6 +78,22 @@ namespace CC1Scaffold.Acad
             return r;
         }
 
+        /// <summary>Doc Contents/library/cc1_config.json (layer, vat lieu, tai trong). Chua co thi tao file mac dinh.</summary>
+        public static string LoadConfig()
+        {
+            string dir = Path.GetDirectoryName(FindFile())!, path = Path.Combine(dir, "cc1_config.json");
+            try
+            {
+                if (File.Exists(path)) Core.Cc1Config.Set(Core.Cc1Config.Parse(File.ReadAllText(path)));
+                else { Core.Cc1Config.Set(new Core.Cc1Config()); File.WriteAllText(path, Core.Cc1Config.Current.ToJson()); }
+                return path;
+            }
+            catch (System.Exception ex) { Core.Cc1Config.Set(new Core.Cc1Config()); return path + " (loi doc, dung mac dinh: " + ex.Message + ")"; }
+        }
+
+        /// <summary>Tao layer theo mau chuan CC1 (cc1_config.json); layer la thi mau 7.</summary>
+        public static void EnsureLayer(Database db, string name) => EnsureLayer(db, name, Core.CC1Layers.Current.ColorOf(name));
+
         public static void EnsureLayer(Database db, string name, short aci)
         {
             using var tr = db.TransactionManager.StartTransaction();

@@ -68,3 +68,36 @@ Cua so rieng kieu KATA: 1 Them mat cat (buoc, so nhip/day tuy y, nhieu cao do), 
 
 ## Bo cai dat
 `dist/CC1Scaffold-Setup.exe`: bam doi, chon "Cai dat" (khong can quyen admin) -> chep bundle vao `%APPDATA%\Autodesk\ApplicationPlugins\CC1Scaffold.bundle`; khoi dong lai AutoCAD. Co nut "Go cai dat". Chay `/silent` de cai im lang, `/silent /uninstall` de go. Can .NET 8 Desktop Runtime (AutoCAD 2025 da cai san). Tao lai bang `./build-installer.sh` (dat `SELF_CONTAINED=true` neu muon exe tu chua runtime, ~73 MB).
+
+## Phiên bản 0.2 – Ringlock + giáo nêm, khối lượng, kiểm tra cây chống
+
+### Lệnh mới / thay đổi
+| Lệnh | Việc |
+|---|---|
+| `CC1MB` | Hỏi hệ trước: `Ringlock` (bước 1200/900/600) hoặc `Nem` (giáo nêm, giằng 1200/800). Rải nút + giằng như cũ, thêm tùy chọn vẽ kích thước bước cột và xà gồ chính. |
+| `CC1MC` | Tự nhận hệ theo block nút trên mặt bằng (RL_P_ROSETTE / NEM_P_NODE), khoang nào có block giằng thì mặt cắt có giằng. Sàn bê tông có hatch AR-CONC. |
+| `CC1KL` | Quét chọn mặt bằng → hỏi cao độ đáy ván → bảng khối lượng (Table AutoCAD) + file `CC1_KhoiLuong.csv` cạnh file DWG. |
+| `CC1KT` | Quét chọn mặt bằng → cao độ đáy ván, chiều dày sàn, (chọn polyline kín bao dầm + chiều cao dầm) → ghi lực dọc từng cây (xanh ≤85%, vàng 85–100%, đỏ >100%), bảng thuyết minh, file `CC1_KiemTra.csv`. |
+
+### Layer (theo layer có sẵn trong CC1_Library.dxf)
+`!CC1 VAT TU - 20` vật tư (20) · `!CC1 SHORING` nút (20) · `!CC1 NET THAY` sàn, nền (2) · `!CC1 NET KHUAT` xà gồ, dầm khuất (5) · `!CC1 NET MANH` kích thước, chữ, bảng (250) · `!CC1 TRUC` (250) · `!CC1 HATCH` (9) · `!CC1 KIEM TRA` lực dọc (3).
+Sửa tên/màu layer và các số liệu tính toán trong `Contents/library/cc1_config.json` (tự tạo khi chạy lần đầu).
+
+### Kiểm tra cây chống – cách tính (giả thiết, cần anh duyệt)
+- Tải: BT 25 kN/m³ ×1.2; ván khuôn 0.4 kPa ×1.1; người + thiết bị 2.5 kPa và đổ, đầm 4.0 kPa ×1.3; bản thân giáo 0.15 kN/m ×1.1 (TCVN 4453:1995).
+- Diện chịu tải: nửa khoảng cách tới cây bên cạnh; cây biên lấy thêm 300 mm (đoạn ván thò). Bê tông dầm lấy theo polyline dầm, tích phân trên lưới 50 mm.
+- l0 = max(η·h ; h' + 2k·a): η = 1.2 khi bước giằng 1.5 m, 1.6 khi 0.5–1.0 m; k = 0.7; a ≤ 650 mm (theo JGJ 231-2010).
+- φ theo TCVN 5575:2012; [N] = φ·f·A·γc, γc = 0.9; λ ≤ 150. Nếu nhập sức chịu tải catalogue (`AllowableCatalog`) thì lấy giá trị nhỏ hơn.
+- Ống Ringlock Ø48.3×3.2 Q345 f = 300 MPa; giáo nêm Ø49×2.0 Q235 f = 210 MPa (**giả thiết**, cần thay bằng số của nhà cung cấp).
+
+### Khối lượng – quy ước
+- Giằng chéo: đường biên + cách 3 hàng, cách 3 nhịp; tầng chéo = các khoảng giằng 1.5 m. Thư viện mới có `RL_E_BRACE_SET`, nên dòng giằng chéo tách theo nhịp (600/900/1200).
+- Giáo nêm: giằng chéo bằng ống Ø49 (m) + 2 khóa xoay mỗi thanh.
+- Xà gồ chính theo hàng cây chống (thò 300 mm), xà gồ phụ a300, ván theo diện tích mặt bằng giáo + 300 mm.
+- Chưa có khối lượng (kg): `catalog.json` chưa có `mass_kg`.
+
+### Thư viện còn thiếu
+NEM_P_LEDGER_0600; block mặt đứng giáo nêm (cột, giằng, giằng chéo – đang vẽ hình chữ nhật); RL_E_BRACE_1200 đơn (chỉ có bộ SET, khoảng lệch 113 mm chưa kiểm); ký hiệu giằng chéo trên mặt bằng; block mặt cắt xà gồ, ván; trọng lượng và tải cho phép catalogue của từng cấu kiện.
+
+### Xem trước không cần AutoCAD
+`dotnet run --project src/CC1Scaffold.Cli -- demo out.json` – sàn mẫu 9.0×7.2 m có dầm giữa, chạy cả 2 hệ, in thuyết minh kiểm tra và khối lượng.

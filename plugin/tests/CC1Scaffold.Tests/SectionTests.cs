@@ -85,6 +85,6 @@ public class BraceWedgeTests
     {
         var r = SectionPlanner.Plan(P, new[] { true, true, true, true }, new SectionOptions { SoffitHeight = 4300, Wedge = true });
         Assert.Equal(5, r.Bom["NEM_E_BASEJACK"]); Assert.Equal(5, r.Bom["NEM_E_UHEAD_500"]);
-        Assert.Contains(r.Rects, q => q.Kind == "giang nem"); Assert.Contains(r.Lines, l => l.Layer.EndsWith("CHEO"));
+        Assert.Contains(r.Rects, q => q.Kind == "giang nem"); Assert.Contains(r.Lines, l => l.Kind == "cheo");
     }
 }

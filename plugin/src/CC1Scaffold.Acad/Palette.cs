@@ -46,10 +46,13 @@ namespace CC1Scaffold.Acad
     {
         public PlanPanel()
         {
-            Controls.Add(new Label { Text = "Rai mat bang Ringlock", Left = 10, Top = 10, Width = 250, Font = new Font(Font, FontStyle.Bold) });
-            Controls.Add(Palette.Btn("Nap thu vien CC1 (CC1LIB)", "CC1LIB", 40));
-            Controls.Add(Palette.Btn("Rai mat bang trong vung kin (CC1MB)", "CC1MB", 80));
-            Controls.Add(new Label { Text = "Chon polyline kin, polyline cot (neu co), goc luoi,\nbuoc cho phep (1200,900,600), cach mep 300,\nchon diem bat dau: Tudong/Giua/Diem.", Left = 10, Top = 125, Width = 250, Height = 70 });
+            Controls.Add(new Label { Text = "Mặt bằng Ringlock / giáo nêm", Left = 10, Top = 10, Width = 280, Font = new Font(Font, FontStyle.Bold) });
+            Controls.Add(Palette.Btn("Nạp thư viện CC1 (CC1LIB)", "CC1LIB", 40));
+            Controls.Add(Palette.Btn("Rải mặt bằng trong vùng kín (CC1MB)", "CC1MB", 80));
+            Controls.Add(new Label { Text = "Chọn hệ Ringlock/Nêm, polyline kín, polyline cột\n(nếu có), góc lưới, bước (RL 1200/900/600,\nnêm 1200/800), cách mép 300, điểm bắt đầu.", Left = 10, Top = 120, Width = 280, Height = 54 });
+            Controls.Add(Palette.Btn("Kiểm tra chịu lực cây chống (CC1KT)", "CC1KT", 180));
+            Controls.Add(new Label { Text = "Quét chọn mặt bằng giáo đã rải, nhập cao độ\nđáy ván, dày sàn, chọn dầm (nếu có).\nThông số vật liệu, tải: library\\cc1_config.json", Left = 10, Top = 220, Width = 280, Height = 54 });
+            Controls.Add(Palette.Btn("Thống kê vật tư thật (CC1KL)", "CC1KL", 280));
         }
     }
 
@@ -84,7 +87,7 @@ namespace CC1Scaffold.Acad
                 var rc = R(q.X0, q.Y0, q.X1, q.Y1);
                 g.FillRectangle(KindBrush(q.Kind), rc); g.DrawRectangle(edge, rc.X, rc.Y, rc.Width, rc.Height);
             }
-            foreach (var l in _res.Lines) g.DrawLine(l.Layer.EndsWith("CHEO") ? brace : gnd, X(l.X0), Y(l.Y0), X(l.X1), Y(l.Y1));
+            foreach (var l in _res.Lines) g.DrawLine(l.Kind == "cheo" ? brace : gnd, X(l.X0), Y(l.Y0), X(l.X1), Y(l.Y1));
             foreach (var p in _res.Placements)
             {
                 if (p.Block.StartsWith("RL_E_POST_") && int.TryParse(p.Block[10..], out var h)) g.FillRectangle(post, R(p.X - 24, p.Y, p.X + 24, p.Y + h + 75));
@@ -228,8 +231,9 @@ namespace CC1Scaffold.Acad
         public BomPanel()
         {
             Controls.Add(new Label { Text = "Thong ke vat tu", Left = 10, Top = 10, Width = 250, Font = new Font(Font, FontStyle.Bold) });
-            Controls.Add(Palette.Btn("Lap bang thong ke + CSV (CC1TK)", "CC1TK", 40));
-            Controls.Add(new Label { Text = "Dem cac block RL_/NEM_/SHORE_/FORM_ trong\nmodel space, ve bang tren ban ve va xuat\nCC1_ThongKe.csv (mo bang Excel).", Left = 10, Top = 85, Width = 250, Height = 60 });
+            Controls.Add(Palette.Btn("Khối lượng theo mặt bằng (CC1KL)", "CC1KL", 40));
+            Controls.Add(new Label { Text = "Quét mặt bằng giáo -> kích, cột, giằng ngang\n(x số tầng giằng), giằng chéo, xà gồ, ván.\nBảng trên CAD + CC1_KhoiLuong.csv.", Left = 10, Top = 80, Width = 280, Height = 54 });
+            Controls.Add(Palette.Btn("Đếm block CC1 trong bản vẽ (CC1TK)", "CC1TK", 140));
         }
     }
 }
