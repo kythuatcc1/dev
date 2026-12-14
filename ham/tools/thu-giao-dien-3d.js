@@ -32,7 +32,8 @@ may.listen(0, '127.0.0.1', async () => {
     for (const [k, v] of [['dai', '36'], ['rong', '20'], ['dayTuong', '0.6'], ['luoiKP', '7'], ['caoDoChong', '-1.5; -5']]) await pg.fill(`[data-bind="chung.mb.${k}"]`, v);
     await pg.waitForSelector('[data-h3d="so-do"] canvas'); await pg.waitForTimeout(600);
     assert.ok(await demMau(pg, '[data-h3d="so-do"]') > 12, 'canvas sơ đồ trống');
-    const ghi = await pg.textContent('.h3d-ghi'); assert.strictEqual(ghi.trim(), '', 'còn ghi chú minh hoạ: ' + ghi);
+    const ghi = await pg.textContent('.h3d-ghi'); assert.doesNotMatch(ghi, /Chưa nhập/, 'còn thiếu số liệu: ' + ghi);
+    assert.match(await pg.textContent('[data-h3d="so-do"] .h3d-td'), /SƠ ĐỒ MINH HOẠ/);   // chưa có ETABS → ghi rõ là sơ đồ
     await (await pg.$('[data-h3d="so-do"]')).screenshot({ path: path.join(ra, '1-du-lieu-chung-3d.png') });
 
     // 2. Hệ chống: mở file cầu nối → khung mô hình ETABS 3D trong bước
@@ -42,22 +43,30 @@ may.listen(0, '127.0.0.1', async () => {
     assert.ok(await demMau(pg, '[data-h3d="etabs-bai"]') > 8, 'canvas ETABS trống');
     await (await pg.$('[data-h3d="etabs-bai"]')).screenshot({ path: path.join(ra, '2-he-chong-etabs-3d.png') });
 
-    // 3. Tổng quan 3D: thẻ chỉ số + danh sách; bấm "Xem trên hình" → khung thông tin
+    // 3. Tổng quan 3D: có ETABS (bài hệ chống) → mặc định hình ETABS (nguồn chính); thẻ chỉ số + danh sách; "Xem 3D" chọn thanh thật
     await pg.click('[data-trang="tong-quan"]'); await pg.waitForSelector('[data-h3d="tong-quan"] canvas'); await pg.waitForTimeout(600);
-    assert.ok(await demMau(pg, '[data-h3d="tong-quan"]') > 12, 'canvas tổng quan trống');
-    assert.strictEqual(await pg.$$eval('.kpi', (x) => x.length), 4);
-    await pg.click('[data-action="h3d-xem"][data-nhom="chong"]'); await pg.waitForTimeout(400);
-    const tt = await pg.textContent('[data-h3d="tong-quan"] .h3d-tt'); assert.match(tt, /Shoring|Wale/);
-    await pg.screenshot({ path: path.join(ra, '3-tong-quan-bottom-up.png'), fullPage: true });
-    // chuyển sang mô hình ETABS
-    await pg.selectOption('[data-bind="hien3d.nguon"]', 'etabs'); await pg.waitForTimeout(600);
+    assert.ok(await demMau(pg, '[data-h3d="tong-quan"]') > 8, 'canvas tổng quan trống');
     assert.match(await pg.textContent('[data-h3d="tong-quan"] .h3d-td'), /Mô hình ETABS/);
+    assert.match(await pg.textContent('[data-h3d="tong-quan"] + .h3d-ghi'), /Hình học thật từ ETABS/);
+    assert.strictEqual(await pg.$$eval('.kpi', (x) => x.length), 4);
+    assert.match(await pg.textContent('.kpi-luoi'), /Mô hình ETABS/);
+    await pg.click('[data-action="h3d-xem"][data-nhom="chong"]'); await pg.waitForTimeout(400);
+    assert.match(await pg.textContent('[data-h3d="tong-quan"] .h3d-tt'), /hệ số|Hệ chống/i);
+    await pg.screenshot({ path: path.join(ra, '3-tong-quan-etabs-bai.png'), fullPage: true });
+    // lấy mô hình toàn bộ cho 3D (file cầu nối thanh-doc) → nền là mọi thanh, vỏ của mô hình
+    const [fc2] = await Promise.all([pg.waitForEvent('filechooser'), pg.click('[data-action="h3d-file-etabs"]')]);
+    await fc2.setFiles(MAU); await pg.waitForTimeout(800);
+    assert.match(await pg.textContent('#content'), /Mô hình đã lấy: file cầu nối/);
+    assert.match(await pg.textContent('[data-h3d="tong-quan"] + .h3d-ghi'), /mô hình ETABS \(file cầu nối\)/);
     await (await pg.$('[data-h3d="tong-quan"]')).screenshot({ path: path.join(ra, '4-tong-quan-etabs.png') });
-    // nút góc nhìn + bấm vào hình
+    // nút góc nhìn; chủ động chọn sơ đồ minh hoạ → tiêu đề ghi rõ, "Xem 3D" chọn khối sơ đồ
     await pg.click('[data-h3d="tong-quan"] [data-h3d-huong="tren"]'); await pg.waitForTimeout(300);
-    await pg.selectOption('[data-bind="hien3d.nguon"]', 'so-do'); await pg.waitForTimeout(400);
+    await pg.selectOption('[data-bind="hien3d.nguon"]', 'so-do-minh-hoa'); await pg.waitForTimeout(500);
+    assert.match(await pg.textContent('[data-h3d="tong-quan"] .h3d-td'), /SƠ ĐỒ MINH HOẠ/);
+    await pg.click('[data-action="h3d-xem"][data-nhom="chong"]'); await pg.waitForTimeout(400);
+    assert.match(await pg.textContent('[data-h3d="tong-quan"] .h3d-tt'), /Shoring|Wale/);
     await pg.click('[data-h3d="tong-quan"] [data-h3d-huong="truoc"]'); await pg.waitForTimeout(300);
-    await (await pg.$('[data-h3d="tong-quan"]')).screenshot({ path: path.join(ra, '5-tong-quan-mat-truoc.png') });
+    await (await pg.$('[data-h3d="tong-quan"]')).screenshot({ path: path.join(ra, '5-tong-quan-so-do-minh-hoa.png') });
 
     // 4. Semi top-down MD3-1 (nạp trạng thái mẫu qua localStorage)
     const md = require('./chay-toan-bo-md31.js').trangThaiMd31();

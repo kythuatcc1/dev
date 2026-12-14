@@ -69,7 +69,7 @@
     });
     var ten = { max: 'Tỷ số lớn nhất (uốn, nứt, cắt)', uon: 'Mô men M_u / M_gh', nut: 'Vết nứt a_crc / [a_crc]' }[cheDo];
     return {
-      tieuDe: 'Tường vây – ' + (tg.ten || 'dải 1 m'), khoa: 'tv|' + ds.length + '|' + zDinh + '|' + zDay + '|' + h,
+      tieuDe: 'Tường vây – SƠ ĐỒ dải tính từ PLAXIS 2D – ' + (tg.ten || 'dải 1 m'), khoa: 'tv|' + ds.length + '|' + zDinh + '|' + zDay + '|' + h,
       thang: { ten: ten + ' (≤ 1 đạt)', max: 1.2 },
       lop: [{ id: 'tuong', ten: 'Thân tường' }, { id: 'ngoai', ten: 'Mặt ngoài' }, { id: 'trong', ten: 'Mặt trong' }, { id: 'bieuDo', ten: 'Biểu đồ M' }, { id: 'nhan', ten: 'Nhãn, vùng thép' }],
       khoi: khoi,

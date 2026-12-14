@@ -2,7 +2,8 @@
 //   bienPhap : '' | 'bottom-up' | 'semi-top-down' | 'top-down'
 //   chung    : dữ liệu chung dùng cho nhiều bài (cao độ âm dưới mặt đất, đất đáy hố) – để trống tới khi người dùng nhập;
 //              chung.mb = mặt bằng hố đào chỉ dùng cho hình 3D (L, B, dày tường, bước lưới, cao độ tầng chống / sàn)
-//   hien3d   : lựa chọn hiển thị 3D (nguon 'so-do' | 'etabs')
+//   hien3d   : lựa chọn hiển thị 3D (nguon 'etabs' – mặc định, mô hình ETABS khi có | 'so-do-minh-hoa'; group / nguonLay để lấy mô hình)
+//   hinh3dEtabs: hình học thật lấy từ ETABS cho 3D { hinh: rutGonHinh(thanh-doc), nguon, layLuc } | null
 //   bai      : trạng thái riêng của từng bài kiểm tra (HAM.bai[id].macDinh)
 //   buocNgoai: kết quả kiểm tra ngoài phần mềm cho bước chưa có bài tính: { [idBuoc]: { xong, ketQua } }
 (function (HAM) {
@@ -20,7 +21,8 @@
       bienPhap: '',
       chung: { hinhHoc: { daiHo: '', chanTuong: '', mnnNgoai: '', mnnTrong: '', bienKhongTham: '' }, dat: { ten: '', gamma: '', Gs: '', e: '' },
         mb: { dai: '', rong: '', dayTuong: '', luoiKP: '', loaiTuong: '', caoDoChong: '' } },
-      hien3d: { nguon: 'so-do' },
+      hien3d: { nguon: 'etabs', group: 'ALL', nguonLay: 'group' },
+      hinh3dEtabs: null,
       bai: bai,
       buocNgoai: {}
     };

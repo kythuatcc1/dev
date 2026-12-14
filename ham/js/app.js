@@ -135,9 +135,19 @@
     moTa: 'Hình hố đào tô màu theo hệ số sử dụng của các bài kiểm tra; bấm vào cấu kiện hoặc dòng kiểm tra để xem số liệu và mở bước tương ứng.',
     nhap: function (a) {
       if (!bienPhap(a.state)) return U.canhBao('warn', 'Chưa chọn loại hầm.');
-      var co = coEtabs3d(a);
-      if (!a.state.hien3d) a.state.hien3d = { nguon: 'so-do' };
-      return '<section class="card">' + (co ? '<div class="params">' + a.oChon('hien3d.nguon', [{ v: 'so-do', t: 'Sơ đồ từ số liệu nhập' }, { v: 'etabs', t: 'Mô hình ETABS (thanh, vỏ đã lấy)' }], 'Hình học', '', '') + '</div>' : '') +
+      var co = coEtabs3d(a), m = a.state.hinh3dEtabs;
+      if (!a.state.hien3d) a.state.hien3d = { nguon: 'etabs', group: 'ALL' };
+      if (!a.state.hien3d.group) a.state.hien3d.group = 'ALL';
+      return '<section class="card"><h2>Mô hình 3D của dự án</h2>' +
+        '<p>Nguồn hình chính là <strong>mô hình ETABS của dự án</strong> (lệnh cầu nối "thanh-doc": thanh, vỏ, tiết diện, toạ độ thật). Sơ đồ từ số liệu nhập chỉ dùng khi chưa có mô hình ETABS và được ghi rõ là sơ đồ.</p>' +
+        '<div class="params">' + a.oChon('hien3d.nguonLay', [{ v: 'group', t: 'Theo group' }, { v: 'chon', t: 'Các đối tượng đang chọn trong ETABS' }], 'Lấy đối tượng', '', '') + '</div>' +
+        (a.state.hien3d.nguonLay === 'chon' ? '' : '<div class="grid-2">' + a.oChu('hien3d.group', 'Group trong ETABS (ALL = toàn bộ mô hình)') + '</div>') +
+        '<p class="hang-nut"><button type="button" class="btn" data-action="h3d-lay-etabs">Lấy mô hình ETABS cho 3D</button>' +
+        '<button type="button" class="btn btn-ghost" data-action="h3d-file-etabs">Mở file cầu nối thanh-doc (.json)</button>' +
+        (m ? '<button type="button" class="btn btn-ghost" data-action="h3d-bo-etabs">Bỏ mô hình đã lấy</button>' : '') + '</p>' +
+        (m ? '<p class="hint">Mô hình đã lấy: ' + esc(m.nguon || '') + (m.hinh && m.hinh.fileMoHinh ? ' – ' + esc(m.hinh.fileMoHinh) : '') + ' – ' + (m.hinh ? m.hinh.thanh.length + ' thanh, ' + m.hinh.vo.length + ' vỏ' : '') + (m.layLuc ? ', lúc ' + esc(new Date(m.layLuc).toLocaleString('vi-VN')) : '') + '.</p>' : '') +
+        (co ? '<div class="params">' + a.oChon('hien3d.nguon', [{ v: 'etabs', t: 'Mô hình ETABS (hình dự án)' }, { v: 'so-do-minh-hoa', t: 'Sơ đồ minh hoạ từ số liệu nhập' }], 'Hiển thị', '', '') + '</div>' :
+          U.canhBao('warn', 'Chưa có mô hình ETABS: hình dưới là <strong>SƠ ĐỒ MINH HOẠ</strong> dựng từ số liệu nhập, không phải hình dự án. Lấy mô hình ETABS (nút trên, hoặc nội lực ETABS ở các bước) để thấy hình thật.')) +
         '<div data-h3d="tong-quan" data-cao="560"></div></section>';
     },
     ketQua: function (a) {
@@ -146,13 +156,14 @@
       var nk = HAM.hinh3d.nhomKiemTra(a.state, k), ds = nk.ds;
       var soDat = ds.filter(function (x) { return x.dat === true; }).length, soKhong = ds.filter(function (x) { return x.dat === false; }).length;
       var mx = ds.filter(function (x) { return typeof x.heSo === 'number'; }).sort(function (p, q) { return q.heSo - p.heSo; })[0];
-      var p = HAM.hinh3d.thongSo(a.state);
+      var p = HAM.hinh3d.thongSo(a.state), ce = !(a.state.hien3d && a.state.hien3d.nguon === 'so-do-minh-hoa') && HAM.hinh3d.canhEtabs(a.state, k);
       var kpi = function (nhan, gt, phu, lop) { return '<div class="kpi' + (lop ? ' ' + lop : '') + '"><div class="kpi-nhan">' + nhan + '</div><div class="kpi-so">' + gt + '</div><div class="kpi-phu">' + phu + '</div></div>'; };
       var the = '<div class="kpi-luoi">' +
         kpi('Bước hoàn tất', k.soXong + ' / ' + k.soBuoc, k.hoanTat ? 'đủ để xuất hồ sơ' : 'còn ' + k.thieu.length + ' bước', k.hoanTat ? 'ok' : '') +
         kpi('Kiểm tra đạt', soDat + ' / ' + ds.length, soKhong ? soKhong + ' kiểm tra không đạt' : ds.length ? 'không có kiểm tra trượt' : 'chưa có kết quả', soKhong ? 'fail' : ds.length ? 'ok' : '') +
         kpi('Hệ số sử dụng lớn nhất', mx ? so(mx.heSo, 3) : '–', mx ? esc(mx.ten) : 'chưa có kết quả', mx ? (mx.heSo > 1 + 1e-9 ? 'fail' : mx.heSo > 0.9 ? 'warn' : 'ok') : '') +
-        kpi('Hố đào L × B × H', so(p.L, 1) + ' × ' + so(p.B, 1) + ' × ' + so(-p.day, 2) + ' m', p.thieu.length ? 'minh hoạ: chưa nhập ' + esc(p.thieu.join(', ')) : 'theo số liệu nhập', p.thieu.length ? 'warn' : '') + '</div>';
+        (ce ? kpi('Hình 3D', 'Mô hình ETABS', ce.khoi.filter(function (x) { return x.loai === 'thanh'; }).length + ' thanh, ' + ce.khoi.filter(function (x) { return x.loai === 'tam'; }).length + ' vỏ (hình dự án)', 'ok')
+          : kpi('Hình 3D: sơ đồ minh hoạ', so(p.L, 1) + ' × ' + so(p.B, 1) + ' × ' + so(-p.day, 2) + ' m', 'chưa có mô hình ETABS' + (p.thieu.length ? '; chưa nhập ' + esc(p.thieu.join(', ')) : ''), 'warn')) + '</div>';
       var hang = [];
       nk.thuTu.forEach(function (id) {
         var g = nk.nhom[id];
@@ -176,7 +187,8 @@
     if (!HAM.hinh3d) return null;
     var bai = el.getAttribute('data-bai');
     if (bai) return HAM.hinh3d.canhEtabs(a.state, a.kq, bai);
-    if (loai === 'tong-quan' && a.state.hien3d && a.state.hien3d.nguon === 'etabs') { var c = HAM.hinh3d.canhEtabs(a.state, a.kq); if (c) return c; }
+    // ETABS là nguồn chính: có mô hình (lấy cho 3D hoặc theo bài) thì dùng, trừ khi người dùng chủ động chọn sơ đồ minh hoạ
+    if (loai === 'tong-quan' && !(a.state.hien3d && a.state.hien3d.nguon === 'so-do-minh-hoa')) { var c = HAM.hinh3d.canhEtabs(a.state, a.kq); if (c) return c; }
     return HAM.hinh3d.canhHoDao(a.state, a.kq);
   }
 
@@ -204,6 +216,13 @@
     }
   };
 
+  function nhanHinhEtabs(a, kq, nguon) {
+    var h = kq && HAM.hinh3d.rutGonHinh(kq);
+    if (!h) { window.alert('Kết quả cầu nối không có thanh / vỏ có toạ độ (cần lệnh "thanh-doc").'); return; }
+    a.state.hinh3dEtabs = { hinh: h, nguon: nguon, layLuc: new Date().toISOString() };
+    if (a.state.hien3d) a.state.hien3d.nguon = 'etabs';
+    a.capNhat(true); a.datTrangThai('Đã lấy mô hình ETABS cho 3D: ' + h.thanh.length + ' thanh, ' + h.vo.length + ' vỏ');
+  }
   var HANH_DONG = Object.assign({}, OD.giaoDien.hanhDong, HAM.etabsTuDong ? HAM.etabsTuDong.hanhDong : {}, Object.keys(HAM.bai).reduce(function (o, id) { return Object.assign(o, HAM.bai[id].hanhDong || {}); }, {}), {
     'chon-bien-phap': function (el, a) {
       var id = el.getAttribute('data-id');
@@ -217,8 +236,25 @@
       if (dt && dt.moModule) dt.moModule(el.getAttribute('data-id')); else window.open(el.getAttribute('href'), '_blank', 'noopener');
     },
     'nap-mau-chung': function (el, a) { var mb = a.state.chung.mb; a.state.chung = HAM.chungMau(); if (mb) a.state.chung.mb = mb; a.capNhat(true); },
+    'h3d-lay-etabs': function (el, a) {
+      var h = a.state.hien3d || {}, chon = h.nguonLay === 'chon', g = String(h.group || 'ALL').trim();
+      if (!HAM.cauNoi.coEtabs()) { window.alert('Kết nối ETABS chỉ có trong chương trình .exe trên Windows. Trên web, dùng "Mở file cầu nối thanh-doc (.json)".'); return; }
+      a.datTrangThai('Đang đọc hình học mô hình ETABS…');
+      CC1.etabs.chay('thanh-doc', { nguon: chon ? 'chon' : 'group', group: g, toHop: [], chayPhanTich: false }, { thoiGianToiDa: 20 * 60 * 1000 }).then(function (kq) {
+        if (!kq.ok) { window.alert('Chưa lấy được mô hình ETABS:\n' + (kq.loi || '')); a.datTrangThai('Chưa lấy được mô hình ETABS'); return; }
+        nhanHinhEtabs(a, kq.ketQua, 'ETABS (' + (chon ? 'đối tượng đang chọn' : 'group ' + g) + ')');
+      });
+    },
+    'h3d-file-etabs': function (el, a) { HAM.cauNoi.moFile(a, function (kq) { nhanHinhEtabs(a, kq, 'file cầu nối'); }); },
+    'h3d-bo-etabs': function (el, a) { a.state.hinh3dEtabs = null; a.capNhat(true); },
     'h3d-xem': function (el, a) {
       var v = VIEW['tong-quan|'], id = el.getAttribute('data-nhom');
+      var ce = !(a.state.hien3d && a.state.hien3d.nguon === 'so-do-minh-hoa') && HAM.hinh3d.canhEtabs(a.state, a.kq);
+      if (v && ce) {   // mô hình ETABS: thanh đầu tiên thuộc nhóm (theo bài có kết quả)
+        var ke = ce.khoi.filter(function (x) { return x.nhom === id; })[0];
+        if (ke) { v.v.chon(ke.id); v.el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } else a.datTrangThai('Mô hình ETABS chưa có thanh nào gắn với kết quả của nhóm này.');
+        return;
+      }
       var dau = { tuong: 'tuong-', chong: a.state.bienPhap === 'bottom-up' ? 'sho-' : 'san-', kp: 'kp-', san: 'san-', day: 'day' }[id];
       if (!v || !dau) return;
       var c = HAM.hinh3d.canhHoDao(a.state, a.kq), k = c.khoi.filter(function (x) { return x.id && x.id.indexOf(dau) === 0; })[0];

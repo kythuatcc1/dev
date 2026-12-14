@@ -47,4 +47,5 @@ Cách ghi: `- <ngày> | <tình huống> | <bài học / cách đúng>`.
 - 2026-12-14 (cạm bẫy): thuộc tính `data-h3d` trên nút thanh công cụ trùng bộ chọn ô 3D → vòng lặp tự huỷ; dùng `div[data-h3d]` và tên khác cho nút. Điều hướng `goto(url#hash)` cùng trang không tải lại → cần `reload()`.
 - 2026-12-14 (.exe): Electron 45 KHÔNG tự chuyển WebGL sang CPU khi không có GPU → 3D trống; bật `enable-unsafe-swiftshader` trong vỏ (chỉ nạp trang nội bộ). Link `target=_blank` trong module bị vỏ mở ra trình duyệt ngoài và thư mục `../x/` không có trong goi.bin → luôn trỏ `index.html` và gọi `mctDesktop.moModule`. Thử vỏ cả hai lượt: file thường và goi.bin mã hoá.
 - 2026-12-14 (gộp module): chạy lõi tính của module bên trong app khác (nạp động) và chỉ lưu bản tóm tắt – không chép công thức, không lưu cả dự án module; test phải so số với chính module.
+- 2026-12-14 (3D, người dùng sửa): hình 3D phải dựng đúng mô hình ETABS của dự án (toạ độ, tiết diện thật), không phải hình mô phỏng; sơ đồ từ số liệu nhập chỉ là phương án khi chưa có ETABS và phải ghi rõ "SƠ ĐỒ MINH HOẠ" trên hình.
 Phiên bản skill: 2026-12-14

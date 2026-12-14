@@ -218,7 +218,8 @@
     khoi.push({ loai: 'chu', lop: 'nhan', vt: [0, y1 + t + le * 0.6, 0.3], text: 'L × B = ' + so(L, 1) + ' × ' + so(B, 1) + ' m', co: co * 1.1 });
 
     return {
-      tieuDe: 'Sơ đồ hố đào',
+      tieuDe: 'SƠ ĐỒ MINH HOẠ (chưa có mô hình ETABS – không phải hình dự án)',
+      ghiChu: 'Sơ đồ dựng từ số liệu nhập (kích thước hố, cao độ, bước lưới) chỉ để hình dung; vị trí thanh chống, kingpost là giả định. Lấy mô hình ETABS ở trang Tổng quan 3D để thấy hình thật của dự án.' + (p.thieu.length ? ' Chưa nhập: ' + p.thieu.join(', ') + ' – dùng kích thước minh hoạ.' : ''),
       khoa: [L, B, t, p.day, p.chan, p.muc.join('/'), p.semi, s].join('|'),
       thang: { ten: 'Hệ số sử dụng (≤ 1 đạt)', max: 1.2 },
       lop: [{ id: 'dat', ten: 'Đất' }, { id: 'nuoc', ten: 'Mực nước' }, { id: 'tuong', ten: 'Tường vây' }, { id: 'chong', ten: p.semi ? 'Sàn chống' : 'Hệ chống' },
@@ -240,15 +241,21 @@
   }
 
   function canhEtabs(state, kq, chiBai) {
-    var thanh = {}, vo = {}, nguon = [];
+    var thanh = {}, vo = {}, nguon = [], tong = !chiBai && state.hinh3dEtabs && state.hinh3dEtabs.hinh;
+    // mô hình toàn bộ (lấy riêng cho 3D) làm nền: mọi thanh, vỏ thật của dự án; kết quả các bài gắn vào theo tên thanh
+    if (tong) {
+      nguon.push('mô hình ETABS (' + (state.hinh3dEtabs.nguon || '') + ')');
+      (tong.thanh || []).forEach(function (t) { if (!thanh[t.ten]) thanh[t.ten] = { t: t, hs: null, bai: [], nhom: null }; });
+      (tong.vo || []).forEach(function (v) { if (!vo[v.ten]) vo[v.ten] = { v: v, trang: null, tenBai: 'Mô hình ETABS' }; });
+    }
     Object.keys(state.bai || {}).forEach(function (id) {
       var st = state.bai[id], h = st && st.etabsTD && st.etabsTD.hinh;
       if (!h || baiTrongBp(state).indexOf(id) < 0 || (chiBai && id !== chiBai)) return;
       var hs = heSoTheoTen(kq && kq.bai && kq.bai[id]), trang = buocCua(state, id), tenBai = (HAM.bai && HAM.bai[id] && HAM.bai[id].ten) || id;
       nguon.push(tenBai);
       (h.thanh || []).forEach(function (t) {
-        var o = thanh[t.ten] || (thanh[t.ten] = { t: t, hs: null, bai: [] });
-        if (num(hs[t.ten])) o.hs = Math.max(o.hs || 0, hs[t.ten]);
+        var o = thanh[t.ten] || (thanh[t.ten] = { t: t, hs: null, bai: [], nhom: null });
+        if (num(hs[t.ten])) { o.hs = Math.max(o.hs || 0, hs[t.ten]); o.nhom = o.nhom || NHOM_CUA[id] || null; }
         if (num(hs[t.ten]) || !o.bai.length) o.bai.push({ ten: tenBai, hs: hs[t.ten], trang: trang });
       });
       (h.vo || []).forEach(function (v) { if (!vo[v.ten]) vo[v.ten] = { v: v, trang: trang, tenBai: tenBai }; });
@@ -258,8 +265,8 @@
       var o = thanh[k], t = o.t, coTiet = t.tiet && num(t.tiet.H || t.tiet.D);
       var bai = o.bai.filter(function (b) { return num(b.hs); })[0] || o.bai[0];
       khoi.push({ id: 'etabs:' + t.ten, loai: 'thanh', lop: 'thanh', a: t.a, b: t.b, goc: t.goc, tiet: coTiet ? t.tiet : { kieu: 'tron', D: 0.15 },
-        giaTri: num(o.hs) ? o.hs : undefined, ten: t.ten + ' (' + (t.td || '') + ')',
-        info: o.bai.map(function (b) { return b.ten + (num(b.hs) ? ': hệ số ' + so(b.hs, 3) : ': chưa có kết quả'); }), mo: bai && bai.trang ? { trang: bai.trang, nhan: 'Mở bước kiểm tra' } : null });
+        giaTri: num(o.hs) ? o.hs : undefined, ten: t.ten + ' (' + (t.td || '') + ')', nhom: o.nhom || undefined,
+        info: o.bai.length ? o.bai.map(function (b) { return b.ten + (num(b.hs) ? ': hệ số ' + so(b.hs, 3) : ': chưa có kết quả'); }) : ['Mô hình ETABS – chưa có bài kiểm tra gắn với thanh này'], mo: bai && bai.trang ? { trang: bai.trang, nhan: 'Mở bước kiểm tra' } : null });
     });
     Object.keys(vo).forEach(function (k) {
       var o = vo[k];
@@ -267,8 +274,11 @@
         info: [o.tenBai], mo: o.trang ? { trang: o.trang, nhan: 'Mở bước kiểm tra' } : null });
     });
     if (!khoi.length) return null;
-    return { tieuDe: 'Mô hình ETABS' + (chiBai ? ' – thanh / vỏ của bài này' : ''), khoa: 'etabs|' + Object.keys(thanh).length + '|' + Object.keys(vo).length, thang: { ten: 'Hệ số sử dụng (≤ 1 đạt)', max: 1.2 },
-      lop: [{ id: 'thanh', ten: 'Thanh' }, { id: 'vo', ten: 'Vỏ (sàn, vách)' }], khoi: khoi, nguon: nguon };
+    var soMau = Object.keys(thanh).filter(function (k) { return num(thanh[k].hs); }).length;
+    return { tieuDe: 'Mô hình ETABS' + (chiBai ? ' – thanh / vỏ của bài này' : ' của dự án'), khoa: 'etabs|' + (tong ? 'tong|' : '') + Object.keys(thanh).length + '|' + Object.keys(vo).length, thang: { ten: 'Hệ số sử dụng (≤ 1 đạt)', max: 1.2 },
+      lop: [{ id: 'thanh', ten: 'Thanh' }, { id: 'vo', ten: 'Vỏ (sàn, vách)' }], khoi: khoi, nguon: nguon,
+      ghiChu: 'Hình học thật từ ETABS (toạ độ, tiết diện, góc xoay): ' + Object.keys(thanh).length + ' thanh, ' + Object.keys(vo).length + ' vỏ – nguồn: ' + nguon.join('; ') + '. ' +
+        soMau + ' thanh tô màu theo hệ số sử dụng (khớp tên thanh + tầng với bài kiểm tra); thanh xám: chưa có bài kiểm tra.' };
   }
 
   HAM.hinh3d = { canhHoDao: canhHoDao, canhEtabs: canhEtabs, nhomKiemTra: nhomKiemTra, heSoTomTat: heSoTomTat, rutGonHinh: rutGonHinh, heSoTheoTen: heSoTheoTen, thongSo: thongSo, NHOM: NHOM };

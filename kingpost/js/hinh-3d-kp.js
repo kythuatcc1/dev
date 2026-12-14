@@ -59,7 +59,7 @@
     });
     nhan.forEach(function (l) { khoi.push({ loai: 'chu', lop: 'nhan', vt: [vt[l][0], vt[l][1], zMax + co * 1.2], text: l, co: co }); });
     return {
-      tieuDe: 'Kingpost – mô hình ETABS', khoa: 'kp|' + cot.length + '|' + coToaDo + '|' + tang.length,
+      tieuDe: coToaDo ? 'Kingpost – mô hình ETABS' : 'Kingpost – SƠ ĐỒ MINH HOẠ (thiếu toạ độ ETABS)', khoa: 'kp|' + cot.length + '|' + coToaDo + '|' + tang.length,
       thang: { ten: 'Tỷ số kiểm tra lớn nhất (< 1 đạt)', max: 1.2 },
       lop: [{ id: 'kp', ten: 'Kingpost' }, { id: 'san', ten: 'Cốt Story' }, { id: 'nhan', ten: 'Nhãn' }],
       khoi: khoi,
