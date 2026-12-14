@@ -319,7 +319,8 @@
     tieuDe: 'Kết quả kiểm tra',
     moTa: 'Mỗi dòng là một cây kingpost trong một giai đoạn: nội lực bao các mặt cắt và tổ hợp, tỷ số lớn nhất của từng kiểm tra. Tỷ số &lt; 1 là đạt.',
     nhap: function (app) {
-      return '<div class="params">' + app.oChon('tinhToan.locGiaiDoan', [{ v: '', t: 'Tất cả giai đoạn' }].concat((r(app) ? r(app).hinhHoc.giaiDoan : []).map(function (g) {
+      return (app.state.etabs.ketQua ? U.the('Hình 3D các cây kingpost', '<div data-h3d="kp" data-cao="480"></div>') : '') +
+        '<div class="params">' + app.oChon('tinhToan.locGiaiDoan', [{ v: '', t: 'Tất cả giai đoạn' }].concat((r(app) ? r(app).hinhHoc.giaiDoan : []).map(function (g) {
         return { v: String(g.giaiDoan), t: 'GĐ' + g.giaiDoan + ' – Story ' + g.story }; })), 'Giai đoạn') +
         app.oChon('tinhToan.locMuc', [{ v: '', t: 'Tất cả cây' }, { v: '0.9', t: 'Tỷ số ≥ 0,9' }, { v: '1', t: 'Không đạt' }], 'Hiển thị') + '</div>';
     },
@@ -569,6 +570,7 @@
       });
     }
   });
+  if (CC1.hinh3d && KP.canh3d) CC1.hinh3d.gan(app, function (loai) { return loai === 'kp' ? KP.canh3d(app.state, app.kq) : null; });
   KP.app = app.khoiDong();
   KP.hinh.nap((KP.app.state.thuyetMinh.hinh || []).map(function (h) { return h.id; })).then(function () { if (KP.app.trang === 'noi-dung') KP.app.veNhap(); });
 })(globalThis.KP, globalThis.CC1);

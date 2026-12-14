@@ -27,6 +27,7 @@
       deltaZ: 0, nguonN: 'bao', bangDan: '', tangDan: '' },
     duAn: { ten: '', diaDiem: '', chuDauTu: '', nhaThau: 'TỔNG CÔNG TY XÂY DỰNG SỐ 1 - CTCP', hangMuc: 'Kiểm tra tường vây',
       tenTM: 'KIỂM TRA TƯỜNG VÂY', moTa: 'KIỂM TRA THÉP VÀ NỨT TƯỜNG VÂY', trangThai: 'HỒ SƠ THẨM TRA', tuVanGiamSat: '', donViThamTra: '', goiThau: '' },
-    thuyetMinh: { tongQuan: '', coSo: '', ghiChuTai: '', phuLuc: true }
+    thuyetMinh: { tongQuan: '', coSo: '', ghiChuTai: '', phuLuc: true },
+    hien3d: { cheDo: 'max' }   // hình 3D (chỉ màn hình): tô màu theo 'max' | 'uon' | 'nut'
   };
 })(globalThis.TV = globalThis.TV || {});

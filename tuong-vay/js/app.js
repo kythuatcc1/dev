@@ -262,7 +262,13 @@
   TRANG['ket-qua'] = {
     tieuDe: 'Kết quả kiểm tra',
     moTa: 'Kiểm tra mô men, lực cắt (TCVN 5574:2018 mục 8.1) và bề rộng vết nứt (8.2.2) tại từng nút của tường vây.',
-    nhap: function (app) { return '<p>' + '<label class="tick"><input type="checkbox" data-action="chi-khong-dat"' + (hienKhongDat ? ' checked' : '') + '> Chỉ hiện các cao độ không đạt</label></p>'; },
+    nhap: function (app) {
+      if (!app.state.hien3d) app.state.hien3d = { cheDo: 'max' };
+      return (R(app).dong && R(app).dong.length ? U.the('Hình 3D tường vây (tô màu theo nút)', '<div class="params">' +
+          app.oChon('hien3d.cheDo', [{ v: 'max', t: 'Tỷ số lớn nhất (uốn, nứt, cắt)' }, { v: 'uon', t: 'Mô men M/M_gh' }, { v: 'nut', t: 'Vết nứt a_crc/[a_crc]' }], 'Tô màu theo') + '</div>' +
+          '<div data-h3d="tv" data-cao="520"></div>') : '') +
+        '<p>' + '<label class="tick"><input type="checkbox" data-action="chi-khong-dat"' + (hienKhongDat ? ' checked' : '') + '> Chỉ hiện các cao độ không đạt</label></p>';
+    },
     ketQua: function (app) {
       var k = R(app), t = k.tom;
       if (!k.dong || !k.dong.length) return loiHtml(k) + U.canhBao('warn', 'Chưa có nội lực – nhập ở mục 3.');
@@ -525,5 +531,6 @@
       });
     }
   });
+  if (CC1.hinh3d && TV.canh3d) CC1.hinh3d.gan(app, function (loai) { return loai === 'tv' ? TV.canh3d(app.state, app.kq, app.state.hien3d && app.state.hien3d.cheDo) : null; });
   TV.app = app.khoiDong();
 })(globalThis.TV, globalThis.CC1);

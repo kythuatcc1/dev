@@ -23,3 +23,4 @@ Chuyển từ Excel CC1 (`excel-goc/*.xlsm`) sang phần mềm: tính móng cọ
 - Lưới tấm đài vát: nút lưới cắt theo đa giác, ô tam giác / ngũ giác, tránh nút treo; mặt cắt dùng bề rộng thật.
 - Playwright / Electron test: kiểm trạng thái máy chủ giả **trước** khi mở app (đừng đổi trong lúc app đã chạy); đóng kết nối keep-alive khi giả lập mất mạng.
 - `desktop/dong-goi.js` yêu cầu `supabase-config.json`, `giay-phep-khoa.json`, `supabase/KHOA-MA.txt`; `--khong-bao-mat` chỉ để thử nội bộ.
+- Hình 3D (2026-12-14): `js/hinh-3d-mct.js` (MCT.canh3d) ở trang B – đài lăng trụ theo `hinhDai` (kể cả vát 3 cọc), cọc màu theo max(P_max/Q_a, P_min/Q_a'), chân cẩu H_t; app riêng nên gắn qua đối tượng đệm; thử `node mong-cau-thap/tools/thu-giao-dien-3d.js`.

@@ -170,33 +170,14 @@
     }
   };
 
-  // ---------- gắn hình 3D vào các ô data-h3d sau mỗi lần vẽ ----------
+  // ---------- hình 3D: ô data-h3d trong trang → cảnh (gắn bằng CC1.hinh3d.gan sau khi tạo ứng dụng) ----------
   var VIEW = {};
-  function canhCho(loai, a) {
+  function canhCho(loai, el, a) {
     if (!HAM.hinh3d) return null;
-    if (loai === 'etabs-bai') return null;
+    var bai = el.getAttribute('data-bai');
+    if (bai) return HAM.hinh3d.canhEtabs(a.state, a.kq, bai);
     if (loai === 'tong-quan' && a.state.hien3d && a.state.hien3d.nguon === 'etabs') { var c = HAM.hinh3d.canhEtabs(a.state, a.kq); if (c) return c; }
     return HAM.hinh3d.canhHoDao(a.state, a.kq);
-  }
-  function gan3d(a) {
-    if (!CC1.hinh3d || typeof document === 'undefined') return;
-    var dsEl = document.querySelectorAll('[data-h3d]');
-    Object.keys(VIEW).forEach(function (k) { if (!document.body.contains(VIEW[k].el)) { VIEW[k].v.huy(); delete VIEW[k]; } });
-    Array.prototype.forEach.call(dsEl, function (el) {
-      var loai = el.getAttribute('data-h3d'), bai = el.getAttribute('data-bai');
-      var canh = bai ? HAM.hinh3d.canhEtabs(a.state, a.kq, bai) : canhCho(loai, a);
-      var khoa = loai + (bai || '');
-      if (!canh) return;
-      var ghi = canh.thieu && canh.thieu.length ? 'Kích thước minh hoạ (chưa nhập ' + canh.thieu.join(', ') + ')' : '';
-      if (VIEW[khoa] && VIEW[khoa].el === el) { VIEW[khoa].v.capNhat(canh); }
-      else {
-        if (VIEW[khoa]) VIEW[khoa].v.huy();
-        VIEW[khoa] = { el: el, v: CC1.hinh3d.tao(el, canh, { cao: Number(el.getAttribute('data-cao')) || 440 }) };
-      }
-      var g = el.nextElementSibling && el.nextElementSibling.classList && el.nextElementSibling.classList.contains('h3d-ghi') ? el.nextElementSibling : null;
-      if (!g) { g = document.createElement('p'); g.className = 'hint h3d-ghi'; el.parentNode.insertBefore(g, el.nextSibling); }
-      g.textContent = ghi;
-    });
   }
 
   TRANG['tong-hop'] = {
@@ -231,7 +212,7 @@
     },
     'nap-mau-chung': function (el, a) { var mb = a.state.chung.mb; a.state.chung = HAM.chungMau(); if (mb) a.state.chung.mb = mb; a.capNhat(true); },
     'h3d-xem': function (el, a) {
-      var v = VIEW['tong-quan'], id = el.getAttribute('data-nhom');
+      var v = VIEW['tong-quan|'], id = el.getAttribute('data-nhom');
       var dau = { tuong: 'tuong-', chong: a.state.bienPhap === 'bottom-up' ? 'sho-' : 'san-', kp: 'kp-', san: 'san-', day: 'day' }[id];
       if (!v || !dau) return;
       var c = HAM.hinh3d.canhHoDao(a.state, a.kq), k = c.khoi.filter(function (x) { return x.id && x.id.indexOf(dau) === 0; })[0];
@@ -276,7 +257,6 @@
     },
     sauKhoiDong: function (a) { if (a.state.bienPhap && !/^#/.test(location.hash)) a.chuyenTrang('du-an'); }
   });
-  var veKqGoc = app.veKetQua;
-  app.veKetQua = function () { veKqGoc.apply(app, arguments); try { gan3d(app); } catch (e) { if (globalThis.console) console.error(e); } };
+  if (CC1.hinh3d) VIEW = HAM.hinh3dXem = CC1.hinh3d.gan(app, function (loai, el) { return canhCho(loai, el, app); });
   HAM.app = app.khoiDong();
 })(globalThis.HAM, globalThis.CC1);

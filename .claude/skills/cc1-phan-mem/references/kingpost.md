@@ -44,3 +44,4 @@ Chi tiết: `kingpost/docs/01-phan-tich-excel.md` (rà soát, nguồn tiêu chu�
 - Bảng 7 TCVN: chữ I/H quanh trục yếu là loại c (đọc theo CHÚ THÍCH 2 – trục ghi trên hình là trục mà mặt phẳng tính vuông góc).
 - Mô hình thật có tiết diện Section Designer (vd `H350X350GC` – H gia cường) → phải khai bảng tay (kích thước H gốc + đặc trưng ETABS); góc trục cục bộ cột bất kỳ (0–175°).
 - File .EDB là nhị phân riêng của CSI (chỉ ảnh thu nhỏ PNG đọc được) – mọi số liệu phải qua ETABS API.
+- Hình 3D (2026-12-14): `js/hinh-3d-kp.js` (KP.canh3d) ở trang Kết quả – cây theo x, y của cầu nối (bản cũ không có x, y → lưới minh hoạ 6 m, có ghi chú), màu = tỷ số lớn nhất theo (label, story) qua mọi giai đoạn.

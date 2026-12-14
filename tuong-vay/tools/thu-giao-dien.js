@@ -35,6 +35,14 @@ const url = 'file://' + path.join(__dirname, '..', 'index.html');
   assert.strictEqual(soHinh, 5, 'đủ 5 biểu đồ (M, Q, N, nứt ngắn hạn, nứt dài hạn)');
   const soHang = await pg.locator('#vung-ket-qua table tbody tr').count();
   assert.ok(soHang >= 80, 'bảng đủ 80 nút: ' + soHang);
+  // hình 3D: canvas có vẽ, đổi chế độ tô màu theo vết nứt
+  await pg.waitForSelector('[data-h3d="tv"] canvas'); await pg.waitForTimeout(500);
+  const demMau = () => pg.$eval('[data-h3d="tv"] canvas', (cv) => { const c = document.createElement('canvas'); c.width = 160; c.height = 100; const x = c.getContext('2d'); x.drawImage(cv, 0, 0, 160, 100); const d = x.getImageData(0, 0, 160, 100).data, m = new Set(); for (let i = 0; i < d.length; i += 4) m.add((d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4)); return m.size; });
+  assert.ok(await demMau() > 8, 'hình 3D tường vây trống');
+  await (await pg.$('[data-h3d="tv"]')).screenshot({ path: path.join(ra, '3d-max.png') });
+  await pg.selectOption('[data-bind="hien3d.cheDo"]', 'nut'); await pg.waitForTimeout(400);
+  await (await pg.$('[data-h3d="tv"]')).screenshot({ path: path.join(ra, '3d-nut.png') });
+  await pg.selectOption('[data-bind="hien3d.cheDo"]', 'max');
 
   // chuyển chế độ Excel, xem số liệu đổi
   await pg.click('[data-trang="vat-lieu"]');

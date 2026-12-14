@@ -17,3 +17,6 @@ Phần dùng chung cho mọi module (lộ trình: `.claude/skills/cc1-phan-mem/r
 1. Chuyển móng cẩu tháp sang `nen-tang/` (css, vendor, `CC1.word` thay phần đầu `thuyet-minh.js`), so thuyết minh Word từng byte với bản cũ.
 2. Đưa địa chất (`bang-tra` phần địa chất, `mau-dia-chat`, `dia-chat.js`) vào `nen-tang/du-lieu/`.
 3. Vỏ Electron chung: màn hình chọn module, cầu nối ETABS `desktop/etabs` dùng chung, giấy phép `modules[]`, một bộ cài.
+
+## Hình 3D (`js/hinh-3d.js`, three.js r160 trong `vendor/`)
+`CC1.hinh3d.tao(el, canh)` vẽ cảnh mô tả bằng số liệu (hộp, thanh thép hình, tấm, trụ, lăng trụ, đường, chữ) với xoay / dời / phóng to, góc nhìn chuẩn, bật tắt lớp, bấm xem số liệu và thang màu hệ số sử dụng. `CC1.hinh3d.gan(app, layCanh)` tự dựng mọi ô `<div data-h3d="…">` sau mỗi lần tính lại. Hình chỉ hiển thị trên màn hình (không đưa vào Word / Excel). Thư viện three.js giấy phép MIT (`vendor/three-LICENSE.txt`).

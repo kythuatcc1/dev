@@ -6,6 +6,7 @@
  *   { loai:'tam',   diem:[[x,y,z],...] }                                 tấm phẳng (đa giác lồi)
  *   { loai:'tru',   a, b, D }                                            trụ tròn (cọc)
  *   { loai:'duong', diem:[[x,y,z],...] }                                 đường gấp khúc
+ *   { loai:'lang',  day:[[x,y],...], z0, z1 }                            lăng trụ đứng đáy đa giác (đài móng)
  *   { loai:'chu',   vt:[x,y,z], text, co }                               nhãn chữ
  * Thuộc tính chung: id, ten, info (chuỗi hoặc mảng dòng), lop, mau ('#rrggbb'),
  *   giaTri (hệ số sử dụng → màu theo thang), trongSuot (0..1 = độ đục), vien (true: vẽ cạnh).
@@ -14,6 +15,7 @@
  * CC1.hinh3d.tao(el, canh, tuyChon) → { capNhat(canh), nhin(huong), chon(id), huy() }
  *   canh = { khoi:[...], lop:[{id,ten,hien}], thang:{ten,max}|null, tieuDe, khoa }
  *     khoa: chuỗi nhận dạng hình học – đổi khoa thì camera tự vừa khung lại, giữ khoa thì giữ góc nhìn khi cập nhật màu / số liệu.
+ *     vungNhin: {min:[x,y,z], max:[x,y,z]} – vùng camera vừa khung lúc đầu và khi bấm 3D / Trên / Trước / Bên (nút "Vừa khung" xem toàn bộ).
  *   khối có mo:{trang,nhan} → khung thông tin hiện nút data-trang (ứng dụng tự chuyển trang).
  *   tuyChon = { cao (px, mặc định 440), khiChon(khoi) }
  */
@@ -56,6 +58,7 @@
       }, []);
       case 'thanh': case 'tru': return [k.a, k.b];
       case 'tam': case 'duong': return k.diem || [];
+      case 'lang': return (k.day || []).reduce(function (ds, p) { return ds.concat([[p[0], p[1], k.z0], [p[0], p[1], k.z1]]); }, []);
       case 'chu': return [k.vt];
       default: return [];
     }
@@ -141,8 +144,9 @@
 
   function nap() {
     if (g.THREE) return Promise.resolve(g.THREE);
-    var nap1 = CC1.ui && CC1.ui.napScript;
-    if (!nap1) return Promise.reject(new Error('Thiếu CC1.ui.napScript'));
+    var nap1 = (CC1.ui && CC1.ui.napScript) || function (src) {
+      return new Promise(function (ok, loi) { var sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = function () { loi(new Error('Không nạp được ' + src)); }; document.head.appendChild(sc); });
+    };
     return nap1(DUONG_DAN_THREE).then(function () { return g.THREE; });
   }
 
@@ -175,7 +179,9 @@
         if (renderer) { donNhom(); renderer.dispose(); renderer.forceContextLoss && renderer.forceContextLoss(); }
         el.innerHTML = '';
       },
-      sanSang: null
+      sanSang: null,
+      // để thử nghiệm: hộp bao (toạ độ three) và khoảng cách camera
+      trangThai: function () { var b = nhom && bao3(); return { r: dk.r, theta: dk.theta, phi: dk.phi, aspect: cam && cam.aspect, min: b && b.min.toArray(), max: b && b.max.toArray() }; }
     };
     canhHien = canh;
 
@@ -286,6 +292,12 @@
           var vp = p.concat([p[0]]);
           o.add(new T.Line(new T.BufferGeometry().setFromPoints(vp), new T.LineBasicMaterial({ color: 0x33403a, transparent: true, opacity: 0.45 })));
         }
+      } else if (k.loai === 'lang') {
+        if (!(k.day && k.day.length >= 3 && k.z1 > k.z0)) return null;
+        var sh = new T.Shape(k.day.map(function (q) { return new T.Vector2(q[0], q[1]); }));
+        var gl = new T.ExtrudeGeometry(sh, { depth: k.z1 - k.z0, bevelEnabled: false });
+        gl.applyMatrix4(new T.Matrix4().set(1, 0, 0, 0, 0, 0, 1, k.z0, 0, -1, 0, 0, 0, 0, 0, 1));   // (x, y, z) kỹ thuật → three
+        o = new T.Mesh(gl, vatLieu(k)); vien(gl, o, k);
       } else if (k.loai === 'duong') {
         var pd = (k.diem || []).map(v3);
         if (pd.length < 2) return null;
@@ -402,19 +414,37 @@
       return co ? box : null;
     }
 
-    function vua(datLai) {
-      var box = bao3();
+    function vua(datLai, toanBo) {
+      var box = bao3(), vn = !toanBo && canhHien && canhHien.vungNhin;
+      if (vn) box = new T.Box3().setFromPoints([v3(vn.min), v3(vn.max)]);
       if (!box) { ve(); return; }
-      box.getCenter(goc);
-      var size = box.getSize(new T.Vector3()).length();
-      dk.r = Math.max(0.5 * size / Math.sin(cam.fov * Math.PI / 360) * 0.78, 1);
-      cam.near = dk.r / 500; cam.far = dk.r * 20; cam.updateProjectionMatrix();
       if (datLai) { dk.theta = 0.65; dk.phi = 1.05; }
+      box.getCenter(goc);
+      // khoảng cách vừa khít: chiếu 8 góc hộp bao lên hệ trục camera (phải u, lên v, hướng nhìn w)
+      var sp = Math.sin(dk.phi), huong = new T.Vector3(sp * Math.sin(dk.theta), Math.cos(dk.phi), sp * Math.cos(dk.theta));
+      var w = huong.clone().negate(), len0 = Math.abs(w.y) > 0.999 ? new T.Vector3(0, 0, -1) : new T.Vector3(0, 1, 0);
+      var u = new T.Vector3().crossVectors(w, len0).normalize(), v = new T.Vector3().crossVectors(u, w).normalize();
+      var tanV = Math.tan(cam.fov * Math.PI / 360), tanH = tanV * cam.aspect, d = 1, q = new T.Vector3();
+      // dùng đỉnh thật của các khối đang hiện (hộp bao quá thừa với mặt đất mỏng + cọc mảnh)
+      var diem = [];
+      if (vn) for (var c8 = 0; c8 < 8; c8++) diem.push(new T.Vector3(c8 & 1 ? box.max.x : box.min.x, c8 & 2 ? box.max.y : box.min.y, c8 & 4 ? box.max.z : box.min.z));
+      else nhom.traverse(function (o) {
+        if (!(o.isMesh || o.isLine) || (o.parent && o.parent.isMesh) || !o.geometry || !o.geometry.attributes.position) return;
+        for (var pp = o; pp; pp = pp.parent) if (pp.visible === false) return;
+        var pa = o.geometry.attributes.position, buoc = Math.max(1, Math.floor(pa.count / 400));
+        for (var k = 0; k < pa.count; k += buoc) diem.push(q.fromBufferAttribute(pa, k).applyMatrix4(o.matrixWorld).clone());
+      });
+      diem.forEach(function (x) {
+        var p = x.sub(goc), pw = p.dot(w);
+        d = Math.max(d, -pw + Math.abs(p.dot(u)) / tanH, -pw + Math.abs(p.dot(v)) / tanV);
+      });
+      dk.r = d * 1.06;
+      cam.near = dk.r / 500; cam.far = dk.r * 20; cam.updateProjectionMatrix();
       ve();
     }
 
     function datHuong(h) {
-      if (h === 'vua') return vua(false);
+      if (h === 'vua') return vua(false, true);
       if (h === 'tren') { dk.phi = 0.0005; dk.theta = 0; }
       else if (h === 'truoc') { dk.phi = Math.PI / 2; dk.theta = 0; }
       else if (h === 'ben') { dk.phi = Math.PI / 2; dk.theta = Math.PI / 2; }
@@ -518,8 +548,36 @@
     return api;
   }
 
+  /** Gắn hình 3D tự động vào ứng dụng CC1.taoUngDung: sau mỗi lần vẽ kết quả, mọi ô <div data-h3d="loai" [data-cao] [data-bai]>
+   *  được dựng / cập nhật bằng layCanh(loai, el) (trả null → bỏ qua). Ô nằm ở phần nhập (vẽ lại ít) nên góc nhìn được giữ.
+   *  Ghi chú dưới hình: canh.ghiChu, hoặc canh.thieu (danh sách số liệu chưa nhập → kích thước minh hoạ). Trả sổ { khoá: {el, v} }. */
+  function gan(app, layCanh) {
+    var so = {};
+    function chay() {
+      if (typeof document === 'undefined') return;
+      Object.keys(so).forEach(function (k) { if (!document.body.contains(so[k].el)) { so[k].v.huy(); delete so[k]; } });
+      Array.prototype.forEach.call(document.querySelectorAll('div[data-h3d]'), function (el) {
+        var loai = el.getAttribute('data-h3d'), khoa = loai + '|' + (el.getAttribute('data-bai') || '');
+        var canh = layCanh(loai, el);
+        if (!canh) return;
+        if (so[khoa] && so[khoa].el === el) so[khoa].v.capNhat(canh);
+        else {
+          if (so[khoa]) so[khoa].v.huy();
+          so[khoa] = { el: el, v: tao(el, canh, { cao: Number(el.getAttribute('data-cao')) || 440 }) };
+        }
+        var ghi = canh.ghiChu || (canh.thieu && canh.thieu.length ? 'Kích thước minh hoạ (chưa nhập ' + canh.thieu.join(', ') + ')' : '');
+        var g = el.nextElementSibling && el.nextElementSibling.classList.contains('h3d-ghi') ? el.nextElementSibling : null;
+        if (!g) { g = document.createElement('p'); g.className = 'hint h3d-ghi'; el.parentNode.insertBefore(g, el.nextSibling); }
+        g.textContent = ghi;
+      });
+    }
+    var goc = app.veKetQua;
+    app.veKetQua = function () { goc.apply(app, arguments); try { chay(); } catch (e) { if (g.console) console.error(e); } };
+    return so;
+  }
+
   CC1.hinh3d = {
-    tao: tao, nap: nap, mauTheoHeSo: mauTheoHeSo, hopBao: hopBao,
+    tao: tao, gan: gan, nap: nap, mauTheoHeSo: mauTheoHeSo, hopBao: hopBao,
     trucThanh: trucThanh, hopTietDien: hopTietDien, MAU_CHUA_CO: MAU_CHUA_CO
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = CC1.hinh3d;

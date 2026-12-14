@@ -5,7 +5,7 @@
 - Module muốn cắm vào host phải tách UI dùng lại được, nhận tiền tố đường dẫn state (`P`) – mẫu: `on-dinh-day/js/giao-dien.js`, `xuat/excel.js`, `bao-cao/thuyet-minh.js` (chuong).
 - Bước chưa gộp: `buocNgoai[id] = {xong, ketQua}` đưa vào Word/Excel. Hướng dẫn là bản nháp chờ người dùng duyệt.
 - Cạm bẫy: `HAM.bai.*.trang` phải là getter (giao-dien.js cần trình duyệt, test Node không nạp); `HAM.macDinhUngDung` cần `HAM.bai` đã đăng ký; Excel kiểm bằng LibreOffice tính lại.
-- Chưa làm: tường vây/kingpost thành bài thật (cần refactor UI theo tiền tố), hệ chống + sàn thao tác (Excel cũ), semi/top-down, .exe.
+- Còn lại (12/2026): tường vây / kingpost vẫn là module riêng (bước ngoài); top-down 6 bước giữ chỗ; .exe chưa có CC1 Hầm / Ổn định đáy; hướng dẫn bước là bản nháp chờ duyệt.
 
 ## Cập nhật 2026-12-04 – bài semi top-down gộp thật
 - Bài: `ham/js/bai/ea-san.js` (nhiều sàn: EA = N·L/Δ·γ; tải xe), `plaxis-tuong.js` (Ux ≤ H/mẫu, ΣMsf, anchor), `ttgh2-dam.js` (7 tiết diện: nứt + võng). Lõi `js/calc/{vat-lieu,san-chong,ttgh2,nhap-mo-hinh}.js`; cầu nối `js/cau-noi.js` (ETABS `san-doc`, PLAXIS `san`, mở .json); Word/Excel `js/xuat/bai-ttgh.js`.
@@ -33,3 +33,11 @@
 ## Kiểm tra lại toàn bộ Excel (2026-12-05)
 - `node ham/tools/kiem-tra-excel-toan-bo.js [ra]`: mỗi biện pháp (semi dùng trạng thái MD3-1 của `chay-toan-bo-md31.js`, đã export `trangThaiMd31`) → xuất workbook → LibreOffice tính lại → 0 ô lỗi, bảng 'Tong hop' khớp giá trị + kết luận phần mềm (khớp tên dòng, cho phép Excel bỏ phần '(dòng lớn nhất)'). Chạy sau mọi sửa công thức.
 - Cọc vây: Excel tính Mu đúng tại c (ô nhập 'c tại N', kiểm N(c) = N cọc), chỉ nội suy biểu đồ khi người dùng sửa N mà không sửa c.
+
+## Hình 3D (2026-12-14) – chỉ màn hình, không vào Word / Excel
+- Bộ vẽ chung `nen-tang/js/hinh-3d.js` (three r160 offline `nen-tang/vendor/three-0.160.1.min.js`). Cảnh Hầm: `ham/js/hinh-3d-ho-dao.js` (`HAM.hinh3d.canhHoDao / canhEtabs / nhomKiemTra / rutGonHinh`).
+- Mặt bằng hố đào ở `state.chung.mb` {dai, rong, dayTuong, luoiKP, loaiTuong, caoDoChong} – chỉ cho hình; trống → kích thước minh hoạ + ghi chú dưới hình.
+- Trang `tong-quan` (Tổng quan 3D): thẻ chỉ số + danh sách kiểm tra theo bộ phận (tường, hệ chống, kingpost, sàn, đáy) – bấm mở bước / "Xem 3D". `state.hien3d.nguon` = 'so-do' | 'etabs'.
+- Lấy ETABS (`thanh-doc`) lưu thêm `st.etabsTD.hinh` (thanh + vỏ gọn) → khung "Mô hình ETABS đã lấy" trong bước và chế độ ETABS ở tổng quan; màu theo heSoSd khớp TÊN dòng.
+- Hệ số tomTat → hệ số sử dụng: chiều so sánh (≤ / ≥) không ghi trong tomTat (ΣMsf ≥ yêu cầu cũng có gh:true) → chọn tỷ số khớp kết luận đạt / không đạt (`heSoTomTat`).
+- Thử: `node ham/tools/thu-giao-dien-3d.js [ảnh]` (đếm màu canvas, bấm "Xem 3D", nạp MD3-1 qua localStorage rồi reload).

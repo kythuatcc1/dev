@@ -53,3 +53,10 @@ module = {
 
 ## Khi người dùng giao module mới
 Hỏi: (a) file Excel / tiêu chuẩn gốc, (b) đầu vào – đầu ra – thuyết minh mẫu, (c) có cần ETABS / bản vẽ không, (d) dùng chung dữ liệu nào. Làm theo `references/quy-trinh-va-kiem-thu.md`: trích dữ liệu Excel → công thức + test khớp Excel → giao diện → thuyết minh → đóng gói.
+
+## Hình 3D dùng chung (2026-12-14)
+- `nen-tang/js/hinh-3d.js` → `CC1.hinh3d`: `tao(el, canh, {cao, khiChon})`, `gan(app, layCanh)` (bọc `app.veKetQua`, dựng mọi `<div data-h3d="loai" data-cao>`; ô đặt ở phần NHẬP để không bị vẽ lại mỗi lần gõ → giữ góc nhìn), hàm thuần `mauTheoHeSo / hopBao / trucThanh / hopTietDien` (test Node).
+- Cảnh = số liệu thuần: khối `hop | thanh (tiet H/chuNhat/tron, goc theo trục ETABS) | tam | tru | lang (lăng trụ đa giác) | duong | chu`; `giaTri` → màu (xanh → vàng → cam ≤ 1 → đỏ > 1, xám = chưa có); `mo:{trang}` → nút mở trang; `khoa` giữ góc nhìn; `vungNhin` cho vật dài (cọc).
+- Trục: kỹ thuật z lên → three (x, z, −y). Vừa khung theo ĐỈNH thật của hình (hộp bao quá thừa); khối mới dựng phải `updateMatrixWorld(true)` trước khi đo.
+- three nạp lười qua `CC1.ui.napScript` (module không có ha-tang dùng loader dự phòng). Bản UMD r160 in console.warn → đã bỏ dòng đó trong file vendor.
+- Module dùng: Hầm (`ham/js/hinh-3d-ho-dao.js`), Kingpost (`kingpost/js/hinh-3d-kp.js`, trang Kết quả), Tường vây (`tuong-vay/js/hinh-3d-tv.js`, trang Kết quả, tô theo uốn / nứt / lớn nhất), Móng cẩu tháp (`mong-cau-thap/js/hinh-3d-mct.js`, trang B; app riêng nên gắn qua đối tượng đệm `{veKetQua}`).

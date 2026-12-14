@@ -13,7 +13,10 @@ const GOC = path.join(__dirname, '..', '..');
 const LOAI = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' };
 const fileKq = process.argv[2] || (() => {
   const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'kp-ui-')), 'ket-qua-mau.json');
-  fs.writeFileSync(f, JSON.stringify({ ok: true, ketQua: require('../tests/mau-ket-qua-etabs.js') }));
+  // thêm toạ độ cây như cầu nối bản mới (x, y) để thử hình 3D đúng vị trí
+  const mau = JSON.parse(JSON.stringify(require('../tests/mau-ket-qua-etabs.js'))), XY = { C1: [0, 0], C2: [8, 0], C3: [8, 6] };
+  mau.cot.forEach((c) => { c.x = XY[c.label][0]; c.y = XY[c.label][1]; });
+  fs.writeFileSync(f, JSON.stringify({ ok: true, ketQua: mau }));
   return f;
 })();
 const thuMucAnh = process.argv[3];
@@ -49,6 +52,12 @@ may.listen(0, '127.0.0.1', async () => {
       assert.ok(!(await pg.$('#content .alert-fail')), 'trang ' + id + ' có báo lỗi: ' + (await pg.textContent('#content')).slice(0, 300));
       if (thuMucAnh) await pg.screenshot({ path: path.join(thuMucAnh, 'ui-' + id + '.png'), fullPage: true });
     }
+    // hình 3D ở trang kết quả: canvas có vẽ, bấm "Trên" không lỗi
+    await pg.click('[data-trang="ket-qua"]');
+    await pg.waitForSelector('[data-h3d="kp"] canvas'); await pg.waitForTimeout(500);
+    const soMau = await pg.$eval('[data-h3d="kp"] canvas', (cv) => { const c = document.createElement('canvas'); c.width = 160; c.height = 100; const x = c.getContext('2d'); x.drawImage(cv, 0, 0, 160, 100); const d = x.getImageData(0, 0, 160, 100).data, m = new Set(); for (let i = 0; i < d.length; i += 4) m.add((d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4)); return m.size; });
+    assert.ok(soMau > 6, 'hình 3D kingpost trống');
+    if (thuMucAnh) await (await pg.$('[data-h3d="kp"]')).screenshot({ path: path.join(thuMucAnh, 'ui-3d.png') });
     // thêm một hình minh hoạ vào mục 3.2 rồi xuất Word có hình
     await pg.click('[data-trang="noi-dung"]');
     const png = path.join(os.tmpdir(), 'kp-hinh-thu.png');

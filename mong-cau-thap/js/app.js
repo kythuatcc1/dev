@@ -746,7 +746,8 @@
           dong('Sức chịu tải của cọc khi chịu kéo (N<sub>t,d</sub>)', "<i>Q</i><sub>a</sub>' =", S && S.hopLe ? so(-S.Ntd) : '–', 'kN')
         : oNhapSo('coc.Qa', 'Sức chịu tải của cọc khi chịu nén', '<i>Q</i><sub>a</sub> =', 'kN') +
           oNhapSo('coc.QaKeo', 'Sức chịu tải của cọc khi chịu kéo (nhập độ lớn)', "<i>Q</i><sub>a</sub>' =", 'kN');
-      return '<section class="card"><h2>Sức chịu tải của cọc</h2><div class="params">' +
+      return '<section class="card"><h2>Hình 3D móng cẩu tháp</h2><div data-h3d="mct" data-cao="460"></div></section>' +
+        '<section class="card"><h2>Sức chịu tải của cọc</h2><div class="params">' +
         oChon('coc.nguonQa', [{ v: 'tu-dong', t: 'Tự động – lấy từ phần sức chịu tải cọc' }, { v: 'nhap', t: 'Nhập tay' }],
           'Nguồn số liệu Q<sub>a</sub>, Q<sub>a</sub>\'', '', '', false, true) +
         khoiQa +
@@ -2568,7 +2569,11 @@
     if (el) el.innerHTML = khungEtabs(trangHienTai) + TRANG[trangHienTai].ketQua();
     veDanhMuc();
     $('#brand-sub').textContent = [state.duAn.ten, state.duAn.hangMuc].filter(Boolean).join(' · ');
+    if (hinh3d) hinh3d.veKetQua();   // dựng / cập nhật ô 3D (data-h3d) sau khi tính lại
   }
+  // Hình 3D móng (chỉ màn hình): gắn bằng bộ vẽ dùng chung qua một đối tượng đệm có veKetQua
+  var hinh3d = globalThis.CC1 && CC1.hinh3d && MCT.canh3d ? { veKetQua: function () {} } : null;
+  if (hinh3d) CC1.hinh3d.gan(hinh3d, function (loai) { return loai === 'mct' && tatCa ? MCT.canh3d(state, tatCa) : null; });
 
   function chuyenTrang(id) {
     if (!TRANG[id]) return;
