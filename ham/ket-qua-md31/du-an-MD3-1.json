@@ -34,6 +34,9 @@
    "e": 0.57
   }
  },
+ "hien3d": {
+  "nguon": "so-do"
+ },
  "bai": {
   "on-dinh-day": {
    "phienBan": 1,
@@ -272,6 +275,7 @@
    "gammaQ": 1.2,
    "psi": 0.3,
    "heSoTuoi": 1,
+   "tuoiNgay": "",
    "tuoiBT": "Bê tông dầm đủ tuổi (mẫu Excel TTGH2)",
    "tai": [
     {
@@ -298,6 +302,8 @@
    "doAm": "Lớn hơn 75",
    "tenDam": "D1",
    "nguon": "mẫu bảng tính TTGH2 CC1",
+   "acrcDai": 0.3,
+   "acrcNgan": 0.4,
    "tiet": [
     {
      "ten": "Sup,L",
@@ -4758,6 +4764,16 @@
     ]
    }
   },
+  "tuong-vay": {
+   "ketQua": null,
+   "nguon": "",
+   "layLuc": ""
+  },
+  "kingpost": {
+   "ketQua": null,
+   "nguon": "",
+   "layLuc": ""
+  },
   "kt-dam": {
    "betong": "B22.5",
    "thep": "CB400-V",
@@ -5071,7 +5087,8 @@
      "P": 598.6,
      "M2": 100,
      "M3": 100,
-     "fy": 325
+     "fy": 325,
+     "e0": 1
     }
    ]
   },

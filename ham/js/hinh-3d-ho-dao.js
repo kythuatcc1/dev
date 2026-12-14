@@ -11,9 +11,9 @@
 
   // bài → bộ phận trên hình
   var NHOM = [
-    { id: 'tuong', ten: 'Tường vây', bai: ['cu-larsen', 'coc-vay', 'plaxis-tuong', 'chuyen-vi-tuong'] },
+    { id: 'tuong', ten: 'Tường vây', bai: ['tuong-vay', 'cu-larsen', 'coc-vay', 'plaxis-tuong', 'chuyen-vi-tuong'] },
     { id: 'chong', ten: 'Hệ chống / shoring', bai: ['he-chong-thep', 'he-chong-semi', 'lien-ket-chong', 'lien-ket-semi', 'san-thao-tac', 'nen-coppha'] },
-    { id: 'kp', ten: 'Kingpost và cọc', bai: ['coc-kingpost', 'dau-coc', 'lien-ket-kingpost', 'lien-ket-bctt'] },
+    { id: 'kp', ten: 'Kingpost và cọc', bai: ['kingpost', 'coc-kingpost', 'dau-coc', 'lien-ket-kingpost', 'lien-ket-bctt'] },
     { id: 'san', ten: 'Sàn, dầm làm chống', bai: ['kt-dam', 'kt-san', 'ttgh1-dam', 'ttgh2-dam', 'gia-cuong-dam', 'xuyen-thung', 'pmh-san', 'ea-san', 'to-hop-tai'] },
     { id: 'day', ten: 'Đáy hố đào', bai: ['on-dinh-day'] }
   ];

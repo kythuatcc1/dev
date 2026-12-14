@@ -39,8 +39,9 @@ may.listen(0, '127.0.0.1', async () => {
     console.log(k1.join(' '));
     await pg.click('[data-trang="b-tuong-vay"]');
     await chup('5-tuong-vay');
-    await pg.check('[data-bind="buocNgoai.tuong-vay.xong"]');
-    await pg.fill('[data-bind="buocNgoai.tuong-vay.ketQua"]', 'Thép, cắt, nứt tường vây đạt (module Tường vây).');
+    // bước Tường vây là bài gộp lõi module (thử đầy đủ ở thu-giao-dien-module.js); chưa có số liệu module trên máy → báo, vẫn "chưa đủ số liệu"
+    await pg.click('[data-action="tuong-vay-lay-may"]');
+    assert.match(await pg.textContent('#content'), /chưa lấy kết quả module Tường vây/);
     await pg.click('[data-trang="tong-hop"]');
     await chup('6-tong-hop');
     const [d1] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-action="xuat-tm"]')]);

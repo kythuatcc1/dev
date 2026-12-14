@@ -72,6 +72,10 @@ async function luot(ten, envThem) {
     assert.ok(mau > 4, ten + ': 3D tổng quan không vẽ (' + mau + ' màu)');
     ok(ten + ': Tổng quan 3D vẽ được (' + mau + ' nhóm màu)');
     if (thuMucAnh) await pg.screenshot({ path: path.join(thuMucAnh, 'vo-' + ten + '-ham.png') });
+    // bài gộp Tường vây / Kingpost: lõi module nạp động từ ../tuong-vay/js, ../kingpost/js, ../mong-cau-thap/js (phải có trong gói)
+    const nap = await pg.evaluate(() => Promise.all([HAM.moduleNgoai.napLoi('tv'), HAM.moduleNgoai.napLoi('kp')]).then(() => 'ok', (e) => e.message));
+    assert.strictEqual(nap, 'ok', ten + ': nạp lõi module – ' + nap);
+    ok(ten + ': nạp được lõi tính Tường vây, Kingpost trong CC1 Hầm');
 
     // bước ngoài "Tường vây": nút "Mở module riêng" phải mở module trong cùng cửa sổ (không ra trình duyệt ngoài)
     await pg.evaluate(() => { const a = document.querySelector('[data-trang="b-tuong-vay"]'); if (a) a.click(); });

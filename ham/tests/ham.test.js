@@ -10,7 +10,13 @@ for (const f of ['mac-dinh', 'calc/thuy-luc', 'calc/tinh-ung-dung', 'hinh', 'gia
 }
 globalThis.CC1.etabs = { coChuongTrinh: () => false };
 for (const f of ['data/he-so-phi-e', 'data/thep', 'calc/tiet-dien', 'calc/on-dinh', 'calc/kiem-tra']) require('../../kingpost/js/' + f + '.js');
-for (const f of ['data/bctt-md31', 'bien-phap', 'bai/on-dinh-day', 'calc/vat-lieu', 'calc/san-chong', 'calc/ttgh2', 'calc/ttgh1', 'calc/lien-ket', 'calc/nhap-mo-hinh', 'cau-noi', 'bai/ea-san', 'bai/plaxis-tuong', 'bai/to-hop-tai', 'bai/ttgh2-dam', 'bai/ttgh1-dam', 'bai/xuyen-thung', 'bai/pmh-san', 'bai/lien-ket-kingpost', 'calc/bo-sung', 'bai/coc-kingpost', 'bai/gia-cuong-dam', 'bai/chuyen-vi-tuong', 'bai/lien-ket-bctt', 'calc/kiem-tra-ck', 'bai/kiem-tra-ck', 'calc/bottom-up', 'bai/bottom-up', 'mac-dinh', 'tinh', 'xuat/thuyet-minh', 'xuat/bai-ttgh', 'xuat/bai-ttgh1', 'xuat/bai-lien-ket', 'xuat/bai-bo-sung', 'xuat/bai-kt-ck', 'xuat/bai-bottom-up', 'xuat/excel']) require('../js/' + f + '.js');
+// lõi tính module Tường vây, Kingpost (bài gộp "tuong-vay", "kingpost"; trình duyệt nạp khi cần qua HAM.moduleNgoai.napLoi)
+globalThis.MCT = globalThis.MCT || {};
+['data/bang-tra', 'data/mau-dia-chat', 'calc/dia-chat'].forEach((f) => require(`../../mong-cau-thap/js/${f}.js`));
+require('../../kingpost/js/mac-dinh.js');
+['vat-lieu', 'chieu-dai', 'tinh-tat-ca', 'etabs-nhap', 'dung-trang-thai', 'tinh-ung-dung'].forEach((f) => require(`../../kingpost/js/calc/${f}.js`));
+['data/vat-lieu', 'data/mau-md3-1', 'mac-dinh', 'calc/vat-lieu', 'calc/thep', 'calc/nut', 'calc/tinh-tat-ca'].forEach((f) => require(`../../tuong-vay/js/${f}.js`));
+for (const f of ['data/bctt-md31', 'bien-phap', 'bai/on-dinh-day', 'calc/vat-lieu', 'calc/san-chong', 'calc/ttgh2', 'calc/ttgh1', 'calc/lien-ket', 'calc/nhap-mo-hinh', 'cau-noi', 'bai/ea-san', 'bai/plaxis-tuong', 'bai/to-hop-tai', 'bai/ttgh2-dam', 'bai/ttgh1-dam', 'bai/xuyen-thung', 'bai/pmh-san', 'bai/lien-ket-kingpost', 'calc/bo-sung', 'bai/coc-kingpost', 'bai/gia-cuong-dam', 'bai/chuyen-vi-tuong', 'bai/lien-ket-bctt', 'bai/module-ngoai', 'calc/kiem-tra-ck', 'bai/kiem-tra-ck', 'calc/bottom-up', 'bai/bottom-up', 'mac-dinh', 'tinh', 'xuat/thuyet-minh', 'xuat/bai-ttgh', 'xuat/bai-ttgh1', 'xuat/bai-lien-ket', 'xuat/bai-bo-sung', 'xuat/bai-kt-ck', 'xuat/bai-bottom-up', 'xuat/excel']) require('../js/' + f + '.js');
 const HAM = globalThis.HAM;
 
 function trangThai() { const s = HAM.macDinhUngDung(); s.bienPhap = 'bottom-up'; s.chung = HAM.chungMau(); return s; }
@@ -18,7 +24,15 @@ function trangThai() { const s = HAM.macDinhUngDung(); s.bienPhap = 'bottom-up';
 function duSoLieuBU(s) {
   const p = s.bai['plaxis-tuong']; p.H = 14; p.msfYc = 1.4;
   p.rows = HAM.calc.nhapMoHinh.plaxisTuSan({ giaiDoan: [], phase: [{ ma: 'P1', ux: [{ uxMax: -0.0300 }], msf: 1.8, neo: [{ ten: 'T1', F: 150 }] }] }).phase;
-  s.bai['lien-ket-chong'].u[0].n = 9; return s;
+  s.bai['lien-ket-chong'].u[0].n = 9;
+  // bài gộp module: dự án Tường vây mẫu MD3-1 (giới hạn nứt 0,4 / 0,3 mm để đạt) và Kingpost mẫu ETABS
+  const tv = JSON.parse(JSON.stringify(globalThis.TV.macDinh));
+  tv.soLieu.rows = globalThis.TV.data.mauMd31.map((r) => ({ z: r[0], Nmin: r[1], Nmax: r[2], Qmin: r[3], Qmax: r[4], Mmin: r[5], Mmax: r[6] }));
+  tv.tinh.aNgan = 0.4; tv.tinh.aDai = 0.3;
+  s.bai['tuong-vay'].ketQua = HAM.moduleNgoai.tomTatTV(tv);
+  const kp = globalThis.KP.macDinhUngDung(); globalThis.KP.calc.nhanKetQuaEtabs(kp, require('../../kingpost/tests/mau-ket-qua-etabs.js'));
+  s.bai.kingpost.ketQua = HAM.moduleNgoai.tomTatKP(kp);
+  return s;
 }
 function docXml(buf) {
   const eocd = buf.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
@@ -59,11 +73,11 @@ test('thuyết minh Word: bản nháp có cảnh báo, bản đủ thì không',
   const s = trangThai();
   let buf = Buffer.from(await globalThis.docx.Packer.toBuffer(HAM.xuat.thuyetMinh(s, HAM.tinhTatCa(s), { hinh: {} })));
   let t = docXml(buf);
-  assert.match(t, /BẢN NHÁP/); assert.match(t, /Cát sôi/); assert.match(t, /Chưa thực hiện kiểm tra bước này/);
+  assert.match(t, /BẢN NHÁP/); assert.match(t, /Cát sôi/); assert.match(t, /chưa lấy kết quả module Tường vây/);
   duSoLieuBU(s);
   for (const b of HAM.bienPhap['bottom-up'].buoc) if (!b.bai && b.id !== 'du-lieu' && b.id !== 'tong-hop') s.buocNgoai[b.id] = { xong: true, ketQua: 'Kết quả riêng XYZ' };
   buf = Buffer.from(await globalThis.docx.Packer.toBuffer(HAM.xuat.thuyetMinh(s, HAM.tinhTatCa(s), { hinh: {} })));
-  t = docXml(buf); assert.doesNotMatch(t, /BẢN NHÁP/); assert.match(t, /Kết quả riêng XYZ/);
+  t = docXml(buf); assert.doesNotMatch(t, /BẢN NHÁP/); assert.match(t, /MODULE TƯỜNG VÂY/); assert.match(t, /Kingpost: ĐẠT/);
 });
 
 test('Excel chung: có sheet tổng hợp, dữ liệu chung, bài; công thức sống', async () => {

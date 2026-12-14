@@ -94,12 +94,12 @@
         mucDich: 'Từ mô hình PLAXIS các giai đoạn đào: chuyển vị tường ≤ [δ], hệ số ổn định tổng thể ΣMsf, lực vào hệ chống.',
         soLieu: ['Mô hình PLAXIS 2D các mặt cắt, các giai đoạn đào và lắp chống'], cacBuoc: ['Nhập Ux lớn nhất và ΣMsf từng giai đoạn.', 'Lực neo / chống từng tầng dùng cho bài hệ chống.'],
         tieuChuan: ['TCVN 9362:2012; hồ sơ dự án'], luuY: ['Tân Phong MC 1-1: Ux lớn nhất 50,8 mm (cọc vây), 63,3 mm (cừ trái).'] } },
-      { id: 'tuong-vay', ten: 'Tường vây', bai: null, module: '../tuong-vay/', huongDan: {
+      { id: 'tuong-vay', ten: 'Tường vây', bai: 'tuong-vay', module: '../tuong-vay/', huongDan: {
         mucDich: 'Kiểm tra khả năng chịu lực của tường vây (thép chịu uốn, lực cắt, nứt) với nội lực lấy từ PLAXIS ở các giai đoạn đào.',
         soLieu: ['Mô hình PLAXIS 2D các giai đoạn đào (nội lực M, Q và lực dọc của tường)', 'Chiều dày tường, bề rộng tính, cấp độ bền bê tông, thép mặt trong / mặt ngoài, lớp bảo vệ', 'Lực dọc tường từ ETABS (nếu có)'],
         cacBuoc: ['Chạy phân tích PLAXIS các giai đoạn thi công; lấy nội lực bao (min / max) của từng giai đoạn.', 'Khai báo tiết diện tường và cốt thép từng đoạn theo chiều sâu.', 'Kiểm tra thép chịu uốn, khả năng chịu cắt, bề rộng vết nứt ngắn hạn và dài hạn.', 'Không đạt: tăng thép hoặc chiều dày tường, hoặc điều chỉnh giai đoạn đào / hệ chống.'],
         tieuChuan: ['TCVN 5574:2018 – Kết cấu bê tông và bê tông cốt thép'],
-        luuY: ['Đã có module "Tường vây" (nối PLAXIS); chưa gộp vào luồng này – kiểm tra ở module riêng rồi ghi kết quả vào phần dưới.'] } },
+        luuY: ['Lõi tính module "Tường vây" chạy ngay trong bước này: nhập số liệu, lấy nội lực PLAXIS / ETABS ở module Tường vây, rồi bấm "Lấy số liệu module Tường vây trên máy này" (hoặc mở file .tv.json). Kết quả vào Tổng hợp, thuyết minh và Excel của CC1 Hầm; chi tiết từng cao độ ở thuyết minh riêng của module.'] } },
       { id: 'cu-larsen', ten: 'Cừ larsen', bai: 'cu-larsen', module: null, huongDan: {
         mucDich: 'Kiểm tra cừ thép chịu mô men, lực cắt từ PLAXIS.', soLieu: ['M, V bao trên 1 m tường', 'Loại cừ: W, A trên 1 m', 'Mác thép'],
         cacBuoc: ['σ = M/W ≤ f·γc', 'τ = V/A ≤ fv·γc', 'σtđ = √(σ² + 3τ²) ≤ 1,15f·γc'], tieuChuan: ['TCVN 5575:2024'],
@@ -121,12 +121,12 @@
         cacBuoc: ['Bu lông: n ≥ N·cosα/([N]min·γc).', 'Ụ bê tông: n ≥ N·cosα/(πd²/4·0,58fy/γM).', 'Chọc thủng: F ≤ α·Rbt·um·h0.'],
         tieuChuan: ['TCVN 5575:2024 (bu lông)', 'TCVN 5574:2018 mục 8.1.6 (chọc thủng)'],
         luuY: ['Đối chiếu Tân Phong: [N]cb = 93,85, [N]vb = 109,48 kN, n = 6,6 / 3,2 / 0 khớp. Chọc thủng tại đầu thanh chống: nhập khi thanh chống tì vào tường / sàn BTCT (Tân Phong không có).', 'Ụ bê tông Tân Phong: với D20 như hồ sơ ghi, n cần = 8,2 > 7 thanh bố trí (hồ sơ ra 6,3 do dùng d = 22 mm trong công thức).'] } },
-      { id: 'kingpost', ten: 'Kingpost dưới hệ giằng', bai: null, module: '../kingpost/', huongDan: {
+      { id: 'kingpost', ten: 'Kingpost dưới hệ giằng', bai: 'kingpost', module: '../kingpost/', huongDan: {
         mucDich: 'Kiểm tra cột kingpost đỡ hệ giằng và tải thi công: bền, ổn định, cắt, độ mảnh theo các giai đoạn đào.',
         soLieu: ['Mô hình ETABS: cột kingpost, tiết diện, Story, nội lực các tổ hợp', 'Cao độ sàn / giằng, chiều dày đài, địa chất để tính chiều dài tính toán', 'Mác thép'],
         cacBuoc: ['Lấy nội lực kingpost từ ETABS (tổ hợp bất lợi).', 'Khai báo cốt sàn và giai đoạn đào; tính chiều dài tính toán từng đoạn.', 'Kiểm tra bền, ổn định, cắt, độ mảnh theo TCVN 5575:2024.', 'Không đạt: tăng tiết diện hoặc bổ sung giằng.'],
         tieuChuan: ['TCVN 5575:2024 – Kết cấu thép', 'TCVN 10304:2025 – Móng cọc (Phụ lục A, chiều dài tính toán)'],
-        luuY: ['Đã có module "Kingpost" (nối ETABS); chưa gộp vào luồng này – kiểm tra ở module riêng rồi ghi kết quả vào phần dưới.'] } },
+        luuY: ['Lõi tính module "Kingpost" chạy ngay trong bước này: lấy cột, tiết diện, nội lực từ ETABS ở module Kingpost, rồi bấm "Lấy số liệu module Kingpost trên máy này" (hoặc mở file .kp.json). Kết quả vào Tổng hợp, thuyết minh và Excel của CC1 Hầm; chi tiết từng cây, tổ hợp ở thuyết minh riêng của module.'] } },
       { id: 'on-dinh-day', ten: 'Ổn định đáy hố đào', bai: 'on-dinh-day', module: null, huongDan: {
         mucDich: 'Kiểm tra đáy hố không bị phá hoại do nước ngầm: cát sôi, bùng nền (nước có áp) và xói ngầm tại chân tường.',
         soLieu: ['Cao độ đáy hố, chân tường, MNN ngoài tường và MNN sau hạ nước (bước 1)', 'Đất đáy hố: γ, Gs, e', 'Với bùng nền: các lớp đất từ đáy hố đến lớp cách nước (cao độ đáy, γ)', 'Với xói ngầm: hệ số thấm k, số đường dòng và đường đẳng thế từ lưới thấm'],
