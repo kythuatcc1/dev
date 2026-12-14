@@ -19,7 +19,7 @@
   var MUC = { map: function (fn) {
     var s = app.state, bp = bienPhap(s), ds = [{ nhom: 'Loại hầm' }, { id: 'chon', ma: '', ten: bp ? bp.ten + ' (đổi loại hầm)' : 'Chọn loại hầm' }];
     if (bp) {
-      ds.push({ nhom: 'Dự án' }, { id: 'du-an', ma: '', ten: 'Thông tin dự án' }, { nhom: 'Các bước – ' + bp.ten });
+      ds.push({ nhom: 'Dự án' }, { id: 'du-an', ma: '', ten: 'Thông tin dự án' }, { id: 'tong-quan', ma: '', ten: 'Tổng quan 3D' }, { nhom: 'Các bước – ' + bp.ten });
       var n = 0;
       bp.buoc.forEach(function (b) { if (b.id === 'tong-hop') ds.push({ nhom: 'Hoàn tất' }, { id: 'tong-hop', ma: '', ten: b.ten }); else ds.push({ id: trangCua(b), ma: String(++n), ten: b.ten }); });
     }
@@ -78,7 +78,19 @@
       '<h3>Đất đáy hố đào</h3><div class="grid-2">' + a.oChu('chung.dat.ten', 'Tên lớp đất') + '</div><div class="params">' +
       a.oNhapSo('chung.dat.gamma', 'Dung trọng tự nhiên', 'γ', 'kN/m³') + a.oNhapSo('chung.dat.Gs', 'Tỷ trọng hạt', 'G_s', '') + a.oNhapSo('chung.dat.e', 'Hệ số rỗng', 'e', '') + '</div>' +
       '<p class="hang-nut"><button type="button" class="btn btn-ghost" data-action="nap-mau-chung" title="Nạp số liệu mẫu của sheet SAND BOILING 1-1 để chạy thử">Nạp số liệu mẫu để chạy thử</button></p>' +
-      '<p class="hint">Số liệu này dùng chung cho mọi bài; mỗi mặt cắt của bài vẫn có thể chuyển sang số liệu riêng.</p>');
+      '<p class="hint">Số liệu này dùng chung cho mọi bài; mỗi mặt cắt của bài vẫn có thể chuyển sang số liệu riêng.</p>') + theMatBang(a);
+  }
+  // Mặt bằng hố đào – chỉ dùng cho hình 3D (không vào bài tính)
+  function theMatBang(a) {
+    if (!a.state.chung.mb) a.state.chung.mb = HAM.macDinhUngDung().chung.mb;
+    var semi = a.state.bienPhap !== 'bottom-up';
+    return U.the('Mặt bằng hố đào (cho hình 3D)', '<div class="params">' +
+      a.oNhapSo('chung.mb.dai', 'Chiều dài hố đào (trục x)', 'L', 'm') + a.oNhapSo('chung.mb.rong', 'Chiều rộng hố đào (trục y)', 'B', 'm') +
+      a.oNhapSo('chung.mb.dayTuong', 'Chiều dày tường vây / cừ', 't', 'm') + a.oNhapSo('chung.mb.luoiKP', 'Bước lưới kingpost / thanh chống', 'a', 'm') +
+      a.oChon('chung.mb.loaiTuong', [{ v: '', t: 'Theo biện pháp' }, { v: 'tuong', t: 'Tường vây BTCT' }, { v: 'cu', t: 'Cừ larsen' }, { v: 'coc', t: 'Cọc vây' }], 'Loại tường', '', '') + '</div>' +
+      '<div class="grid-2">' + a.oChu('chung.mb.caoDoChong', semi ? 'Cao độ các sàn làm chống (m, cách nhau dấu ;)' : 'Cao độ các tầng chống (m, cách nhau dấu ;)') + '</div>' +
+      '<div data-h3d="so-do" data-cao="380"></div>' +
+      '<p class="hint">Hình 3D chỉ để hình dung: vị trí thanh chống, kingpost bố trí theo bước lưới nhập, không thay bản vẽ. Ô để trống → phần mềm dùng kích thước minh hoạ và ghi rõ dưới hình. Màu theo hệ số sử dụng lớn nhất của các bài kiểm tra từng bộ phận.</p>');
   }
 
   function theNgoai(a, b) {
@@ -100,7 +112,11 @@
         var so = (a.kq.buoc.filter(function (x) { return x.id === b.id; })[0] || {}).so;
         var h = theHuongDan(b, so);
         if (b.id === 'du-lieu') return h + theChung(a);
-        if (b.bai) return h + (HAM.etabsTuDong && HAM.etabsTuDong.ap[b.bai] ? HAM.etabsTuDong.the(a, ctxBai(a, b.bai), b.bai) : '') + HAM.bai[b.bai].trang.nhap(a, ctxBai(a, b.bai));
+        if (b.bai) {
+          var td = a.state.bai[b.bai] && a.state.bai[b.bai].etabsTD;
+          return h + (HAM.etabsTuDong && HAM.etabsTuDong.ap[b.bai] ? HAM.etabsTuDong.the(a, ctxBai(a, b.bai), b.bai) : '') +
+            (td && td.hinh ? '<section class="card"><h2>Mô hình ETABS đã lấy (3D)</h2><div data-h3d="etabs-bai" data-bai="' + esc(b.bai) + '" data-cao="380"></div></section>' : '') + HAM.bai[b.bai].trang.nhap(a, ctxBai(a, b.bai));
+        }
         return b.huongDan ? h + theNgoai(a, b) : h;
       },
       ketQua: function (a) {
@@ -111,6 +127,77 @@
     };
   }
   Object.keys(HAM.bienPhap).forEach(function (id) { HAM.bienPhap[id].buoc.forEach(function (b) { if (b.id !== 'tong-hop') TRANG['b-' + b.id] = trangBuoc('b-' + b.id); }); });
+
+  // ---------- Tổng quan 3D: hình hố đào + thẻ chỉ số + danh sách kiểm tra (bấm để tới bước) ----------
+  function coEtabs3d(a) { return !!(HAM.hinh3d && HAM.hinh3d.canhEtabs(a.state, a.kq)); }
+  TRANG['tong-quan'] = {
+    tieuDe: 'Tổng quan 3D',
+    moTa: 'Hình hố đào tô màu theo hệ số sử dụng của các bài kiểm tra; bấm vào cấu kiện hoặc dòng kiểm tra để xem số liệu và mở bước tương ứng.',
+    nhap: function (a) {
+      if (!bienPhap(a.state)) return U.canhBao('warn', 'Chưa chọn loại hầm.');
+      var co = coEtabs3d(a);
+      if (!a.state.hien3d) a.state.hien3d = { nguon: 'so-do' };
+      return '<section class="card">' + (co ? '<div class="params">' + a.oChon('hien3d.nguon', [{ v: 'so-do', t: 'Sơ đồ từ số liệu nhập' }, { v: 'etabs', t: 'Mô hình ETABS (thanh, vỏ đã lấy)' }], 'Hình học', '', '') + '</div>' : '') +
+        '<div data-h3d="tong-quan" data-cao="560"></div></section>';
+    },
+    ketQua: function (a) {
+      var k = a.kq, bp = bienPhap(a.state);
+      if (!bp || !HAM.hinh3d) return '';
+      var nk = HAM.hinh3d.nhomKiemTra(a.state, k), ds = nk.ds;
+      var soDat = ds.filter(function (x) { return x.dat === true; }).length, soKhong = ds.filter(function (x) { return x.dat === false; }).length;
+      var mx = ds.filter(function (x) { return typeof x.heSo === 'number'; }).sort(function (p, q) { return q.heSo - p.heSo; })[0];
+      var p = HAM.hinh3d.thongSo(a.state);
+      var kpi = function (nhan, gt, phu, lop) { return '<div class="kpi' + (lop ? ' ' + lop : '') + '"><div class="kpi-nhan">' + nhan + '</div><div class="kpi-so">' + gt + '</div><div class="kpi-phu">' + phu + '</div></div>'; };
+      var the = '<div class="kpi-luoi">' +
+        kpi('Bước hoàn tất', k.soXong + ' / ' + k.soBuoc, k.hoanTat ? 'đủ để xuất hồ sơ' : 'còn ' + k.thieu.length + ' bước', k.hoanTat ? 'ok' : '') +
+        kpi('Kiểm tra đạt', soDat + ' / ' + ds.length, soKhong ? soKhong + ' kiểm tra không đạt' : ds.length ? 'không có kiểm tra trượt' : 'chưa có kết quả', soKhong ? 'fail' : ds.length ? 'ok' : '') +
+        kpi('Hệ số sử dụng lớn nhất', mx ? so(mx.heSo, 3) : '–', mx ? esc(mx.ten) : 'chưa có kết quả', mx ? (mx.heSo > 1 + 1e-9 ? 'fail' : mx.heSo > 0.9 ? 'warn' : 'ok') : '') +
+        kpi('Hố đào L × B × H', so(p.L, 1) + ' × ' + so(p.B, 1) + ' × ' + so(-p.day, 2) + ' m', p.thieu.length ? 'minh hoạ: chưa nhập ' + esc(p.thieu.join(', ')) : 'theo số liệu nhập', p.thieu.length ? 'warn' : '') + '</div>';
+      var hang = [];
+      nk.thuTu.forEach(function (id) {
+        var g = nk.nhom[id];
+        if (!g.coBai) return;
+        if (!g.muc.length) { hang.push(['<strong>' + esc(g.ten) + '</strong>', '<span class="muted">chưa đủ số liệu</span>', '–', '<span class="muted">chưa kiểm tra</span>', '']); return; }
+        g.muc.forEach(function (m, i) {
+          hang.push([i ? '' : '<strong>' + esc(g.ten) + '</strong>', m.trang ? '<a href="#' + esc(m.trang) + '" data-trang="' + esc(m.trang) + '">' + esc(m.ten) + '</a>' : esc(m.ten),
+            '<span style="font-weight:600;color:' + (typeof m.heSo === 'number' ? CC1.hinh3d.mauTheoHeSo(m.heSo) : 'inherit') + '">' + (typeof m.heSo === 'number' ? so(m.heSo, 3) : '–') + '</span>',
+            U.nhanKl(m.dat), '<button type="button" class="btn btn-ghost" style="padding:1px 8px;white-space:nowrap" data-action="h3d-xem" data-nhom="' + id + '" title="Đánh dấu bộ phận trên hình 3D">Xem 3D</button>']);
+        });
+      });
+      return the + U.the('Danh sách kiểm tra theo bộ phận', hang.length ? U.bang(['Bộ phận', 'Kiểm tra (bấm để mở bước)', 'Hệ số sử dụng', 'Kết luận', ''], hang, { lop: 'tbl-kq', canhTrai: [0, 1] })
+        : '<p class="muted">Chưa có bài kiểm tra nào có kết quả.</p>') +
+        '<p class="hint">Hệ số sử dụng = giá trị tính / giới hạn (≤ 1 là đạt); kiểm tra theo hệ số an toàn đổi thành FS yêu cầu / FS tính. Hình chỉ hiện trên màn hình, không đưa vào Word / Excel.</p>';
+    }
+  };
+
+  // ---------- gắn hình 3D vào các ô data-h3d sau mỗi lần vẽ ----------
+  var VIEW = {};
+  function canhCho(loai, a) {
+    if (!HAM.hinh3d) return null;
+    if (loai === 'etabs-bai') return null;
+    if (loai === 'tong-quan' && a.state.hien3d && a.state.hien3d.nguon === 'etabs') { var c = HAM.hinh3d.canhEtabs(a.state, a.kq); if (c) return c; }
+    return HAM.hinh3d.canhHoDao(a.state, a.kq);
+  }
+  function gan3d(a) {
+    if (!CC1.hinh3d || typeof document === 'undefined') return;
+    var dsEl = document.querySelectorAll('[data-h3d]');
+    Object.keys(VIEW).forEach(function (k) { if (!document.body.contains(VIEW[k].el)) { VIEW[k].v.huy(); delete VIEW[k]; } });
+    Array.prototype.forEach.call(dsEl, function (el) {
+      var loai = el.getAttribute('data-h3d'), bai = el.getAttribute('data-bai');
+      var canh = bai ? HAM.hinh3d.canhEtabs(a.state, a.kq, bai) : canhCho(loai, a);
+      var khoa = loai + (bai || '');
+      if (!canh) return;
+      var ghi = canh.thieu && canh.thieu.length ? 'Kích thước minh hoạ (chưa nhập ' + canh.thieu.join(', ') + ')' : '';
+      if (VIEW[khoa] && VIEW[khoa].el === el) { VIEW[khoa].v.capNhat(canh); }
+      else {
+        if (VIEW[khoa]) VIEW[khoa].v.huy();
+        VIEW[khoa] = { el: el, v: CC1.hinh3d.tao(el, canh, { cao: Number(el.getAttribute('data-cao')) || 440 }) };
+      }
+      var g = el.nextElementSibling && el.nextElementSibling.classList && el.nextElementSibling.classList.contains('h3d-ghi') ? el.nextElementSibling : null;
+      if (!g) { g = document.createElement('p'); g.className = 'hint h3d-ghi'; el.parentNode.insertBefore(g, el.nextSibling); }
+      g.textContent = ghi;
+    });
+  }
 
   TRANG['tong-hop'] = {
     tieuDe: 'Tổng hợp và xuất hồ sơ',
@@ -142,7 +229,15 @@
       if (a.state.bienPhap && a.state.bienPhap !== id && !window.confirm('Đổi sang biện pháp khác? Số liệu chung và các bài đã nhập được giữ lại.')) return;
       a.state.bienPhap = id; a.capNhat(true); a.chuyenTrang('du-an');
     },
-    'nap-mau-chung': function (el, a) { a.state.chung = HAM.chungMau(); a.capNhat(true); },
+    'nap-mau-chung': function (el, a) { var mb = a.state.chung.mb; a.state.chung = HAM.chungMau(); if (mb) a.state.chung.mb = mb; a.capNhat(true); },
+    'h3d-xem': function (el, a) {
+      var v = VIEW['tong-quan'], id = el.getAttribute('data-nhom');
+      var dau = { tuong: 'tuong-', chong: a.state.bienPhap === 'bottom-up' ? 'sho-' : 'san-', kp: 'kp-', san: 'san-', day: 'day' }[id];
+      if (!v || !dau) return;
+      var c = HAM.hinh3d.canhHoDao(a.state, a.kq), k = c.khoi.filter(function (x) { return x.id && x.id.indexOf(dau) === 0; })[0];
+      if (!k && id === 'chong') k = c.khoi.filter(function (x) { return x.id && x.id.indexOf('wale-') === 0; })[0];
+      if (k) { v.v.chon(k.id); v.el.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    },
     'xuat-excel': function (el, a) {
       var k = a.kq;
       if (!k || !bienPhap(a.state)) { window.alert('Chưa chọn biện pháp.'); return; }
@@ -181,5 +276,7 @@
     },
     sauKhoiDong: function (a) { if (a.state.bienPhap && !/^#/.test(location.hash)) a.chuyenTrang('du-an'); }
   });
+  var veKqGoc = app.veKetQua;
+  app.veKetQua = function () { veKqGoc.apply(app, arguments); try { gan3d(app); } catch (e) { if (globalThis.console) console.error(e); } };
   HAM.app = app.khoiDong();
 })(globalThis.HAM, globalThis.CC1);

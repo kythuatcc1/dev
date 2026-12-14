@@ -226,6 +226,7 @@
     if (!r.so) { window.alert('Không có thanh / nội lực phù hợp cho bài này trong kết quả ETABS.' + (r.canhBao.length ? '\n' + r.canhBao.join('\n') : '')); return; }
     st.etabsTD = st.etabsTD || macDinhTD();
     st.etabsTD.nguonDaLay = nguon + (kq.fileMoHinh ? ' – ' + kq.fileMoHinh : '') + ' – tổ hợp ' + (BAI_DAM[id] ? cat(st.etabsTD.toHop).concat(cat(st.etabsTD.toHopTc), cat(st.etabsTD.toHopDh)) : (thChon(st) || kq.toHop || [])).join(', ') + (r.moTa ? ' – ' + r.moTa : '');
+    if (HAM.hinh3d) st.etabsTD.hinh = HAM.hinh3d.rutGonHinh(kq);   // hình học thật cho 3D (chỉ hiển thị)
     a.capNhat(true); a.datTrangThai('Đã lấy nội lực ETABS: ' + r.so + ' dòng (' + nguon + ')');
     if (r.canhBao.length) window.alert(r.canhBao.join('\n'));
   }

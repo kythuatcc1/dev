@@ -1,6 +1,8 @@
 // Trạng thái mặc định phần mềm CC1 Hầm (hợp đồng module: có phienBan).
 //   bienPhap : '' | 'bottom-up' | 'semi-top-down' | 'top-down'
-//   chung    : dữ liệu chung dùng cho nhiều bài (cao độ âm dưới mặt đất, đất đáy hố) – để trống tới khi người dùng nhập
+//   chung    : dữ liệu chung dùng cho nhiều bài (cao độ âm dưới mặt đất, đất đáy hố) – để trống tới khi người dùng nhập;
+//              chung.mb = mặt bằng hố đào chỉ dùng cho hình 3D (L, B, dày tường, bước lưới, cao độ tầng chống / sàn)
+//   hien3d   : lựa chọn hiển thị 3D (nguon 'so-do' | 'etabs')
 //   bai      : trạng thái riêng của từng bài kiểm tra (HAM.bai[id].macDinh)
 //   buocNgoai: kết quả kiểm tra ngoài phần mềm cho bước chưa có bài tính: { [idBuoc]: { xong, ketQua } }
 (function (HAM) {
@@ -16,7 +18,9 @@
         moTa: '', trangThai: 'HỒ SƠ THẨM TRA', chuDauTu: '', tuVanGiamSat: '', nhaThau: 'TỔNG CÔNG TY XÂY DỰNG SỐ 1 - CTCP', donViThamTra: '' },
       thuyetMinh: { tongQuan: '', coSo: '', nhanXet: '' },
       bienPhap: '',
-      chung: { hinhHoc: { daiHo: '', chanTuong: '', mnnNgoai: '', mnnTrong: '', bienKhongTham: '' }, dat: { ten: '', gamma: '', Gs: '', e: '' } },
+      chung: { hinhHoc: { daiHo: '', chanTuong: '', mnnNgoai: '', mnnTrong: '', bienKhongTham: '' }, dat: { ten: '', gamma: '', Gs: '', e: '' },
+        mb: { dai: '', rong: '', dayTuong: '', luoiKP: '', loaiTuong: '', caoDoChong: '' } },
+      hien3d: { nguon: 'so-do' },
       bai: bai,
       buocNgoai: {}
     };
