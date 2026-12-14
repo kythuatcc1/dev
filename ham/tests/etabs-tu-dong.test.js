@@ -46,3 +46,24 @@ test('mối nối kingpost theo cao độ: lấy trạm gần nhất; thanh khô
   assert.deepEqual(b.noi.dong.map((x) => x.ten), ['X1 B1 @-3.9', 'C1 T1 @-3.9']); gan(b.noi.dong[1].M3, 30);
   assert.equal(b.coc.dong.length, 4); assert.ok(a.canhBao.some((x) => /không đi qua/.test(x)));
 });
+test('nhịp L sàn tự lấy từ ETABS: mép ô + dầm vuông góc + cột trong ô; giữ L người dùng tự sửa', () => {
+  const vo = { ten: 'S1', diem: [[0, 0, -4], [12, 0, -4], [12, 6, -4], [0, 6, -4]] };
+  const thanh = [
+    { ten: 'B1', label: 'B1', xI: 5, yI: -1, zI: -4, xJ: 5, yJ: 7, zJ: -4 },       // dầm vuông góc phương X, cắt qua ô
+    { ten: 'B2', label: 'B2', xI: 0, yI: 3, zI: -4, xJ: 12, yJ: 3, zJ: -4 },       // dầm song song phương X: không là gối
+    { ten: 'C1', label: 'C1', xI: 9, yI: 3, zI: -8, xJ: 9, yJ: 3, zJ: -4 },        // cột tới sàn
+    { ten: 'C2', label: 'C2', xI: 10, yI: 3, zI: -12, xJ: 10, yJ: 3, zJ: -8 },     // cột tầng dưới: không chạm sàn
+    { ten: 'B3', label: 'B3', xI: 7, yI: 0, zI: 0, xJ: 7, yJ: 6, zJ: 0 }           // dầm tầng khác
+  ];
+  const x = E.nhipSan(vo, thanh, 'M11');
+  assert.equal(x.phuong, 'X'); gan(x.L, 5); assert.equal(x.soGoiTrong, 2); assert.ok(x.chuNhat);
+  const y = E.nhipSan(vo, thanh, 'M22');
+  gan(y.L, 3); assert.equal(y.phuong, 'Y');   // dầm B2 (y = 3) là gối theo phương Y
+  assert.equal(E.nhipSan({ diem: [[0, 0, 0]] }, [], 'M11'), null);
+  // trong bài kt-san (file cầu nối mẫu: ô S180 6 × 6 m)
+  const s = st0('kt-san'); s.etabsTD = { toHop: 'ULS', phuongM: 'M22' }; const a = E.ap['kt-san'](s, K);
+  const n = s.nhip.find((r) => /^S180/.test(r.ten));
+  assert.ok(n.L > 0 && n.L <= 6, 'L = ' + n.L); assert.ok(a.canhBao.some((c) => /Đã tự lấy nhịp L/.test(c)));
+  n.L = 5.2; E.ap['kt-san'](s, K);
+  assert.equal(s.nhip.find((r) => /^S180/.test(r.ten)).L, 5.2, 'L sửa tay phải được giữ');
+});

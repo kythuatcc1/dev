@@ -38,7 +38,7 @@
           }).join('');
           var hn = st.nhip.map(function (p, i) {
             var q = P + 'nhip.' + i + '.';
-            return '<tr><td>' + a.oChuBang(q + 'ten', 'Cấu kiện', 90) + '</td><td>' + a.oSoBang(q + 'L', 'L', 60) + '</td><td>' + a.oSoBang(q + 'n', 'n', 60) + '</td><td>' + a.oSoBang(q + 'fEtabs', 'f ETABS', 70) + '</td><td>' + xoa('nhip', i, st.nhip.length) + '</td></tr>';
+            return '<tr><td>' + a.oChuBang(q + 'ten', 'Cấu kiện', 90) + '</td><td>' + a.oSoBang(q + 'L', 'L', 60) + (p.ghiL && p.L === p.Letabs ? '<div class="hint" style="margin:2px 0 0;font-size:11px" title="Nhịp tự lấy từ hình học ETABS">ETABS: ' + U().esc(p.ghiL) + '</div>' : '') + '</td><td>' + a.oSoBang(q + 'n', 'n', 60) + '</td><td>' + a.oSoBang(q + 'fEtabs', 'f ETABS', 70) + '</td><td>' + xoa('nhip', i, st.nhip.length) + '</td></tr>';
           }).join('');
           return U().the('Vật liệu và tham số TTGH2', '<div class="params">' + a.oChon(P + 'betong', Object.keys(V.beTong), 'Bê tông', '', '') + a.oChon(P + 'thep', Object.keys(V.cotThep), 'Cốt thép', '', '') +
               a.oNhapSo(P + 'kRb', 'Hệ số giảm Rb, Rbt (TTGH1)', 'k', '', 'bê tông chưa đủ tuổi; thường 1') + a.oNhapSo(P + 'kSer', 'Hệ số giảm Rb,ser, Rbt,ser (TTGH2)', 'k', '', 'TM MD3-1 sàn: 0,8') +

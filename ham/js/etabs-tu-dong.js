@@ -170,10 +170,42 @@
     return { so: dong.length, canhBao: cb };
   };
 
+  // Nhịp L của ô sàn (vỏ) theo phương mô men: M11 → phương X tổng thể, M22 → phương Y (trục địa phương mặc định của vỏ nằm ngang trong ETABS).
+  // Gối: hai mép ô + dầm (thanh nằm ngang, vuông góc phương nhịp) cắt qua ô + cột / kingpost (thanh đứng) nằm trong ô, cùng cao độ sàn (±0,6 m).
+  // L = khoảng cách lớn nhất giữa hai gối liên tiếp (gần đúng – kiểm tra lại với bản vẽ khi ô có lỗ mở, ô không chữ nhật hoặc trục vỏ bị xoay).
+  function nhipSan(v, thanh, phuongM) {
+    var d = (v && v.diem) || [];
+    if (d.length < 3) return null;
+    var X = phuongM === 'M22' ? 1 : 0, Y = 1 - X, xs = d.map(function (p) { return p[X]; }), ys = d.map(function (p) { return p[Y]; }), zs = d.map(function (p) { return p[2]; });
+    var a = Math.min.apply(null, xs), b = Math.max.apply(null, xs), c = Math.min.apply(null, ys), e = Math.max.apply(null, ys), z = zs.reduce(function (s, x) { return s + x; }, 0) / zs.length;
+    if (!(b - a > 1e-6)) return null;
+    var goi = [a, b], tol = 1e-3, nguon = [];
+    (thanh || []).forEach(function (t) {
+      if (![t.xI, t.yI, t.zI, t.xJ, t.yJ, t.zJ].every(num)) return;
+      var pI = [t.xI, t.yI], pJ = [t.xJ, t.yJ];
+      var dung = Math.abs(pI[0] - pJ[0]) < 0.05 && Math.abs(pI[1] - pJ[1]) < 0.05;
+      if (dung) {   // cột / kingpost: đi qua cao độ sàn, nằm trong ô
+        if (Math.min(t.zI, t.zJ) - 0.6 > z || Math.max(t.zI, t.zJ) + 0.6 < z) return;
+        if (pI[X] > a + tol && pI[X] < b - tol && pI[Y] >= c - tol && pI[Y] <= e + tol) { goi.push(pI[X]); nguon.push('cột ' + (t.label || t.ten)); }
+        return;
+      }
+      if (Math.abs(t.zI - z) > 0.6 || Math.abs(t.zJ - z) > 0.6) return;
+      if (Math.abs(pI[X] - pJ[X]) > 0.05) return;   // chỉ dầm vuông góc phương nhịp
+      var y1 = Math.min(pI[Y], pJ[Y]), y2 = Math.max(pI[Y], pJ[Y]);
+      if (y2 < c + tol || y1 > e - tol) return;
+      if (pI[X] > a + tol && pI[X] < b - tol) { goi.push(pI[X]); nguon.push('dầm ' + (t.label || t.ten)); }
+    });
+    goi.sort(function (p, q) { return p - q; });
+    var L = 0;
+    for (var i = 1; i < goi.length; i++) L = Math.max(L, goi[i] - goi[i - 1]);
+    var chuNhat = d.length === 4 && d.every(function (p) { return (Math.abs(p[X] - a) < 0.01 || Math.abs(p[X] - b) < 0.01) && (Math.abs(p[Y] - c) < 0.01 || Math.abs(p[Y] - e) < 0.01); });
+    return { L: L, rong: b - a, ngang: e - c, soGoiTrong: goi.length - 2, goiTrong: nguon, chuNhat: chuNhat, phuong: X === 0 ? 'X' : 'Y' };
+  }
+
   // Kiểm tra sàn (dải b = 1 000 mm): mô men vỏ M11 hoặc M22 (kN·m/m) cực trị trên các nút của từng ô vỏ → dòng gối (M âm) và nhịp (M dương).
   ap['kt-san'] = function (st, kq) {
     var e = st.etabsTD || {}, dau = e.dauM3 ? -1 : 1, k = e.phuongM === 'M22' ? 4 : 3, th = kq.toHop || [], mau = (st.dong || [])[0] || {};
-    var tt = cat(e.toHop), tc = cat(e.toHopTc), dh = cat(e.toHopDh), dong = [], cb = [];
+    var tt = cat(e.toHop), tc = cat(e.toHopTc), dh = cat(e.toHopDh), dong = [], cb = [], soL = 0;
     var cuc = function (vi, ds) {   // { goi: M âm nhất, nhip: M dương lớn nhất } trên các nút, theo nhóm tổ hợp
       if (!ds.length) return null;
       var c = ds.map(function (x) { return x.toLowerCase(); }), o = { goi: 0, nhip: 0, so: 0 };
@@ -192,12 +224,22 @@
         dong.push(Object.assign({}, mau, { keo: '', nen: '' }, cc, { ten: ten, viTri: x[0], b: 1000, h: h,
           M: tron(u[x[1]]), Mtc: c1 ? tron(c1[x[1]]) : '', Mdh: c2 ? tron(c2[x[1]]) : '' }));
       });
-      if (!(st.nhip || []).some(function (r) { return r.ten === ten; })) (st.nhip = st.nhip || []).push({ ten: ten, L: '', n: 250, fEtabs: '' });
+      // nhịp L tự lấy từ hình học ETABS (giữ L người dùng tự nhập: chỉ ghi khi ô trống hoặc L trước đó cũng lấy từ ETABS)
+      var ns = nhipSan(v, kq.thanh, e.phuongM), cn = (st.nhip || []).filter(function (r) { return r.ten === ten; })[0];
+      if (!cn) { cn = { ten: ten, L: '', n: 250, fEtabs: '' }; (st.nhip = st.nhip || []).push(cn); }
+      if (ns && ns.L > 0 && (cn.L === '' || cn.L == null || cn.L === cn.Letabs)) {
+        cn.L = cn.Letabs = tron(ns.L, 3);
+        cn.ghiL = 'phương ' + ns.phuong + ', ô ' + tron(ns.rong, 2) + ' m' + (ns.soGoiTrong ? ', ' + ns.soGoiTrong + ' gối trong (' + ns.goiTrong.slice(0, 4).join(', ') + ')' : '');
+        soL++;
+        if (!ns.chuNhat) cb.push(v.ten + ': ô sàn không phải chữ nhật theo trục X, Y – L = ' + tron(ns.L, 2) + ' m lấy theo hình bao, kiểm tra lại.');
+        if (ns.L > 12) cb.push(v.ten + ': L = ' + tron(ns.L, 2) + ' m lớn – có thể vỏ là cả mặt sàn (không chia ô theo dầm / cột) hoặc thiếu dầm, cột trong group; kiểm tra rồi nhập L tay.');
+      }
     });
+    if (soL) cb.push('Đã tự lấy nhịp L cho ' + soL + ' ô sàn từ hình học ETABS (khoảng cách gối lớn nhất theo phương ' + (e.phuongM === 'M22' ? 'Y (M22)' : 'X (M11)') + '; gối = mép ô, dầm, cột trong group). Sửa L tay thì phần mềm giữ số đã sửa.');
     if (dong.length) { st.dong = dong; st.nhip = (st.nhip || []).filter(function (r) { return dong.some(function (d) { return d.ten === r.ten; }); }); }
     if (dong.length) cb.push('Mô men vỏ lấy cực trị tại nút: gần cột / kingpost có đỉnh cục bộ – nên lấy theo group dải sàn (giữa nhịp, mép gối) và xem lại với biểu đồ ETABS.');
     if (dong.length && !tc.length) cb.push('Chưa nhập tổ hợp tiêu chuẩn → Mtc, Mdh để trống: chưa kiểm tra nứt / võng.');
-    if (dong.some(function (d) { return !d.keo; })) cb.push('Nhập cốt thép kéo / nén cho các dải mới; nhập L nhịp để tính võng.');
+    if (dong.some(function (d) { return !d.keo; })) cb.push('Nhập cốt thép kéo / nén cho các dải mới' + ((st.nhip || []).some(function (r) { return r.L === '' || r.L == null; }) ? '; nhập L nhịp còn trống để tính võng.' : '.'));
     return { so: dong.length, canhBao: cb };
   };
 
@@ -246,5 +288,5 @@
     'etd-file': function (el, a) { var id = el.getAttribute('data-bai'); HAM.cauNoi.moFile(a, function (kq) { nhan(a, id, kq, 'file cầu nối'); }); }
   };
 
-  HAM.etabsTuDong = { thongKe: thongKe, ap: ap, the: the, nhan: nhan, hanhDong: hanhDong, dsThanh: dsThanh, tenThanh: tenThanh, phuong: phuong };
+  HAM.etabsTuDong = { nhipSan: nhipSan, thongKe: thongKe, ap: ap, the: the, nhan: nhan, hanhDong: hanhDong, dsThanh: dsThanh, tenThanh: tenThanh, phuong: phuong };
 })(globalThis.HAM = globalThis.HAM || {}, globalThis.CC1 = globalThis.CC1 || {});

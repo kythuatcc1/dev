@@ -7,9 +7,9 @@ Chạy: mở `ham/index.html` (qua máy chủ tĩnh tại gốc kho). Kiểm th�
 ## Hiện trạng (v0.1)
 | Biện pháp | Trạng thái |
 |---|---|
-| Bottom-up | 6 bước + tổng hợp. **Bài gộp thật: "Ổn định đáy hố đào"** (module `on-dinh-day`). Tường vây, hệ chống, kingpost, sàn thao tác: hướng dẫn + ô "đã kiểm tra ngoài phần mềm" + kết luận đưa vào thuyết minh |
-| Semi top-down | 13 bước theo trình tự ETABS → PLAXIS → ETABS → TTGH. **Bài gộp thật:** `ea-san` (EA sàn + tải xe), `plaxis-tuong` (chuyển vị tường ≤ H/200, ΣMsf, lực anchor), `ttgh2-dam` (nứt + võng dầm, TCVN 5574:2018), `to-hop-tai` (hệ số tải, tuổi bê tông), `ttgh1-dam` (uốn + cắt), `xuyen-thung` (chọc thủng kingpost, có mô men), `pmh-san` (chọc thủng theo bảng PMH), `lien-ket-kingpost` (bu lông + đinh + hàn với sàn T1, nối bu lông H350, dính bám kingpost–cọc), `on-dinh-day`. Nội lực lấy từ ETABS / PLAXIS qua cầu nối (nút "Lấy từ ETABS / PLAXIS" trong .exe; trên web mở file kết quả cầu nối .json). Tường vây và kingpost (module riêng): ghi tay; ETABS không tự dựng tổ hợp – tạo tổ hợp trong ETABS rồi lấy nội lực |
-| Top-down | Chỉ danh sách bước dự kiến ("đang soạn") |
+| Bottom-up | Mọi bước là bài gộp, gồm **Tường vây** và **Kingpost** (bài `tuong-vay`, `kingpost` – `js/bai/module-ngoai.js`: lấy dự án module trên máy / file .tv.json, .kp.json, chạy lõi tính module trong CC1 Hầm, vào Tổng hợp, Word, Excel) |
+| Semi top-down | 13 bước theo trình tự ETABS → PLAXIS → ETABS → TTGH. **Bài gộp thật:** `ea-san` (EA sàn + tải xe), `plaxis-tuong` (chuyển vị tường ≤ H/200, ΣMsf, lực anchor), `ttgh2-dam` (nứt + võng dầm, TCVN 5574:2018), `to-hop-tai` (hệ số tải, tuổi bê tông), `ttgh1-dam` (uốn + cắt), `xuyen-thung` (chọc thủng kingpost, có mô men), `pmh-san` (chọc thủng theo bảng PMH), `lien-ket-kingpost` (bu lông + đinh + hàn với sàn T1, nối bu lông H350, dính bám kingpost–cọc), `on-dinh-day`. Nội lực lấy từ ETABS / PLAXIS qua cầu nối (nút "Lấy từ ETABS / PLAXIS" trong .exe; trên web mở file kết quả cầu nối .json). Tường vây, kingpost: bài gộp lõi module (như bottom-up); nhịp L sàn (bài kiểm tra sàn) tự lấy từ hình học vỏ ETABS (mép ô, dầm, cột); ETABS không tự dựng tổ hợp – tạo tổ hợp trong ETABS rồi lấy nội lực |
+| Top-down | 20 bước bài đã gộp theo 6 nhóm (tường vây · sàn hầm làm chống · kingpost và cọc · nút kingpost – sàn · ổn định đáy · sàn thao tác / nền coppha), dùng chung bài với semi top-down, mỗi bước thêm lưu ý top-down. Chưa có hồ sơ top-down gốc để đối chiếu số; barrette chưa có bài riêng (chưa kiểm chứng) |
 
 Nội dung hướng dẫn (`js/bien-phap.js`, trường `huongDan`) là **bản nháp, chờ kỹ sư CC1 duyệt**. Điều khoản TCVN cho ổn định đáy hố: chưa kiểm chứng.
 
@@ -23,4 +23,4 @@ Nội dung hướng dẫn (`js/bien-phap.js`, trường `huongDan`) là **bản 
 - `js/app.js` – giao diện trên khung `nen-tang`.
 
 ## Việc tiếp theo
-Gộp tường vây và kingpost thành bài thật; chuyển hệ chống và sàn thao tác từ Excel cũ; soạn semi top-down / top-down; duyệt hướng dẫn; đóng gói .exe.
+Còn lại: duyệt hướng dẫn (bản nháp); đối chiếu top-down với một hồ sơ thật; bài barrette; thử .exe trên Windows với ETABS / PLAXIS thật. CC1 Hầm và Ổn định đáy đã có trong vỏ .exe (`nen-tang/desktop`, thử bằng `npm run thu-vo-ham`).

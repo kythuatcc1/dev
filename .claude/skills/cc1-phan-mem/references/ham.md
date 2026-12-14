@@ -5,7 +5,7 @@
 - Module muốn cắm vào host phải tách UI dùng lại được, nhận tiền tố đường dẫn state (`P`) – mẫu: `on-dinh-day/js/giao-dien.js`, `xuat/excel.js`, `bao-cao/thuyet-minh.js` (chuong).
 - Bước chưa gộp: `buocNgoai[id] = {xong, ketQua}` đưa vào Word/Excel. Hướng dẫn là bản nháp chờ người dùng duyệt.
 - Cạm bẫy: `HAM.bai.*.trang` phải là getter (giao-dien.js cần trình duyệt, test Node không nạp); `HAM.macDinhUngDung` cần `HAM.bai` đã đăng ký; Excel kiểm bằng LibreOffice tính lại.
-- Còn lại (12/2026): tường vây / kingpost vẫn là module riêng (bước ngoài); top-down 6 bước giữ chỗ; .exe chưa có CC1 Hầm / Ổn định đáy; hướng dẫn bước là bản nháp chờ duyệt.
+- Còn lại (14/12/2026): hướng dẫn bước là bản nháp chờ duyệt; top-down chưa đối chiếu hồ sơ thật; barrette chưa có bài; chưa thử .exe trên Windows + ETABS/PLAXIS thật.
 
 ## Cập nhật 2026-12-04 – bài semi top-down gộp thật
 - Bài: `ham/js/bai/ea-san.js` (nhiều sàn: EA = N·L/Δ·γ; tải xe), `plaxis-tuong.js` (Ux ≤ H/mẫu, ΣMsf, anchor), `ttgh2-dam.js` (7 tiết diện: nứt + võng). Lõi `js/calc/{vat-lieu,san-chong,ttgh2,nhap-mo-hinh}.js`; cầu nối `js/cau-noi.js` (ETABS `san-doc`, PLAXIS `san`, mở .json); Word/Excel `js/xuat/bai-ttgh.js`.
@@ -41,3 +41,10 @@
 - Lấy ETABS (`thanh-doc`) lưu thêm `st.etabsTD.hinh` (thanh + vỏ gọn) → khung "Mô hình ETABS đã lấy" trong bước và chế độ ETABS ở tổng quan; màu theo heSoSd khớp TÊN dòng.
 - Hệ số tomTat → hệ số sử dụng: chiều so sánh (≤ / ≥) không ghi trong tomTat (ΣMsf ≥ yêu cầu cũng có gh:true) → chọn tỷ số khớp kết luận đạt / không đạt (`heSoTomTat`).
 - Thử: `node ham/tools/thu-giao-dien-3d.js [ảnh]` (đếm màu canvas, bấm "Xem 3D", nạp MD3-1 qua localStorage rồi reload).
+
+## Cập nhật 2026-12-14 – gộp module, top-down, nhịp L, .exe
+- Bài `tuong-vay`, `kingpost` (`js/bai/module-ngoai.js`): nguồn = localStorage của module (`tuong-vay.du-lieu.v1`, `kingpost.du-lieu.v1` – cùng origin trong .exe / file:) hoặc file .tv.json/.kp.json; gộp vào macDinh như `tai()` rồi chạy `TV.calc.tinhTatCa` / `KP.calc.tinhUngDung`; lõi nạp động (`HAM.moduleNgoai.napLoi`, CC1.ui.napScript) – KP cần thêm MCT địa chất. Lưu bản TÓM TẮT (không lưu cả dự án module: KP có ketQua ETABS lớn). Sheet 'Tuong vay', 'Kingpost' + dòng công thức ở Tong hop. Test `tests/module-ngoai.test.js` (khớp số module); UI `tools/thu-giao-dien-module.js`.
+- Bottom-up không còn bước ngoài → test cũ "đánh dấu bước ngoài" đổi sang đặt kết quả module (mẫu MD3-1 nứt 1,179 KHÔNG ĐẠT với [a]=0,3 → test dùng 0,4/0,3).
+- Top-down: `td(b, nhom, them)` sao chép bước semi/bottom-up và thêm luuY "Top-down – nhóm n" (không sửa đối tượng dùng chung). Đã bỏ `dangSoan`.
+- Nhịp L sàn: `HAM.etabsTuDong.nhipSan(vo, thanh, phuongM)` – M11 → X, M22 → Y; gối = mép ô + dầm vuông góc cắt ô + cột chạm sàn (±0,6 m); L = khoảng gối lớn nhất. Ghi `Letabs`; lấy lại chỉ ghi đè khi L trống hoặc L == Letabs (giữ L sửa tay).
+- Nút "Mở module riêng" dùng `mctDesktop.moModule` trong .exe (link target=_blank sẽ bị vỏ đẩy ra trình duyệt ngoài).

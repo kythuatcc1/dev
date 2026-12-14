@@ -20,7 +20,7 @@
 ## Nền tảng dùng chung (sẽ tách ra `nen-tang/`)
 | Thành phần | Hiện ở | Việc của nó |
 |---|---|---|
-| Vỏ Electron, đóng gói | `desktop/main.js`, `dong-goi.js` | mở cửa sổ, menu, tải file, đóng gói .exe |
+| Vỏ Electron, đóng gói | `desktop/main.js`, `dong-goi.js` | mở cửa sổ, menu, tải file, đóng gói .exe; MODULE: mong-cau-thap, kingpost, tuong-vay, ham, on-dinh-day (CHEP trong dong-goi.js phải khớp; thử `thu-vo-ham.js` 2 lượt file + goi.bin) |
 | Đăng nhập / giấy phép | `desktop/giay-phep.js`, `dang-nhap.html`, `supabase/` | Supabase Auth, token Ed25519, mã máy, mã hoá mã nguồn |
 | Giao diện CC1 | `css/app.css`, `docs/03-giao-dien-cc1.md` | bảng màu, logo, thành phần nhập liệu / kết quả |
 | Khung SPA | `js/app.js` (phần hạ tầng: điều hướng, lưu trạng thái, nhập số, ô chọn) | trang, thanh bên, lưu localStorage, trạng thái |
