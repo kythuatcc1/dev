@@ -20,7 +20,11 @@ const MODULE = [
   { id: 'kingpost', ten: 'Kingpost', trang: 'kingpost/index.html',
     moTa: 'Kiểm tra kingpost hố đào theo TCVN 5575:2024 (bền, ổn định, cắt, độ mảnh), chiều dài tính toán theo TCVN 10304:2025; lấy cột, tiết diện, nội lực thẳng từ ETABS.' },
   { id: 'tuong-vay', ten: 'Tường vây', trang: 'tuong-vay/index.html',
-    moTa: 'Kiểm tra thép (mô men, lực cắt) và nứt tường vây theo TCVN 5574:2018; lấy nội lực từ PLAXIS 2D (Output) và lực dọc tường từ ETABS.' }
+    moTa: 'Kiểm tra thép (mô men, lực cắt) và nứt tường vây theo TCVN 5574:2018; lấy nội lực từ PLAXIS 2D (Output) và lực dọc tường từ ETABS.' },
+  { id: 'ham', ten: 'CC1 Hầm', trang: 'ham/index.html',
+    moTa: 'Biện pháp thi công tầng hầm (bottom-up, semi top-down, top-down): chuỗi bài tính hệ chống, kingpost, sàn, dầm, liên kết, ổn định đáy; tổng quan 3D; lấy hình học, nội lực từ ETABS và PLAXIS; xuất thuyết minh Word, Excel kiểm soát.' },
+  { id: 'on-dinh-day', ten: 'Ổn định đáy hố đào', trang: 'on-dinh-day/index.html',
+    moTa: 'Ổn định đáy hố đào do nước ngầm, nhiều mặt cắt: cát sôi (gradient thuỷ lực tới hạn), bùng nền (nước có áp dưới lớp cách nước), xói ngầm chân tường; xuất thuyết minh Word.' }
 ];
 
 function tep(ten) {
@@ -30,6 +34,9 @@ function tep(ten) {
 
 // ---------- Mã nguồn mã hoá: goi.bin (AES-256-GCM), khoá do máy chủ giấy phép trao sau khi đăng nhập hợp lệ, chỉ giữ trong bộ nhớ ----------
 // Trang module nạp qua giao thức cc1app://app/<đường dẫn> (giải mã tại chỗ). Không có goi.bin (bản phát triển / --khong-bao-mat) thì đọc file thường.
+// Hình 3D (WebGL): máy không có / bị chặn GPU thì Chromium không còn tự chuyển sang vẽ bằng CPU (SwiftShader) → bật lại.
+// Chỉ nạp trang nội bộ của phần mềm (file: / cc1app:), trang ngoài mở bằng trình duyệt hệ thống.
+app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 protocol.registerSchemesAsPrivileged([{ scheme: 'cc1app', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 let goi = null;
 function khoiTaoGoi() {
@@ -445,6 +452,8 @@ if (!app.requestSingleInstanceLock()) {
       const loai = /\.mct\.json$/i.test(ten) ? ['Lưu dự án móng cẩu tháp', 'Dự án móng cẩu tháp (.mct.json)', 'json']
         : /\.kp\.json$/i.test(ten) ? ['Lưu dự án kingpost', 'Dự án kingpost (.kp.json)', 'json']
           : /\.tv\.json$/i.test(ten) ? ['Lưu dự án tường vây', 'Dự án tường vây (.tv.json)', 'json']
+          : /\.ham\.json$/i.test(ten) ? ['Lưu dự án CC1 Hầm', 'Dự án CC1 Hầm (.ham.json)', 'json']
+          : /\.od\.json$/i.test(ten) ? ['Lưu dự án ổn định đáy', 'Dự án ổn định đáy (.od.json)', 'json']
           : /\.json$/i.test(ten) ? ['Lưu file JSON', 'JSON', 'json'] : /\.xlsx$/i.test(ten) ? ['Lưu bảng tính', 'Excel', 'xlsx'] : ['Lưu thuyết minh', 'Word', 'docx'];
       item.setSaveDialogOptions({ title: loai[0], defaultPath: path.join(app.getPath('documents'), ten), filters: [{ name: loai[1], extensions: [loai[2]] }] });
     });

@@ -97,7 +97,7 @@
     var nn = a.state.buocNgoai[b.id] || {};
     return U.the('Kết quả kiểm tra bước này', '<p class="alert alert-info">Bài tính của bước này <strong>chưa gộp vào phần mềm</strong>. ' +
       (b.module ? 'Dùng module riêng rồi ghi kết quả vào đây.' : 'Dùng bảng tính Excel của CC1 rồi ghi kết quả vào đây.') + ' Kết luận ghi bên dưới được đưa vào thuyết minh.</p>' +
-      (b.module ? '<p class="hang-nut"><a class="btn btn-ghost" href="' + esc(b.module) + '" target="_blank" rel="noopener">Mở module riêng ↗</a></p>' : '') +
+      (b.module ? '<p class="hang-nut"><a class="btn btn-ghost" href="' + esc(b.module) + 'index.html" target="_blank" rel="noopener" data-action="mo-module-rieng" data-id="' + esc(String(b.module).replace(/^\.\.\/|\/$/g, '')) + '">Mở module riêng ↗</a></p>' : '') +
       '<p>' + a.oTick('buocNgoai.' + b.id + '.xong', 'Đã kiểm tra bước này bằng bảng tính / module riêng') + '</p>' +
       a.oVan('buocNgoai.' + b.id + '.ketQua', 'Kết quả và kết luận (mỗi dòng một ý, đưa vào thuyết minh)', 4, nn.xong ? '' : 'đánh dấu "đã kiểm tra" khi xong'));
   }
@@ -209,6 +209,12 @@
       var id = el.getAttribute('data-id');
       if (a.state.bienPhap && a.state.bienPhap !== id && !window.confirm('Đổi sang biện pháp khác? Số liệu chung và các bài đã nhập được giữ lại.')) return;
       a.state.bienPhap = id; a.capNhat(true); a.chuyenTrang('du-an');
+    },
+    // trong chương trình .exe: mở module ngay trong cửa sổ (số liệu CC1 Hầm đã tự lưu; quay lại bằng Ctrl+M → CC1 Hầm)
+    'mo-module-rieng': function (el, a, e) {
+      if (e && e.preventDefault) e.preventDefault();
+      var dt = globalThis.mctDesktop;
+      if (dt && dt.moModule) dt.moModule(el.getAttribute('data-id')); else window.open(el.getAttribute('href'), '_blank', 'noopener');
     },
     'nap-mau-chung': function (el, a) { var mb = a.state.chung.mb; a.state.chung = HAM.chungMau(); if (mb) a.state.chung.mb = mb; a.capNhat(true); },
     'h3d-xem': function (el, a) {

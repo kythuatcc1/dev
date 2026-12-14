@@ -39,14 +39,17 @@
 </header>
 <main>
   <h1>Chọn module tính toán</h1>
-  <p class="dan">Mỗi module lưu số liệu riêng; dự án lưu ra file riêng (.mct.json, .kp.json). Quay lại màn hình này: menu <strong>Tệp → Màn hình chọn module</strong> (<kbd>Ctrl</kbd>+<kbd>M</kbd>).</p>
+  <p class="dan">Mỗi module lưu số liệu riêng; dự án lưu ra file riêng (.mct.json, .kp.json, .tv.json, .ham.json, .od.json). Quay lại màn hình này: menu <strong>Tệp → Màn hình chọn module</strong> (<kbd>Ctrl</kbd>+<kbd>M</kbd>).</p>
   <div class="luoi" id="luoi"></div>
   <p class="goi-y" id="phien-ban"></p>
 </main>
 <script>
   var HINH = {
     'mong-cau-thap': '<svg viewBox="0 0 48 48" fill="none" stroke="#106b3c" stroke-width="2.4" stroke-linejoin="round"><path d="M18 6v26M14 10h26M18 10l22 0-6 5M22 10l-4-4-4 4"/><path d="M8 32h32v6H8z"/><path d="M13 38v6M24 38v6M35 38v6"/></svg>',
-    'kingpost': '<svg viewBox="0 0 48 48" fill="none" stroke="#106b3c" stroke-width="2.4" stroke-linejoin="round"><path d="M4 12h40M4 24h40M4 36h40"/><path d="M18 6v38M30 6v38"/><path d="M15 6h6M27 6h6M15 44h6M27 44h6"/></svg>'
+    'kingpost': '<svg viewBox="0 0 48 48" fill="none" stroke="#106b3c" stroke-width="2.4" stroke-linejoin="round"><path d="M4 12h40M4 24h40M4 36h40"/><path d="M18 6v38M30 6v38"/><path d="M15 6h6M27 6h6M15 44h6M27 44h6"/></svg>',
+    'tuong-vay': '<svg viewBox="0 0 48 48" fill="none" stroke="#106b3c" stroke-width="2.4" stroke-linejoin="round"><path d="M4 10h14M30 10h14"/><path d="M18 10v34h4V10zM26 10v34h4V10z"/><path d="M22 18h4M22 30h4"/></svg>',
+    'ham': '<svg viewBox="0 0 48 48" fill="none" stroke="#106b3c" stroke-width="2.4" stroke-linejoin="round"><path d="M2 10h44"/><path d="M8 10v32h32V10"/><path d="M8 20h32M8 31h32"/><path d="M24 10v32"/></svg>',
+    'on-dinh-day': '<svg viewBox="0 0 48 48" fill="none" stroke="#106b3c" stroke-width="2.4" stroke-linejoin="round"><path d="M4 10h8v28h24V10h8"/><path d="M12 38v6M36 38v6"/><path d="M18 34c2-4 4-4 6 0s4 4 6 0"/><path d="M24 28v-8M20 24l4-4 4 4"/></svg>'
   };
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   var dt = window.mctDesktop;

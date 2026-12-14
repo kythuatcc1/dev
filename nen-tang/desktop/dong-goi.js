@@ -3,7 +3,7 @@
 //   npm install            (lần đầu)
 //   npm run dong-goi       → dist/CC1TinhToan-win32-x64/CC1TinhToan.exe
 // Gói gồm: vỏ (main.js, preload.js, trang-chu.html, dang-nhap.html) + nen-tang/ + từng module (giữ nguyên đường dẫn tương đối
-// giữa các thư mục: kingpost/index.html dùng ../nen-tang, ../mong-cau-thap/js) + cầu nối ETABS (resources/cau-noi-etabs).
+// giữa các thư mục: kingpost/index.html dùng ../nen-tang, ../mong-cau-thap/js; ham/index.html dùng ../on-dinh-day/js, ../kingpost/js) + cầu nối ETABS (resources/cau-noi-etabs).
 // Giấy phép Supabase: cần supabase-config.json + giay-phep-khoa.json (ở đây hoặc mong-cau-thap/desktop); --khong-bao-mat chỉ để thử nội bộ.
 'use strict';
 const fs = require('fs');
@@ -31,7 +31,9 @@ const CHEP = {
   'nen-tang': ['css', 'js', 'vendor'],
   'kingpost': ['index.html', 'js'],
   'tuong-vay': ['index.html', 'js'],
-  'mong-cau-thap': ['index.html', 'css', 'js', 'vendor']
+  'mong-cau-thap': ['index.html', 'css', 'js', 'vendor'],
+  'ham': ['index.html', 'js'],            // dùng thêm ../on-dinh-day/js, ../kingpost/js, ../tuong-vay/ (bước ngoài)
+  'on-dinh-day': ['index.html', 'js']
 };
 if (fs.existsSync(path.join(GOC, 'kingpost', 'mau-excel'))) CHEP.kingpost.push('mau-excel');   // file Excel mẫu (không có trong Git)
 const MA = path.join(__dirname, 'build', 'ma');   // mã nguồn module: chép vào đây rồi mã hoá thành goi.bin (không để bản rõ trong gói)

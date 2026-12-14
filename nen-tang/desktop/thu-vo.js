@@ -39,7 +39,7 @@ const anh = async (pg, ten) => { if (thuMucAnh) await pg.screenshot({ path: path
     await pg.setViewportSize({ width: 1440, height: 900 }).catch(() => {});
     await pg.waitForSelector('.mod');
     const ten = await pg.$$eval('.mod .ten', (ds) => ds.map((d) => d.textContent));
-    assert.deepStrictEqual(ten, ['Móng cẩu tháp', 'Kingpost']);
+    assert.deepStrictEqual(ten, ['Móng cẩu tháp', 'Kingpost', 'Tường vây', 'CC1 Hầm', 'Ổn định đáy hố đào']);
     await anh(pg, 'vo-trang-chu');
     ok('màn hình chọn module: ' + ten.join(', '));
 
