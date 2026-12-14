@@ -155,3 +155,22 @@ test('Bảng 17 TCVN 5574:2018 (giới hạn nứt) và k theo tuổi bê tông'
   // ttgh2 dùng giới hạn nhập
   const st = HAM.bai['ttgh2-dam'].macDinh(); assert.equal(st.acrcDai, 0.3); assert.equal(st.acrcNgan, 0.4);
 });
+
+test('top-down: 6 nhóm bước là bài tính đã gộp (không còn bước "đang soạn"), mỗi bước có lưu ý top-down; tính, Word, Excel được', async () => {
+  const bp = HAM.bienPhap['top-down'];
+  assert.ok(!bp.dangSoan);
+  const giua = bp.buoc.filter((b) => b.id !== 'du-lieu' && b.id !== 'tong-hop');
+  assert.ok(giua.length >= 18);
+  giua.forEach((b) => { assert.ok(b.bai && HAM.bai[b.bai], b.id + ' phải có bài'); assert.match(b.huongDan.luuY[0], /^Top-down – nhóm [1-6]/); });
+  for (let n = 1; n <= 6; n++) assert.ok(giua.some((b) => b.huongDan.luuY[0].startsWith('Top-down – nhóm ' + n)), 'thiếu nhóm ' + n);
+  assert.equal(new Set(bp.buoc.map((b) => b.id)).size, bp.buoc.length);
+  // không làm đổi hướng dẫn của semi top-down (bước dùng chung được sao chép)
+  assert.ok(!HAM.bienPhap['semi-top-down'].buoc.some((b) => b.huongDan && /^Top-down/.test((b.huongDan.luuY || [])[0] || '')));
+  const s = trangThai(); s.bienPhap = 'top-down';
+  const k = HAM.tinhTatCa(s);
+  assert.equal(k.buoc.filter((b) => b.ghi === 'đang soạn').length, 0);
+  const EJ = require('../../nen-tang/vendor/exceljs-4.4.0.min.js');
+  assert.ok((await HAM.xuat.excel(s, k, EJ)).length > 1000);
+  const buf = Buffer.from(await globalThis.docx.Packer.toBuffer(HAM.xuat.thuyetMinh(s, k, { hinh: {} })));
+  assert.match(docXml(buf), /TOP-DOWN|Top-down/);
+});

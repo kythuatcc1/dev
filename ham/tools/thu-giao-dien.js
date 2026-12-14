@@ -49,7 +49,7 @@ may.listen(0, '127.0.0.1', async () => {
     const [d2] = await Promise.all([pg.waitForEvent('download'), pg.click('[data-action="xuat-excel"]')]);
     await d2.saveAs(path.join(ra, 'bang-tinh.xlsx'));
     await pg.click('[data-trang="chon"]');
-    for (const id of ['semi-top-down']) { await pg.click(`[data-action="chon-bien-phap"][data-id="${id}"]`); await pg.click('[data-trang^="b-"]'); await chup('7-' + id); }
+    for (const id of ['semi-top-down', 'top-down']) { await pg.click('[data-trang="chon"]'); await pg.click(`[data-action="chon-bien-phap"][data-id="${id}"]`); await pg.click('[data-trang^="b-"]'); await chup('7-' + id); }
     assert.deepStrictEqual(loi, [], 'lỗi trang: ' + loi.join(' | '));
     console.log('OK ->', ra);
   } catch (e) { console.error('LỖI:', e.message, loi); process.exitCode = 1; }

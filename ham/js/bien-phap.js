@@ -144,7 +144,7 @@
   // số liệu mẫu và công thức rút từ thuyết minh MD3-1 và báo cáo thẩm tra của dự án đó.
   var SEMI_TOP_DOWN = {
     id: 'semi-top-down', ten: 'Semi top-down',
-    moTa: 'Dùng dầm sàn các tầng hầm trên làm hệ chống tường vây; phần hầm dưới đào và thi công theo bottom-up. Trình tự: ETABS lấy độ cứng sàn → PLAXIS tính tường vây, nội lực sàn, ổn định → ETABS kết cấu có lỗ mở → kiểm tra TTGH1, TTGH2. Các bài tính ngoài phần mềm hiện ghi kết quả thủ công.',
+    moTa: 'Dùng dầm sàn các tầng hầm trên làm hệ chống tường vây; phần hầm dưới đào và thi công theo bottom-up. Trình tự: ETABS lấy độ cứng sàn → PLAXIS tính tường vây, nội lực sàn, ổn định → ETABS kết cấu có lỗ mở → kiểm tra TTGH1, TTGH2.',
     buoc: [BUOC_DU_LIEU,
       { id: 'etabs-do-cung', ten: 'ETABS – độ cứng sàn làm chống (EA tương đương) và tải xe', bai: 'ea-san', module: null, huongDan: {
         mucDich: 'Dựng mô hình ETABS của sàn từng tầng (có lỗ mở thi công, gia cường lỗ mở) chịu một áp lực ngang giả định, đọc chuyển vị để suy ra độ cứng EA nhập vào PLAXIS (phần tử anchor / chống).',
@@ -219,17 +219,48 @@
     ]
   };
 
-  function dangSoan(id, ten, moTa, tenBuoc) {
-    return { id: id, ten: ten, dangSoan: true, moTa: moTa,
-      buoc: [BUOC_DU_LIEU].concat(tenBuoc.map(function (t, i) { return { id: 'ds-' + id + '-' + i, ten: t, bai: null, module: null, huongDan: null }; })).concat([BUOC_TONG_HOP]) };
+  // Top-down: 6 nhóm bước dự kiến trước đây (Tường vây · Sàn hầm làm chống · Kingpost và cọc · Nút kingpost – sàn · Ổn định đáy · Sàn thao tác)
+  // nay là các bài tính đã có (dùng chung công thức với semi top-down / bottom-up); mỗi bước thêm lưu ý riêng cho top-down.
+  // Chưa có hồ sơ top-down gốc để đối chiếu số liệu: ghi rõ trong lưu ý; điều khoản chưa có bản gốc ghi "chưa kiểm chứng".
+  function buocSemi(id) { return SEMI_TOP_DOWN.buoc.filter(function (b) { return b.id === id; })[0]; }
+  function td(b, nhom, them) {
+    var hd = Object.assign({}, b.huongDan);
+    hd.luuY = ['Top-down – nhóm ' + nhom + '. ' + them].concat(b.huongDan.luuY || []);
+    return Object.assign({}, b, { huongDan: hd });
   }
+  var TOP_DOWN = {
+    id: 'top-down', ten: 'Top-down',
+    moTa: 'Thi công toàn bộ sàn hầm từ trên xuống: tường vây, kingpost (cột chống tạm / cột vĩnh cửu) thi công trước; đào từng đợt, đổ sàn ngay sau mỗi đợt, sàn làm chống tường vây và kingpost đỡ các sàn cho tới khi móng, cột hoàn thiện. ' +
+      'Các bước theo 6 nhóm: (1) tường vây, (2) sàn hầm làm chống – lỗ mở – tải thi công, (3) kingpost và cọc đỡ, (4) nút kingpost – sàn, (5) ổn định đáy hố đào, (6) sàn thao tác và nền coppha. Dùng chung bài tính với semi top-down.',
+    buoc: [BUOC_DU_LIEU,
+      td(buocSemi('etabs-do-cung'), '1 (tường vây)', 'Mọi tầng hầm đều là sàn chống: lập EA cho từng sàn theo tuổi bê tông lúc chịu lực (đợt đào ngay dưới sàn đó); lỗ mở lấy đất làm giảm độ cứng – dựng đúng trong ETABS.'),
+      td(buocSemi('plaxis'), '1 (tường vây)', 'Trình tự phase: thi công tường + kingpost → đào đợt 1 → đổ sàn T1 → đào đợt 2 → đổ sàn B1 → … → đào tới đáy → đổ móng. Không có hệ chống thép tạm; lực lên sàn dùng cho nhóm 2.'),
+      td(buocBU('tuong-vay'), '1 (tường vây)', 'Nội lực bao lấy qua mọi phase đào – đổ sàn; tường thường là kết cấu vĩnh cửu nên kiểm tra nứt theo yêu cầu của tường tầng hầm.'),
+      td(BUOC_CHUYEN_VI, '1 (tường vây)', 'Ngưỡng quan trắc lập cho từng đợt đào giữa hai sàn.'),
+      td(buocSemi('etabs-ket-cau'), '2 (sàn hầm làm chống)', 'Sàn T1 chịu tải xe, cẩu, vật liệu suốt quá trình đào bên dưới; các sàn hầm chịu lực ngang của đất (Earth) và tải trọng bản thân khi chưa có cột vĩnh cửu.'),
+      td(buocSemi('ttgh'), '2 (sàn hầm làm chống)', 'Kiểm tra dầm theo nội lực giai đoạn thi công (nhịp giữa các kingpost, bê tông chưa đủ tuổi).'),
+      td(buocSemi('gia-cuong'), '2 (sàn hầm làm chống)', 'Gia cường quanh lỗ mở lấy đất và vị trí tải xe tập trung.'),
+      td(buocSemi('ttgh2'), '2 (sàn hầm làm chống)', 'Nứt, võng dầm dưới tải thi công.'),
+      td(BUOC_KT_DAM, '2 (sàn hầm làm chống)', 'Bài tích hợp dầm (thép, cắt, nứt, võng) cho các dầm sàn hầm.'),
+      td(BUOC_KT_SAN, '2 (sàn hầm làm chống)', 'Bài tích hợp sàn (thép, nứt, võng) cho các ô sàn giữa kingpost.'),
+      td(buocBU('kingpost'), '3 (kingpost và cọc)', 'Kingpost đỡ toàn bộ các sàn đã đổ và tải thi công trên sàn T1 cho tới khi móng, cột hoàn thiện: kiểm tra mọi giai đoạn đào, giai đoạn cuối (đào tới đáy, chiều dài tự do lớn nhất) thường bất lợi nhất.'),
+      td(BUOC_COC_KP, '3 (kingpost và cọc)', 'Cọc đỡ kingpost chịu tổng tải các sàn khi đào tới đáy. Bài hiện tính cọc khoan nhồi tròn; barrette tiết diện chữ nhật chưa có bài riêng (chưa kiểm chứng) – không dùng trực tiếp cho barrette.'),
+      td(BUOC_DAU_COC, '3 (kingpost và cọc)', 'Đầu cọc cắm kingpost chịu lực tập trung lớn hơn semi top-down do đỡ nhiều sàn.'),
+      td(buocSemi('xuyen-thung'), '4 (nút kingpost – sàn)', 'Chọc thủng sàn / mũ nấm tại mọi kingpost của mọi tầng (phản lực ETABS theo từng sàn).'),
+      td(buocSemi('pmh'), '4 (nút kingpost – sàn)', 'Kiểm tra nhanh chọc thủng theo lực dọc cho nhiều cột.'),
+      td(buocSemi('lien-ket-kingpost'), '4 (nút kingpost – sàn)', 'Liên kết kingpost với từng sàn (bu lông, đinh chống cắt, đường hàn) truyền phản lực sàn vào kingpost.'),
+      td(buocSemi('lien-ket-bctt'), '4 (nút kingpost – sàn)', 'Đối chiếu cách kiểm tra của báo cáo thẩm tra (đinh, bu lông, mối nối).'),
+      td(buocBU('on-dinh-day'), '5 (ổn định đáy)', 'Kiểm tra ở đợt đào cuối, mực nước ngầm cao nhất.'),
+      td(BUOC_SAN_THAO_TAC, '6 (sàn thao tác)', 'Sàn thao tác / lối đi tại lỗ mở lấy đất, vị trí tập kết xe.'),
+      td(BUOC_NEN_COPPHA, '6 (sàn thao tác, nền coppha)', 'Coppha dầm, sàn hầm đặt trên nền đất đáy mỗi đợt đào: áp lực lên nền và lún như semi top-down; tính R với độ sâu từ đáy đợt đào.'),
+      BUOC_TONG_HOP
+    ]
+  };
 
   HAM.bienPhap = {
     'bottom-up': BOTTOM_UP,
     'semi-top-down': SEMI_TOP_DOWN,
-    'top-down': dangSoan('top-down', 'Top-down',
-      'Thi công sàn hầm từ trên xuống, sàn làm chống tường vây; kingpost đỡ sàn trong lúc đào. Đang soạn: danh sách bước dưới đây là dự kiến.',
-      ['Tường vây', 'Sàn hầm làm chống, lỗ mở, tải thi công', 'Kingpost và cọc / barrette đỡ kingpost', 'Nút kingpost – sàn', 'Ổn định đáy hố đào', 'Sàn thao tác'])
+    'top-down': TOP_DOWN
   };
   HAM.thuTuBienPhap = ['bottom-up', 'semi-top-down', 'top-down'];
   // Các bước có thể nhập kết quả ngoài (không có bài tính gộp)
