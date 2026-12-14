@@ -101,7 +101,7 @@ const linux = process.argv.includes('--linux');
 packager({
   dir: TAM, out: RA, overwrite: true, platform: linux ? 'linux' : 'win32', arch: 'x64',
   electronVersion: require('electron/package.json').version, asar: true,
-  name: 'CC1TinhToan', executableName: 'CC1TinhToan', icon: path.join(MCT_DESKTOP, 'icon.ico'),
+  name: 'CC1TinhToan', executableName: 'CC1TinhToan', icon: tep('icon.ico'),
   extraResource: [CAU_NOI, path.join(GOC, 'tuong-vay', 'desktop', 'plaxis', 'cau-noi-plaxis'), PY_NHUNG],   // → resources/cau-noi-etabs/, cau-noi-plaxis/, python-nhung/
   appVersion: pkg.version, appCopyright: 'CC1',
   win32metadata: { CompanyName: 'CC1', FileDescription: 'CC1 Tính toán', ProductName: 'CC1 Tính toán', InternalName: 'CC1TinhToan', OriginalFilename: 'CC1TinhToan.exe' }
