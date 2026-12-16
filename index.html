@@ -232,10 +232,10 @@ const phoneOf = (u) => { const m = /^(\d+)@/.exec((u && u.email) || ''); return 
 function viewAuth() {
   const up = S.auth === 'up';
   return `<div class="auth"><p class="mut">Sổ Dự Án</p><h1>${up ? 'Tạo tài khoản' : 'Đăng nhập'}</h1>
-    <p class="mut">Dữ liệu dự án lưu trên máy chủ, mở máy nào đăng nhập cũng thấy. Mỗi tài khoản chỉ xem được dữ liệu của mình.</p>
+    <p class="mut">Dữ liệu dự án lưu trên máy chủ, mở máy nào đăng nhập cũng thấy. Mỗi tài khoản chỉ xem được dữ liệu của mình. Khi iPhone hỏi, anh bấm lưu mật khẩu để lần sau Face ID điền giúp.</p>
     <form class="stack" id="a-form" style="gap:14px" novalidate>
-    <div class="fg"><label class="f"><span>Số điện thoại</span><input id="a-phone" type="tel" inputmode="tel" autocomplete="username" placeholder="0912 345 678"></label>
-    <label class="f"><span>Mật khẩu${up ? ' (ít nhất 8 ký tự)' : ''}</span><input id="a-pw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}"></label></div>
+    <div class="fg"><label class="f"><span>Số điện thoại</span><input id="a-phone" name="username" type="tel" inputmode="tel" autocomplete="username" placeholder="0912 345 678"></label>
+    <label class="f"><span>Mật khẩu${up ? ' (ít nhất 8 ký tự)' : ''}</span><input id="a-pw" name="password" type="password" autocomplete="${up ? 'new-password' : 'current-password'}"></label></div>
     <p class="err" id="a-err" role="alert"></p>
     <button type="submit" class="btn" id="a-go">${up ? 'Tạo tài khoản' : 'Đăng nhập'}</button></form>
     <button type="button" class="lnk" id="a-sw" style="padding-left:0">${up ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Tạo tài khoản'}</button>
@@ -601,15 +601,16 @@ function sheetBackup() {
   <button type="button" class="btn sec" id="c-json">Chép bản sao lưu</button>
   <textarea class="io" id="io" aria-label="Dán bản sao lưu" placeholder="Dán bản sao lưu vào đây"></textarea>
   <button type="button" class="btn" id="imp">Nhập bản sao lưu</button><p class="mut" id="io-msg" role="status"></p></section>
-  ${isAnon(S.user) ? `<section class="stack" style="gap:8px"><h2>Tài khoản</h2><p class="mut">Anh đang dùng không cần tài khoản. Gắn số điện thoại và mật khẩu để giữ dữ liệu và mở trên máy khác.</p>
-    <div class="fg"><label class="f"><span>Số điện thoại</span><input id="u-phone" type="tel" inputmode="tel" autocomplete="username" placeholder="0912 345 678"></label>
-    <label class="f"><span>Mật khẩu (ít nhất 8 ký tự)</span><input id="u-pw" type="password" autocomplete="new-password"></label></div>
-    <p class="err" id="u-err" role="alert"></p><button type="button" class="btn sec" id="u-go">Gắn số điện thoại</button>
+  ${isAnon(S.user) ? `<section class="stack" style="gap:8px"><h2>Tài khoản</h2><p class="mut">Anh đang dùng không cần tài khoản. Gắn số điện thoại và mật khẩu để giữ dữ liệu và mở trên máy khác. Khi iPhone hỏi, anh bấm lưu mật khẩu để lần sau Face ID điền giúp.</p>
+    <form class="stack" id="u-form" style="gap:14px" novalidate><div class="fg"><label class="f"><span>Số điện thoại</span><input id="u-phone" name="username" type="tel" inputmode="tel" autocomplete="username" placeholder="0912 345 678"></label>
+    <label class="f"><span>Mật khẩu (ít nhất 8 ký tự)</span><input id="u-pw" name="password" type="password" autocomplete="new-password"></label></div>
+    <p class="err" id="u-err" role="alert"></p><button type="submit" class="btn sec" id="u-go">Gắn số điện thoại</button></form>
     <button type="button" class="lnk" id="u-other" style="padding-left:0;font-weight:400">Đăng nhập tài khoản đã có</button></section>`
   : `<section class="stack" style="gap:8px"><h2>Tài khoản</h2><p class="mut">Số điện thoại ${esc(phoneOf(S.user))}</p><button type="button" class="btn dan" id="out">Đăng xuất</button></section>`}`, (sh) => {
     if ($('#out', sh)) $('#out', sh).onclick = () => signOut();
     if ($('#u-go', sh)) {
-      $('#u-go', sh).onclick = async () => {
+      $('#u-form', sh).onsubmit = async (ev) => {
+        ev.preventDefault();
         const e = $('#u-err', sh), phone = normPhone($('#u-phone', sh).value), pw = $('#u-pw', sh).value;
         if (!phone) { e.textContent = 'Anh nhập số điện thoại Việt Nam, ví dụ 0912 345 678.'; return; }
         if (pw.length < 8) { e.textContent = 'Mật khẩu cần ít nhất 8 ký tự.'; return; }
