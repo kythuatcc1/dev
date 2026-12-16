@@ -208,16 +208,24 @@ async function boot() {
     const was = S.user && S.user.id;
     S.user = session ? session.user : null;
     S.ready = true;
-    if (!S.user) { S.projects = []; S.loaded = false; render(); }
+    if (!S.user) { S.projects = []; S.loaded = false; if (!S.manual && !S.anonTried) { S.anonTried = true; setTimeout(tryAnon, 0); } render(); }
     else if (was !== S.user.id) { S.loaded = false; render(); setTimeout(loadAll, 0); }
   });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.user && S.loaded && !$('#sheet').innerHTML) loadAll(); });
 }
-async function signOut() { closeSheet(); S.auth = 'in'; await sb.auth.signOut(); }
+/* Tạm thời: mở app là dùng ngay bằng phiên ẩn danh của Supabase (cần bật Anonymous sign-ins).
+   Dữ liệu vẫn khoá theo phiên đó bằng RLS. Muốn giữ lâu dài thì gắn số điện thoại + mật khẩu. */
+const isAnon = (u) => !!(u && u.is_anonymous);
+async function tryAnon() {
+  const { error } = await sb.auth.signInAnonymously();
+  if (error) { S.anonErr = true; S.manual = true; render(); }
+}
+async function useAnon() { S.manual = false; S.anonErr = false; S.anonTried = true; render(); await tryAnon(); }
+async function signOut() { closeSheet(); S.auth = 'in'; S.manual = true; await sb.auth.signOut(); }
 
 /* Đăng nhập bằng số điện thoại + mật khẩu, không gửi SMS.
    Số điện thoại được đổi thành một địa chỉ nội bộ để dùng đăng nhập mật khẩu của Supabase.
-   Cần tắt "Confirm email" trong Supabase (Authentication > Sign In / Providers > Email). */
+   Cần tắt "Confirm email" trong Supabase (Authentication > Sign In / Providers > Email) để tạo hoặc gắn tài khoản. */
 const PHONE_DOMAIN = 'sdt.so-du-an.invalid';
 const normPhone = (v) => { let d = String(v || '').replace(/\D/g, ''); if (d.startsWith('84') && d.length >= 11) d = '0' + d.slice(2); return /^0\d{9,10}$/.test(d) ? d : ''; };
 const phoneOf = (u) => { const m = /^(\d+)@/.exec((u && u.email) || ''); return m ? m[1].replace(/(\d{4})(\d{3})(\d+)/, '$1 $2 $3') : ((u && u.email) || ''); };
@@ -230,12 +238,15 @@ function viewAuth() {
     <label class="f"><span>Mật khẩu${up ? ' (ít nhất 8 ký tự)' : ''}</span><input id="a-pw" type="password" autocomplete="${up ? 'new-password' : 'current-password'}"></label></div>
     <p class="err" id="a-err" role="alert"></p>
     <button type="submit" class="btn" id="a-go">${up ? 'Tạo tài khoản' : 'Đăng nhập'}</button></form>
-    <button type="button" class="lnk" id="a-sw" style="padding-left:0">${up ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Tạo tài khoản'}</button></div>`;
+    <button type="button" class="lnk" id="a-sw" style="padding-left:0">${up ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Tạo tài khoản'}</button>
+    <button type="button" class="lnk" id="a-anon" style="padding-left:0;font-weight:400">Dùng ngay, không cần tài khoản</button>
+    ${S.anonErr ? '<p class="mut">Máy chủ chưa bật chế độ dùng không cần tài khoản.</p>' : ''}</div>`;
 }
 function bindAuth() {
   const err = (m) => { const e = $('#a-err'); if (e) e.textContent = m; };
   const vi = (m) => /invalid login/i.test(m) ? 'Số điện thoại hoặc mật khẩu chưa đúng.' : /not confirmed/i.test(m) ? 'Tài khoản chưa được kích hoạt trên máy chủ.' : /already registered|already exists/i.test(m) ? 'Số này đã có tài khoản, anh đăng nhập.' : /signups? not allowed|disabled/i.test(m) ? 'Máy chủ đang khoá việc tạo tài khoản mới.' : /password/i.test(m) ? 'Mật khẩu cần ít nhất 8 ký tự.' : 'Chưa được: ' + m;
   $('#a-sw').onclick = () => { S.auth = S.auth === 'up' ? 'in' : 'up'; render(); };
+  $('#a-anon').onclick = () => useAnon();
   $('#a-form').onsubmit = async (e) => {
     e.preventDefault();
     const phone = normPhone($('#a-phone').value), pw = $('#a-pw').value, go = $('#a-go');
@@ -272,7 +283,9 @@ function ask(title, body, okText, onOk) {
   $('#cf-ok').onclick = () => { L.innerHTML = ''; onOk(); };
   $('#cf-no').focus();
 }
-const storeLine = () => 'Dữ liệu lưu trên máy chủ Supabase của anh' + (S.user ? ', tài khoản ' + phoneOf(S.user) : '') + '. Mở máy nào đăng nhập cũng thấy.';
+const storeLine = () => isAnon(S.user)
+  ? 'Dữ liệu lưu trên máy chủ, gắn với trình duyệt này. Xoá dữ liệu Safari hoặc đổi máy là mất. Vào Sao lưu và tài khoản để gắn số điện thoại nếu muốn giữ lâu dài.'
+  : 'Dữ liệu lưu trên máy chủ Supabase của anh' + (S.user ? ', tài khoản ' + phoneOf(S.user) : '') + '. Mở máy nào đăng nhập cũng thấy.';
 
 function viewOverview() {
   const act = S.projects.filter((p) => p.status !== 'done');
@@ -392,7 +405,7 @@ function viewProject(p) {
 function render() {
   const app = $('#app');
   $('#tabs').hidden = !S.user;
-  if (!S.user) { if (!S.ready && !S.err) { app.innerHTML = '<p class="mut">Đang mở Sổ Dự Án…</p>'; return; } if (S.err && !S.ready) { app.innerHTML = `<p class="mut">${esc(S.err)}</p>`; return; } app.innerHTML = viewAuth(); bindAuth(); return; }
+  if (!S.user) { if ((!S.ready || (S.anonTried && !S.manual)) && !S.err) { app.innerHTML = '<p class="mut">Đang mở Sổ Dự Án…</p>'; return; } if (S.err && !S.ready) { app.innerHTML = `<p class="mut">${esc(S.err)}</p>`; return; } app.innerHTML = viewAuth(); bindAuth(); return; }
   if (!S.loaded) {
     app.innerHTML = `<p class="mut">${esc(S.err || 'Đang tải dữ liệu…')}</p>`;
   } else if (S.open && S.projects.find((x) => x.id === S.open)) {
@@ -588,8 +601,27 @@ function sheetBackup() {
   <button type="button" class="btn sec" id="c-json">Chép bản sao lưu</button>
   <textarea class="io" id="io" aria-label="Dán bản sao lưu" placeholder="Dán bản sao lưu vào đây"></textarea>
   <button type="button" class="btn" id="imp">Nhập bản sao lưu</button><p class="mut" id="io-msg" role="status"></p></section>
-  <section class="stack" style="gap:8px"><h2>Tài khoản</h2><p class="mut">Số điện thoại ${esc(phoneOf(S.user))}</p><button type="button" class="btn dan" id="out">Đăng xuất</button></section>`, (sh) => {
-    $('#out', sh).onclick = () => signOut();
+  ${isAnon(S.user) ? `<section class="stack" style="gap:8px"><h2>Tài khoản</h2><p class="mut">Anh đang dùng không cần tài khoản. Gắn số điện thoại và mật khẩu để giữ dữ liệu và mở trên máy khác.</p>
+    <div class="fg"><label class="f"><span>Số điện thoại</span><input id="u-phone" type="tel" inputmode="tel" autocomplete="username" placeholder="0912 345 678"></label>
+    <label class="f"><span>Mật khẩu (ít nhất 8 ký tự)</span><input id="u-pw" type="password" autocomplete="new-password"></label></div>
+    <p class="err" id="u-err" role="alert"></p><button type="button" class="btn sec" id="u-go">Gắn số điện thoại</button>
+    <button type="button" class="lnk" id="u-other" style="padding-left:0;font-weight:400">Đăng nhập tài khoản đã có</button></section>`
+  : `<section class="stack" style="gap:8px"><h2>Tài khoản</h2><p class="mut">Số điện thoại ${esc(phoneOf(S.user))}</p><button type="button" class="btn dan" id="out">Đăng xuất</button></section>`}`, (sh) => {
+    if ($('#out', sh)) $('#out', sh).onclick = () => signOut();
+    if ($('#u-go', sh)) {
+      $('#u-go', sh).onclick = async () => {
+        const e = $('#u-err', sh), phone = normPhone($('#u-phone', sh).value), pw = $('#u-pw', sh).value;
+        if (!phone) { e.textContent = 'Anh nhập số điện thoại Việt Nam, ví dụ 0912 345 678.'; return; }
+        if (pw.length < 8) { e.textContent = 'Mật khẩu cần ít nhất 8 ký tự.'; return; }
+        $('#u-go', sh).disabled = true;
+        const { data, error } = await sb.auth.updateUser({ email: phone + '@' + PHONE_DOMAIN, password: pw, data: { phone } });
+        $('#u-go', sh).disabled = false;
+        if (error) { e.textContent = /already|exists|registered/i.test(error.message) ? 'Số này đã có tài khoản. Anh bấm Đăng nhập tài khoản đã có.' : 'Chưa gắn được: ' + error.message; return; }
+        if (data && data.user && data.user.email) { S.user = data.user; closeSheet(); render(); flash('Đã gắn số ' + phoneOf(data.user)); }
+        else e.textContent = 'Máy chủ chưa cho gắn ngay. Cần tắt xác nhận email trên Supabase.';
+      };
+      $('#u-other', sh).onclick = () => ask('Đăng nhập tài khoản khác?', 'Dữ liệu đang nhập ở chế độ không cần tài khoản sẽ không mở lại được nữa.', 'Đăng nhập tài khoản khác', () => signOut());
+    }
     $('#x', sh).onclick = () => { closeSheet(); render(); };
     const copy = (txt, okMsg) => navigator.clipboard.writeText(txt).then(() => { $('#io-msg', sh).textContent = okMsg; }).catch(() => { $('#io', sh).value = txt; $('#io-msg', sh).textContent = 'Không chép tự động được. Nội dung đã đặt vào ô trên, anh chọn hết rồi chép.'; });
     $('#c-csv', sh).onclick = () => copy(csv, 'Đã chép bảng công nợ.');
